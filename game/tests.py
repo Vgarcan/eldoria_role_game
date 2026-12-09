@@ -134,6 +134,7 @@ class CreateCampaignTests(TestCase):
 
     def test_tiradas_deterministas_con_dados_inyectados(self):
         from engine.dice import FixedDice
+
         from .forms import NewCampaignForm
         # tres tiradas 4d6 sin el menor: (1,1,1,6)=8, (6,6,6,1)=18, (3,3,3,2)=9 ; PV: 1d6=4
         dice = FixedDice([1, 1, 1, 6, 6, 6, 6, 1, 3, 3, 3, 2, 4])

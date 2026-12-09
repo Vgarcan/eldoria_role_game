@@ -137,7 +137,8 @@ def _interpret_context(campaign: Campaign) -> InterpretContext:
     foes = tuple(VisibleFoe(f.ref, foe_label(campaign, f.name, f.ref))
                  for f in campaign.foes.filter(active=True).order_by('id'))
     skills = tuple((key, localized(campaign, skill.name)) for key, skill in SKILLS.items())
-    return InterpretContext(hero_name=campaign.hero.name, foes=foes, skills=skills, language=campaign_language(campaign))
+    return InterpretContext(hero_name=campaign.hero.name, foes=foes, skills=skills,
+                            language=campaign_language(campaign))
 
 
 def _claim(campaign: Campaign, request_id: uuid.UUID, text: str, expected_revision: int):

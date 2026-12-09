@@ -2,10 +2,24 @@ import unittest
 
 from engine.catalog import WEAPONS
 from engine.character import (
-    Attributes, apply_race, assign_attributes, equipped_armor_class, skill_bonus, spend_skill_points,
-    validate_equipment, armor_class, attack_profile, attribute_bonus, initial_hp, max_mana,
-    max_spell_level, roll_attribute, roll_attribute_set, spell_mana_cost, spell_save_dc,
+    Attributes,
+    apply_race,
+    armor_class,
+    assign_attributes,
+    attack_profile,
+    attribute_bonus,
+    equipped_armor_class,
+    initial_hp,
+    max_mana,
+    max_spell_level,
+    roll_attribute,
+    roll_attribute_set,
+    skill_bonus,
+    spell_mana_cost,
+    spell_save_dc,
+    spend_skill_points,
     touch_armor_class,
+    validate_equipment,
 )
 from engine.dice import DiceSpec, FixedDice
 

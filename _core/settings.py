@@ -11,11 +11,12 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 import os
-import sys
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
+
+from .env import database_from_url, env_bool, env_int, env_list
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -23,14 +24,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Variables de entorno: se leen de .env (fuera de Git). Las ya definidas en el
 # entorno del sistema tienen prioridad sobre las del archivo.
 load_dotenv(BASE_DIR / '.env')
-
-
-def env_bool(name, default=False):
-    return os.getenv(name, str(default)).strip().lower() in {'1', 'true', 'yes', 'on'}
-
-
-def env_list(name, default=''):
-    return [item.strip() for item in os.getenv(name, default).split(',') if item.strip()]
 
 
 # Quick-start development settings - unsuitable for production
@@ -72,6 +65,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'main.middleware.RequestSizeLimitMiddleware',  # 413 antes de leer un cuerpo enorme
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -105,15 +99,29 @@ WSGI_APPLICATION = '_core.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-        # IMMEDIATE: cada transacción reserva la escritura al empezar y, si otra la tiene, espera
-        # hasta `timeout` segundos. Sin esto, dos pestañas actuando a la vez dan «database is locked».
-        'OPTIONS': {'transaction_mode': 'IMMEDIATE', 'timeout': 20},
+# Con DATABASE_URL (postgres://usuario:clave@host:5432/nombre), PostgreSQL; sin ella, SQLite.
+# En producción, PostgreSQL: los bloqueos de fila que serializan los turnos solo son reales ahí.
+DATABASE_URL = os.getenv('DATABASE_URL', '').strip()
+if DATABASE_URL:
+    DATABASES = {'default': database_from_url(DATABASE_URL)}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+            # IMMEDIATE: cada transacción reserva la escritura al empezar y, si otra la tiene, espera
+            # hasta `timeout` segundos. Sin esto, dos pestañas actuando a la vez dan «database is locked».
+            'OPTIONS': {'transaction_mode': 'IMMEDIATE', 'timeout': 20},
+        }
     }
-}
+
+# Caché. La de por defecto es propia de cada proceso; con varios procesos (producción), los
+# límites de intentos de allauth (login, registro, recuperar contraseña) solo son de verdad
+# compartidos con DJANGO_CACHE=db, que usa una tabla (créala con `manage.py createcachetable`).
+if os.getenv('DJANGO_CACHE', 'local').strip().lower() == 'db':
+    CACHES = {'default': {'BACKEND': 'django.core.cache.backends.db.DatabaseCache', 'LOCATION': 'django_cache'}}
+else:
+    CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
 
 
 # Autenticación (usuario propio + django-allauth)
@@ -137,11 +145,33 @@ ACCOUNT_EMAIL_VERIFICATION = 'mandatory'
 ACCOUNT_ADAPTER = 'accounts.adapter.AccountAdapter'  # guarda el idioma al registrarse
 
 DEFAULT_FROM_EMAIL = os.getenv('DJANGO_DEFAULT_FROM_EMAIL', 'Crónicas de Eldoria <no-reply@localhost>')
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
 
-# Hasher rápido SOLO al ejecutar `manage.py test` (PBKDF2 hace lentas las pruebas).
-if 'test' in sys.argv:
-    PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
+# HTTPS (producción). Todo desactivado salvo con DJANGO_HTTPS=True, para que el desarrollo por
+# http://127.0.0.1 siga funcionando. Detalle en la guía operativa, sección 15.
+HTTPS = env_bool('DJANGO_HTTPS', False)
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = HTTPS
+SECURE_SSL_REDIRECT = HTTPS and env_bool('DJANGO_SSL_REDIRECT', True)
+SECURE_REDIRECT_EXEMPT = [r'^salud/$']  # la comprobación de salud del balanceador puede ir por HTTP
+# HSTS: empieza en 1 hora; súbelo (31536000 = un año) cuando todo funcione por HTTPS.
+SECURE_HSTS_SECONDS = env_int('DJANGO_HSTS_SECONDS', 3600) if HTTPS else 0
+# Subdominios y lista de precarga de los navegadores: dependen de todo el dominio (¿van todos
+# por HTTPS?) y la precarga cuesta meses deshacerla. Hasta decidirlo, check --deploy avisa.
+SECURE_HSTS_INCLUDE_SUBDOMAINS = HTTPS and env_bool('DJANGO_HSTS_INCLUDE_SUBDOMAINS', False)
+SECURE_HSTS_PRELOAD = HTTPS and env_bool('DJANGO_HSTS_PRELOAD', False)
+if env_bool('DJANGO_BEHIND_PROXY', False):
+    # Detrás de un proxy que termina el HTTPS y lo indica en X-Forwarded-Proto. Solo si el
+    # proxy SIEMPRE fija esa cabecera: si no, un cliente podría falsearla.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+# Orígenes desde los que se aceptan formularios (https://eldoria.example.com), separados por comas.
+CSRF_TRUSTED_ORIGINS = env_list('DJANGO_CSRF_TRUSTED_ORIGINS')
+
+# Avisos de `check` que se aceptan a sabiendas, separados por comas (p. ej. en la CI).
+SILENCED_SYSTEM_CHECKS = env_list('DJANGO_SILENCED_CHECKS')
+
+# Tamaño máximo de una petición (la foto de perfil admite 5 MB; algo de margen para el resto).
+MAX_REQUEST_BYTES = env_int('DJANGO_MAX_REQUEST_BYTES', 6 * 1024 * 1024)
 
 
 # Password validation
@@ -229,11 +259,30 @@ LOGGING = {
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+# Sin DJANGO_EMAIL_HOST los correos (verificación, contraseña) se imprimen en la consola.
+# En producción hace falta un servidor SMTP: sin correo nadie puede confirmar su cuenta.
+smtp_host = os.getenv('DJANGO_EMAIL_HOST', '').strip()  # minúsculas: EMAIL_HOST está prohibido junto a MAILERS
+if smtp_host:
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+            'OPTIONS': {
+                'host': smtp_host,
+                'port': env_int('DJANGO_EMAIL_PORT', 587),
+                'username': os.getenv('DJANGO_EMAIL_USER', ''),
+                'password': os.getenv('DJANGO_EMAIL_PASSWORD', ''),
+                'use_tls': env_bool('DJANGO_EMAIL_USE_TLS', True),  # STARTTLS (puerto 587)
+                'use_ssl': env_bool('DJANGO_EMAIL_USE_SSL', False),  # TLS directo (puerto 465)
+                'timeout': 10,
+            },
+        },
+    }
+else:
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        },
+    }
 
 
 # Maestro de Juego (interpretación y narración). Clase importable que cumple narrator.base.GameMaster.
@@ -250,14 +299,4 @@ OLLAMA_API_KEY = os.environ.get('OLLAMA_API_KEY', '')
 # Límite de acciones de cada jugador (todas sus partidas). 0 = sin límite.
 GAME_TURNS_PER_MINUTE = int(os.environ.get('GAME_TURNS_PER_MINUTE', '12'))
 GAME_TURNS_PER_DAY = int(os.environ.get('GAME_TURNS_PER_DAY', '500'))
-if 'test' in sys.argv:  # las pruebas nunca llaman a un servidor real
-    GAME_MASTER = 'narrator.fake.FakeGameMaster'
-    OLLAMA_API_KEY = ''
-    # Hay pruebas que crean muchos turnos seguidos: el límite se prueba con override_settings.
-    GAME_TURNS_PER_MINUTE = GAME_TURNS_PER_DAY = 0
-    # El cliente de pruebas no envía Accept-Language: la batería comprueba los textos en
-    # español. La regla real (inglés por defecto) se prueba en main/test_i18n.py.
-    LANGUAGE_FALLBACK = 'es'
-    # Las pruebas provocan errores a propósito: que no ensucien la salida. assertLogs sigue
-    # funcionando porque añade su propio manejador.
-    LOGGING['handlers']['console']['level'] = 'CRITICAL'
+# Las pruebas usan _core/settings_test.py (Maestro de Juego falso, sin límites, etc.).

@@ -48,7 +48,8 @@ class DetailScreenTests(TestCase):
             campaign=self.campaign, request_id=uuid.uuid4(), player_text='ataco', status='complete',
             revision_seen=0, narration='Cae el lobo.',
             events=[{'type': 'foe_defeated', 'target': 'Lobo'}, {'type': 'xp', 'amount': 5},
-                    {'type': 'level_up', 'level': 2, 'hp_gained': 3, 'hp_roll': {'dice': [3], 'text': '1d6 (3) = 3', 'total': 3}}],
+                    {'type': 'level_up', 'level': 2, 'hp_gained': 3,
+                     'hp_roll': {'dice': [3], 'text': '1d6 (3) = 3', 'total': 3}}],
         )
         response = self.client.get(self.detail)
         kinds = [entry['event']['type'] for entry in response.context['chronicle']]

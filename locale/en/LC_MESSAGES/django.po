@@ -183,7 +183,7 @@ msgstr "My adventures"
 msgid "La aventura y el héroe"
 msgstr "The adventure and the hero"
 
-#: game/templates/game/campaign_form.html:36 game/forms.py:56
+#: game/templates/game/campaign_form.html:36 game/forms.py:63
 msgid "Raza"
 msgstr "Race"
 
@@ -191,7 +191,7 @@ msgstr "Race"
 msgid "Cada raza modifica tus atributos. El trasfondo lo escribirás tú."
 msgstr "Each race modifies your attributes. You will write the backstory yourself."
 
-#: game/templates/game/campaign_form.html:48 game/forms.py:56
+#: game/templates/game/campaign_form.html:48 game/forms.py:63
 msgid "Clase"
 msgstr "Class"
 
@@ -455,15 +455,15 @@ msgstr "XP"
 msgid "Experiencia"
 msgstr "Experience"
 
-#: game/templates/game/partials/_hero_panel.html:19 game/forms.py:17
+#: game/templates/game/partials/_hero_panel.html:19 game/forms.py:24
 msgid "Fuerza"
 msgstr "Strength"
 
-#: game/templates/game/partials/_hero_panel.html:19 game/forms.py:17
+#: game/templates/game/partials/_hero_panel.html:19 game/forms.py:24
 msgid "Destreza"
 msgstr "Dexterity"
 
-#: game/templates/game/partials/_hero_panel.html:19 game/forms.py:17
+#: game/templates/game/partials/_hero_panel.html:19 game/forms.py:24
 msgid "Mente"
 msgstr "Mind"
 
@@ -919,13 +919,29 @@ msgstr "Create a hero in a minute and step into Oak Village."
 msgid "Crear mi cuenta"
 msgstr "Create my account"
 
+#: main/templates/main/license.html:4 main/templates/main/license.html:16
+msgid "Licencia de las reglas"
+msgstr "Rules license"
+
+#: main/templates/main/license.html:17
+msgid "Open Game License 1.0a"
+msgstr "Open Game License 1.0a"
+
+#: main/templates/main/license.html:21
+msgid "Las mecánicas de juego (tiradas, atributos, habilidades, combate, clases, razas, equipo y monstruos) son Open Game Content y se usan bajo esta licencia. El nombre del juego, su mundo, sus personajes, sus textos y sus ilustraciones no lo son. La licencia se reproduce en su idioma original."
+msgstr "The game mechanics (rolls, attributes, skills, combat, classes, races, equipment and monsters) are Open Game Content and are used under this license. The name of the game, its world, its characters, its texts and its illustrations are not. The license is reproduced in its original language."
+
 #: main/templates/main/partials/_footer.html:4
 msgid "Proyecto en desarrollo"
 msgstr "Work in progress"
 
 #: main/templates/main/partials/_footer.html:5
-msgid "Reglas basadas en «Aventuras Épicas» (OGL) · Tipografías Cinzel y Alegreya (OFL)"
-msgstr "Rules based on “Aventuras Épicas” (OGL) · Cinzel and Alegreya typefaces (OFL)"
+msgid "Reglas basadas en «Aventuras Épicas»"
+msgstr "Rules based on “Aventuras Épicas”"
+
+#: main/templates/main/partials/_footer.html:5
+msgid "Tipografías Cinzel y Alegreya (OFL)"
+msgstr "Cinzel and Alegreya typefaces (OFL)"
 
 #: main/templates/main/partials/_header.html:13
 msgid "Abrir menú"
@@ -975,55 +991,55 @@ msgstr "Remove photo"
 msgid "Ajustes guardados."
 msgstr "Settings saved."
 
-#: game/forms.py:30
+#: game/forms.py:37
 msgid "Esta raza no elige atributos: deja los campos en blanco."
 msgstr "This race does not choose attributes: leave the fields blank."
 
-#: game/forms.py:26
+#: game/forms.py:33
 msgid "El humano elige dos atributos distintos."
 msgstr "A human chooses two different attributes."
 
-#: game/forms.py:27
+#: game/forms.py:34
 msgid "El elfo elige Mente o Destreza."
 msgstr "An elf chooses Mind or Dexterity."
 
-#: game/forms.py:28
+#: game/forms.py:35
 msgid "El semielfo elige un atributo distinto de Destreza."
 msgstr "A half-elf chooses an attribute other than Dexterity."
 
-#: game/forms.py:18
+#: game/forms.py:25
 msgid "Elige un atributo"
 msgstr "Choose an attribute"
 
-#: game/forms.py:40
+#: game/forms.py:47
 msgid "Nombre de la aventura"
 msgstr "Adventure name"
 
-#: game/forms.py:42
+#: game/forms.py:49
 msgid "Atributo racial"
 msgstr "Racial attribute"
 
-#: game/forms.py:43
+#: game/forms.py:50
 msgid "Humano: dos atributos distintos (+1 a cada uno). Elfo: Mente o Destreza (+2). Semielfo: un atributo distinto de Destreza (+1; además +1 a Destreza). Enano, mediano y gnomo: déjalo en blanco."
 msgstr "Human: two different attributes (+1 to each). Elf: Mind or Dexterity (+2). Half-elf: an attribute other than Dexterity (+1; plus +1 to Dexterity). Dwarf, halfling and gnome: leave it blank."
 
-#: game/forms.py:48
+#: game/forms.py:55
 msgid "Segundo atributo racial (solo humano)"
 msgstr "Second racial attribute (human only)"
 
-#: game/forms.py:56
+#: game/forms.py:63
 msgid "Nombre del héroe"
 msgstr "Hero name"
 
-#: game/forms.py:76
+#: game/forms.py:83
 msgid "Usa solo letras, espacios, guiones y apóstrofos (hasta %(max)d caracteres)."
 msgstr "Use only letters, spaces, hyphens and apostrophes (up to %(max)d characters)."
 
-#: game/forms.py:138 game/forms.py:181
+#: game/forms.py:145 game/forms.py:188
 msgid "Reparte al menos un punto."
 msgstr "Spend at least one point."
 
-#: game/forms.py:134 game/forms.py:177
+#: game/forms.py:141 game/forms.py:184
 msgid "Has repartido más puntos de los que tienes (%(available)d)."
 msgstr "You spent more points than you have (%(available)d)."
 
@@ -1109,15 +1125,15 @@ msgstr "There is no fight to flee from."
 msgid "Esa acción todavía no se puede hacer en el juego."
 msgstr "That action is not available in the game yet."
 
-#: game/services.py:368
+#: game/services.py:370
 msgid "Escribe qué quieres hacer."
 msgstr "Write what you want to do."
 
-#: game/services.py:370
+#: game/services.py:372
 msgid "La acción no puede superar %(max)d caracteres."
 msgstr "The action cannot be longer than %(max)d characters."
 
-#: game/services.py:374 game/services.py:384
+#: game/services.py:376 game/services.py:386
 msgid "Este identificador de petición ya se usó con otra acción."
 msgstr "This request identifier was already used for another action."
 

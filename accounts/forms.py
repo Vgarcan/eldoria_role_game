@@ -31,7 +31,7 @@ class ProfileSettingsForm(forms.ModelForm):
         except AvatarError as error:
             raise forms.ValidationError(
                 AVATAR_ERRORS[error.code], code=error.code,
-                params={'mb': MAX_UPLOAD_BYTES // (1024 * 1024)})
+                params={'mb': MAX_UPLOAD_BYTES // (1024 * 1024)}) from error
 
     def save(self, commit=True):
         user = super().save(commit=False)

@@ -6,8 +6,15 @@ from django.utils.translation import gettext_lazy as _
 
 from engine.catalog import ATTRIBUTE_KEYS, SKILLS, STARTER_KITS
 from engine.character import (
-    Attributes, apply_race, assign_attributes, initial_hp, hero_max_mana, recalculated_mana, roll_attribute_set,
-    spend_attribute_points, spend_skill_points,
+    Attributes,
+    apply_race,
+    assign_attributes,
+    hero_max_mana,
+    initial_hp,
+    recalculated_mana,
+    roll_attribute_set,
+    spend_attribute_points,
+    spend_skill_points,
 )
 from engine.dice import RandomDice
 from engine.rules import AE_RULESET

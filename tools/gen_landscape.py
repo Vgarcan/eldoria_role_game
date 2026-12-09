@@ -6,7 +6,9 @@ Uso (desde la raíz del proyecto):
 
 Es determinista (semilla fija): volver a ejecutarlo produce el mismo archivo.
 """
-import random, sys
+import random
+import sys
+
 rnd = random.Random(7)
 W, H = 1600, 400
 

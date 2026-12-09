@@ -1,0 +1,24 @@
+# Ruff: linter del proyecto (H5). Se ejecuta en la CI y en local con:
+#   .venv/Scripts/ruff.exe check .
+line-length = 120
+target-version = "py314"
+extend-exclude = [
+    "docs",           # POC y referencias originales, no son código del proyecto
+    "staticfiles",    # copia de collectstatic
+    "media",
+    "*/migrations/*", # generadas por Django
+]
+
+[lint]
+# pycodestyle, pyflakes, orden de imports, bugbear, modernización y reglas de Django.
+select = ["E", "F", "W", "I", "B", "UP", "DJ"]
+
+[lint.per-file-ignores]
+# Los prompts y los casos del banco son texto para el modelo: partir sus líneas cambiaría lo que lee.
+"narrator/ollama.py" = ["E501"]
+"narrator/benchmark_cases.py" = ["E501"]
+# Trazados SVG generados: una línea por figura.
+"tools/gen_landscape.py" = ["E501"]
+
+[lint.isort]
+known-first-party = ["_core", "accounts", "engine", "game", "main", "narrator", "tools"]

@@ -231,9 +231,7 @@ GAME_TURNS_PER_MINUTE=12                      # acciones por jugador (0 = sin l�
 GAME_TURNS_PER_DAY=500
 ```
 
-Pendiente para producción: `DATABASE_URL` (PostgreSQL), email SMTP y ajustes de seguridad (cookies seguras, HTTPS, orígenes CSRF). Ver la etapa 7 del [roadmap](docs/roadmap.md).
-
-La lectura de `DATABASE_URL` requiere implementación explícita o una dependencia compatible; no es una opción Django automática. Configurar correo de allauth por entorno: consola en desarrollo, SMTP o servicio equivalente en producción. Mantener `.env` fuera de Git. No usar valores de producción como ejemplos.
+Producción (Etapa 7): `DATABASE_URL` (PostgreSQL), `DJANGO_HTTPS`, `DJANGO_CACHE=db`, correo SMTP (`DJANGO_EMAIL_HOST`…) y el resto de variables de la [guía operativa, sección 15](docs/operacion.md#15-despliegue-y-producción), con ejemplos comentados en `.env.example`. `DATABASE_URL` se lee sin dependencias extra (`_core/env.py`). Las pruebas usan sus propios settings (`_core/settings_test.py`). Mantener `.env` fuera de Git. No usar valores de producción como ejemplos.
 
 Ollama y PostgreSQL deben permanecer en loopback o red privada autorizada, sin exposición directa a Internet. Si Django y Ollama se ejecutan en contenedores distintos, configurar la dirección interna del servicio (127.0.0.1 no apunta a otro contenedor). Validar endpoints mediante configuración de administrador, no mediante entrada de jugadores.
 
@@ -246,7 +244,7 @@ El plan detallado y actualizado, por etapas y con casillas, está en **[docs/roa
 | Fase | Entregable | Criterio de salida | Estado (9-dic-2026) |
 |---|---|---|---|
 | 0. Recuperación | Archivo de visión, POC y referencias | Originales preservados y alcance conocido; buscar desktop y reglas previas | Hecha |
-| 1. Base técnica | Django, settings, usuario, allauth, PostgreSQL, CI y dominio inicial | Migraciones limpias, pruebas de acceso y aislamiento | En parte: git publicado en GitHub; faltan PostgreSQL y CI |
+| 1. Base técnica | Django, settings, usuario, allauth, PostgreSQL, CI y dominio inicial | Migraciones limpias, pruebas de acceso y aislamiento | Casi hecha: git en GitHub, PostgreSQL configurable y CI (Etapa 7 del roadmap); falta ver pasar las pruebas de concurrencia con PostgreSQL y el dominio |
 | 2. Motor mínimo | Dados, héroe, inventario, comercio, movimiento, combate y acciones | Pruebas deterministas; sin IA necesaria | En parte: combate por rondas con varios enemigos, iniciativa y huida hecho (Etapa 2 del roadmap); faltan inventario, comercio y movimiento |
 | 3. Aventura vertical | Villa, taberna, mercado, bosque, pistas y misión cerrable | Flujo completo con narrador falso y persistencia real | Sin empezar (necesita el trasfondo) |
 | 4. IA real | Adaptador Ollama, interpretación y narración, recuperación | JSON validado, resultado coherente y sin duplicados bajo fallos | Hecha (adelantada), con robustez (Etapa 6 del roadmap): plazo total, tope de llamadas, límite por jugador, narración en segundo plano y comprobación de hechos |
@@ -269,7 +267,7 @@ Primer backlog: definir reglamento mínimo y ADR de límites del motor; iniciali
 | Autorización | Usuario A no lee ni modifica partidas, turnos, mensajes o inventario de B |
 | UI | Cinco secciones, teclado móvil, envío doble, estado de carga, errores, desktop y accesibilidad básica |
 
-La CI debe ejecutar lint, pruebas de dominio e integración y comprobación de migraciones. PostgreSQL es imprescindible para verificar semántica real de bloqueos; SQLite puede servir para pruebas rápidas, pero no valida concurrencia equivalente. Usar adaptador falso para CI y pruebas Ollama reales separadas.
+La CI (`.github/workflows/ci.yml`) ejecuta Ruff, la batería con SQLite y con PostgreSQL 16 (incluidas las pruebas de concurrencia), la comprobación de migraciones y traducciones y `check --deploy` con configuración de producción. PostgreSQL es imprescindible para verificar semántica real de bloqueos; SQLite sirve para pruebas rápidas, pero no valida concurrencia equivalente. La CI usa el Maestro de Juego falso; el banco contra Ollama real es aparte (`benchmark_gm`).
 
 Tratar texto de jugador, documentos y salidas del LLM como datos no confiables. Nunca pasar instrucciones a shell, SQL o herramientas sin autorización. Escapar texto en plantillas y evitar HTML crudo generado por el modelo. Aplicar CSRF, controles de propiedad, rate limits, longitud máxima de entrada, sesiones seguras y secretos fuera del repositorio. Registrar hechos del juego de manera trazable, no cadenas de pensamiento ni credenciales.
 
@@ -288,7 +286,8 @@ Tratar texto de jugador, documentos y salidas del LLM como datos no confiables. 
 | Decidido | Idiomas: español e inglés. Manda el idioma del perfil del jugador (web y Maestro de Juego); se fija al registrarse con el que se veía la web (selector o navegador, español si lo acepta; si no, inglés) y se cambia en el perfil. La IA entiende los dos y responde en el elegido; lo ya narrado no se traduce |
 | Decidido | Perfil del jugador con foto, KPI y ajustes. La foto se recodifica a WebP de 256 px sin metadatos (dependencia nueva: Pillow) |
 | Decidido | Héroe moribundo: estabilizarse con Sanación/Hierbas contra 10 (éxito: 1 PV; fallo: −1 PV; −10 muerte). Descanso sin enemigos: recuperación completa (provisional) |
-| Pendiente | Botín y economía, coste del descanso y acciones diarias, cumplimiento OGL (licencia y Sección 15) y publicación |
+| Decidido | Producción configurada por entorno (PostgreSQL, HTTPS, SMTP, caché compartida), CI en GitHub Actions con Ruff y PostgreSQL, y texto de la OGL en `LICENSE-OGL.txt` y `/licencia/`. Dependencias nuevas: psycopg (aplicación) y Ruff (desarrollo) |
+| Pendiente | Botín y economía, coste del descanso y acciones diarias, Sección 15 de la OGL (necesita el manual), dónde desplegar y publicación |
 
 Mantener el POC original intacto. No trasladar defectos ni asumir que las reglas de demostración son definitivas. Documentar decisiones mediante ADR y cambios mediante commits pequeños. Antes de introducir dependencias, explicar necesidad y alternativa. No implementar fases futuras sin aprobación; separar funcionalidades, refactorizaciones y correcciones.
 

@@ -6,7 +6,10 @@ import sys
 
 def main():
     """Run administrative tasks."""
-    os.environ.setdefault('DJANGO_SETTINGS_MODULE', '_core.settings')
+    # `manage.py test` usa los settings de pruebas (Maestro de Juego falso, nunca Ollama);
+    # el resto, los normales. DJANGO_SETTINGS_MODULE o --settings mandan sobre esto.
+    default = '_core.settings_test' if sys.argv[1:2] == ['test'] else '_core.settings'
+    os.environ.setdefault('DJANGO_SETTINGS_MODULE', default)
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:

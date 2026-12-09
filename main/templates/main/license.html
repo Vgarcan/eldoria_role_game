@@ -1,0 +1,28 @@
+{% extends 'main/base.html' %}
+{% load static i18n ui %}
+
+{% block title %}{% translate 'Licencia de las reglas' %} · {% translate 'Crónicas de Eldoria' %}{% endblock %}
+{% block body_class %}page-legal{% endblock %}
+
+{% block css %}
+  <link rel="stylesheet" href="{% static 'css/pages/legal.css' %}">
+{% endblock %}
+
+{% block content %}
+  <section class="section">
+    <div class="container">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">{% icon 'scroll' %}{% translate 'Licencia de las reglas' %}</p>
+          <h1>{% translate 'Open Game License 1.0a' %}</h1>
+        </div>
+      </div>
+      <div class="panel ornate">
+        <p class="panel__text">{% translate 'Las mecánicas de juego (tiradas, atributos, habilidades, combate, clases, razas, equipo y monstruos) son Open Game Content y se usan bajo esta licencia. El nombre del juego, su mundo, sus personajes, sus textos y sus ilustraciones no lo son. La licencia se reproduce en su idioma original.' %}</p>
+        <div class="license-text" lang="en">
+          {% for paragraph in paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

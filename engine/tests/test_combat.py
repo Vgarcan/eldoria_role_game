@@ -7,12 +7,22 @@ import unittest
 from dataclasses import replace
 
 from engine.actions import (
-    STABILIZE, ActionError, Intent, IntentError, MODEL_DIFFICULTIES, resolve_intent, validate_intent,
-)
-from engine.character import (
-    Attributes, Loadout, attack_profile, recalculated_mana, spend_attribute_points,
+    MODEL_DIFFICULTIES,
+    STABILIZE,
+    ActionError,
+    Intent,
+    IntentError,
+    resolve_intent,
+    validate_intent,
 )
 from engine.catalog import WEAPONS
+from engine.character import (
+    Attributes,
+    Loadout,
+    attack_profile,
+    recalculated_mana,
+    spend_attribute_points,
+)
 from engine.combat import turn_order
 from engine.dice import DiceSpec, FixedDice
 from engine.rules import AE_RULESET, Ruleset, resolve_attack

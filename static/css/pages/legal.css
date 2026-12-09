@@ -1,0 +1,8 @@
+/* Página de la licencia OGL: texto legal largo, legible y sin desbordar en móvil. */
+.license-text {
+  margin-top: var(--space-4);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.license-text p { margin: 0 0 var(--space-3); }

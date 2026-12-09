@@ -15,7 +15,13 @@ from game import services
 from game.forms import SkillPointsForm
 from game.models import Campaign, Foe, Hero, Turn
 from game.services import (
-    BUSY_REASON, GM_UNAVAILABLE, INTERNAL_ERROR, INTERRUPTED_REASON, STALE_REASON, spawn_foe, submit_turn,
+    BUSY_REASON,
+    GM_UNAVAILABLE,
+    INTERNAL_ERROR,
+    INTERRUPTED_REASON,
+    STALE_REASON,
+    spawn_foe,
+    submit_turn,
 )
 from game.test_turns import ScriptedGM, make_game
 from narrator.base import GameMasterError, GameMasterUnavailable
@@ -128,7 +134,9 @@ class TurnHardeningTests(TestCase):
         Hero.objects.filter(campaign=self.campaign).update(hero_class='mago', mind=16, mp=10, max_mp=19, xp=9)
         spawn_foe(self.campaign, 'lobo')
         Foe.objects.filter(campaign=self.campaign).update(hp=1)
-        self.submit('ataco', gm=ScriptedGM({'action': 'attack', 'target_id': 'lobo_1'}), dice=FixedDice([10, 10, 1, 1, 10, 9, 3]))  # iniciativa: el héroe va primero
+        # iniciativa: el héroe va primero
+        self.submit('ataco', gm=ScriptedGM({'action': 'attack', 'target_id': 'lobo_1'}),
+                    dice=FixedDice([10, 10, 1, 1, 10, 9, 3]))
         hero = Hero.objects.get(campaign=self.campaign)
         self.assertEqual((hero.level, hero.max_mp, hero.mp), (2, 22, 13))
 

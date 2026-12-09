@@ -1,8 +1,7 @@
 import unittest
 
-from engine.catalog import STARTER_KITS, ARMORS, ATTRIBUTE_KEYS, CLASSES, RACES, SHIELDS, SKILLS, WEAPONS
-from engine.character import armor_class, equipped_armor_class, validate_equipment
-from engine.character import Attributes
+from engine.catalog import ARMORS, ATTRIBUTE_KEYS, CLASSES, RACES, SHIELDS, SKILLS, STARTER_KITS, WEAPONS
+from engine.character import Attributes, armor_class, equipped_armor_class, validate_equipment
 
 
 class CatalogTests(unittest.TestCase):

@@ -1,0 +1,111 @@
+# CI (H5): lint, pruebas con SQLite y con PostgreSQL, migraciones, traducciones y
+# comprobaciones de despliegue. Nunca llama a Ollama: las pruebas usan el Maestro de Juego falso.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Solo para que Django arranque en los pasos que no son pruebas. No protege nada real.
+  DJANGO_SECRET_KEY: ci-solo-para-comprobaciones-no-es-un-secreto
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  lint:
+    name: Ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+
+  test-sqlite:
+    name: Pruebas (SQLite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Migraciones al día
+        run: python manage.py makemigrations --check --dry-run
+      - name: Traducciones completas y compiladas
+        run: python tools/i18n.py check
+      - name: Motor sin Django
+        run: python -m unittest discover -s engine/tests -t .
+      - name: Batería completa
+        run: python manage.py test
+
+  test-postgres:
+    name: Pruebas (PostgreSQL, con concurrencia)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: eldoria
+          POSTGRES_PASSWORD: eldoria
+          POSTGRES_DB: eldoria
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U eldoria"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://eldoria:eldoria@localhost:5432/eldoria
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Batería completa (incluye game/test_postgres.py)
+        run: python manage.py test
+
+  deploy-check:
+    name: check --deploy con configuración de producción
+    runs-on: ubuntu-latest
+    env:
+      DJANGO_DEBUG: "False"
+      DJANGO_ALLOWED_HOSTS: eldoria.example.com
+      DJANGO_HTTPS: "True"
+      DJANGO_HSTS_INCLUDE_SUBDOMAINS: "True"
+      DJANGO_HSTS_PRELOAD: "True"
+      DJANGO_CSRF_TRUSTED_ORIGINS: https://eldoria.example.com
+      DJANGO_CACHE: db
+      DJANGO_EMAIL_HOST: smtp.example.com
+      DJANGO_DEFAULT_FROM_EMAIL: Crónicas de Eldoria <no-reply@eldoria.example.com>
+      DATABASE_URL: postgres://eldoria:eldoria@localhost:5432/eldoria
+      # La Sección 15 de la OGL está a medias hasta copiarla del manual (docs/legal/ogl.md).
+      # Quitar esta línea en cuanto LICENSE-OGL.txt no tenga líneas «PENDIENTE».
+      DJANGO_SILENCED_CHECKS: main.W004
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      # Cualquier aviso hace fallar: una configuración de producción completa no debe tener ninguno.
+      - run: python manage.py check --deploy --fail-level WARNING

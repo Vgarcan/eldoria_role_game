@@ -8,7 +8,12 @@ from django.urls import reverse
 from engine.dice import FixedDice
 from game.models import AIInvocation, Campaign, Foe, Hero, Turn
 from game.services import (
-    FALLBACK_CLARIFICATION, TurnConflict, TurnError, narrate_turn, spawn_foe, submit_turn,
+    FALLBACK_CLARIFICATION,
+    TurnConflict,
+    TurnError,
+    narrate_turn,
+    spawn_foe,
+    submit_turn,
 )
 from narrator.fake import FakeGameMaster
 
@@ -132,7 +137,8 @@ class TurnServiceTests(TestCase):
         self.assertEqual(hero.hp, -4)
         self.assertTrue(hero.is_down and not hero.is_dead)
         self.campaign.refresh_from_db()
-        self.assertEqual(self.submit('ataco otra vez', gm=ScriptedGM(interpret_error=AssertionError('no debe interpretarse')),
+        no_interpret = ScriptedGM(interpret_error=AssertionError('no debe interpretarse'))
+        self.assertEqual(self.submit('ataco otra vez', gm=no_interpret,
                                      dice=FixedDice([1, 1])).intent, {'action': 'stabilize'})
 
     def test_estabilizarse_no_consulta_al_interprete_y_recobra_el_sentido(self):
@@ -323,7 +329,8 @@ class TurnViewTests(TestCase):
         self.assertEqual(Turn.objects.count(), 0)
 
     def test_texto_vacio_muestra_error(self):
-        response = self.client.post(self.url, {'text': ' ', 'request_id': str(uuid.uuid4()), 'revision': '0'}, follow=True)
+        response = self.client.post(self.url, {'text': ' ', 'request_id': str(uuid.uuid4()), 'revision': '0'},
+                                    follow=True)
         self.assertContains(response, 'Escribe qué quieres hacer')
 
     def test_rechazo_se_muestra_al_jugador(self):

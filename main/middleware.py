@@ -1,8 +1,31 @@
-"""Activa el idioma de cada petición (regla completa en `main/language.py`)."""
+"""Middleware propio: tamaño máximo de petición e idioma de cada petición."""
+from django.conf import settings
+from django.http import HttpResponse
 from django.middleware.locale import LocaleMiddleware
 from django.utils import translation
 
 from .language import language_from_request
+
+
+class RequestSizeLimitMiddleware:
+    """Rechaza con 413 una petición que anuncia un cuerpo mayor que `MAX_REQUEST_BYTES`.
+
+    Django limita los campos de formulario, pero no el total con archivos: sin esto, una subida
+    enorme se escribiría entera en disco antes de que la foto de perfil la rechace. El servidor
+    web debería tener además su propio límite (guía operativa, sección 15).
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        try:
+            length = int(request.META.get('CONTENT_LENGTH') or 0)
+        except ValueError:
+            return HttpResponse(status=400)
+        if length > settings.MAX_REQUEST_BYTES:
+            return HttpResponse('Petición demasiado grande.', status=413, content_type='text/plain; charset=utf-8')
+        return self.get_response(request)
 
 
 class BrowserLanguageMiddleware(LocaleMiddleware):

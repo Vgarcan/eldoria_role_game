@@ -40,7 +40,8 @@ class IntentSchemaTests(unittest.TestCase):
             Intent('skill_check', skill='sigilo', difficulty=15),
         )
         self.assertEqual(validate_intent({'action': 'attack', 'target_id': ' lobo_1 '}).target_id, 'lobo_1')
-        self.assertEqual(validate_intent({'action': 'clarify', 'clarification': '¿A quién?'}).clarification, '¿A quién?')
+        intent = validate_intent({'action': 'clarify', 'clarification': '¿A quién?'})
+        self.assertEqual(intent.clarification, '¿A quién?')
 
     def test_los_nulos_cuentan_como_ausentes(self):
         i = validate_intent({'action': 'converse', 'skill': None, 'target_id': None})
@@ -48,7 +49,8 @@ class IntentSchemaTests(unittest.TestCase):
 
     def test_rechazos(self):
         malos = [
-            'texto', None, [], {}, {'action': 'volar'}, {'action': 'stabilize'}, {'action': 'rest', 'target_id': 'x'}, {'action': 'converse', 'hp': 999},
+            'texto', None, [], {}, {'action': 'volar'}, {'action': 'stabilize'}, {'action': 'rest', 'target_id': 'x'},
+            {'action': 'converse', 'hp': 999},
             {'action': 'converse', 'skill': 'sigilo'},
             {'action': 'skill_check'}, {'action': 'skill_check', 'skill': 'volar'},
             {'action': 'skill_check', 'skill': 'sigilo', 'difficulty': 12},
@@ -143,7 +145,8 @@ class ResolveTests(unittest.TestCase):
         self.assertEqual(out.hero.hp, 1)
         self.assertTrue(out.state_changed)
         ev = out.events[0]
-        self.assertEqual((ev['type'], ev['difficulty'], ev['roll']['total']), ('stabilized', AE_RULESET.stabilize_dc, 10))
+        self.assertEqual((ev['type'], ev['difficulty'], ev['roll']['total']),
+                         ('stabilized', AE_RULESET.stabilize_dc, 10))
 
     def test_estabilizar_usa_el_bono_de_sanacion(self):
         # nivel de Sanación 3: 2d10 = 3+4 = 7 + 3 = 10 -> éxito

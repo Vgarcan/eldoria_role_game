@@ -133,7 +133,8 @@ class CatalogTests(SimpleTestCase):
         with tempfile.TemporaryDirectory() as tmp:
             fresh = Path(tmp) / 'django.mo'
             tool.write_mo(tool.read_po(tool.ES_PO_PATH), fresh, tool.ES_HEADER)
-            self.assertEqual(fresh.read_bytes(), tool.ES_MO_PATH.read_bytes(), 'Ejecuta `python tools/i18n.py compile`.')
+            self.assertEqual(fresh.read_bytes(), tool.ES_MO_PATH.read_bytes(),
+                             'Ejecuta `python tools/i18n.py compile`.')
 
     def test_cada_sobrescritura_existe_en_django_o_allauth(self):
         # Si una actualización cambia un msgid, la sobrescritura deja de aplicarse sin avisar.

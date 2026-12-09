@@ -38,7 +38,8 @@ PO_PATH = ROOT / 'locale' / 'en' / 'LC_MESSAGES' / 'django.po'
 MO_PATH = PO_PATH.with_suffix('.mo')
 ES_PO_PATH = ROOT / 'locale' / 'es' / 'LC_MESSAGES' / 'django.po'
 ES_MO_PATH = ES_PO_PATH.with_suffix('.mo')
-SKIP_DIRS = {'.venv', 'venv', 'node_modules', 'staticfiles', 'static', 'docs', 'locale', 'tools', '.git', 'migrations', '__pycache__'}
+SKIP_DIRS = {'.venv', 'venv', 'node_modules', 'staticfiles', 'static', 'docs', 'locale', 'tools', '.git',
+             'migrations', '__pycache__'}
 HEADER = (
     'Project-Id-Version: cronicas-eldoria\n'
     'Language: en\n'
@@ -104,7 +105,9 @@ def extract_python(catalog):
                 catalog.add(key, f'{rel}:{node.lineno}')
 
 
-_CALL_RE = re.compile(r"\b(npgettext|pgettext|ngettext|gettext|_)\(((?:\s*u?(?:'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\")\s*,?)+)")
+_CALL_RE = re.compile(
+    r"\b(npgettext|pgettext|ngettext|gettext|_)\(((?:\s*u?(?:'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\")\s*,?)+)"
+)
 _STR_RE = re.compile(r"u?('(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\")")
 
 
@@ -125,7 +128,8 @@ def extract_templates(catalog):
 
 def extract_engine_catalog(catalog):
     """Nombres del motor que la interfaz muestra traducidos con el filtro `t`."""
-    from engine import bestiary, catalog as data
+    from engine import bestiary
+    from engine import catalog as data
     # Los escudos llevan contexto: «Mediano» también es una raza (filtro `|t:'escudo'`).
     for group, attrs, ctx in (
         (data.SKILLS, ('name',), None), (data.ARMORS, ('name',), None), (data.SHIELDS, ('name',), 'escudo'),
@@ -177,7 +181,8 @@ def read_po(path=PO_PATH):
     for raw in path.read_text(encoding='utf-8').splitlines():
         line = raw.strip()
         if not line:
-            flush(); field = None
+            flush()
+            field = None
         elif line.startswith('#,') and 'fuzzy' in line:
             fuzzy = True
         elif line.startswith('#'):
@@ -283,7 +288,8 @@ def main(argv):
         obsolete = [key for key in translations if key not in catalog]
         write_po(catalog, translations)
         empty = sum(1 for key in catalog if not all(translations.get(key, [''])))
-        print(f'{PO_PATH.relative_to(ROOT)}: {len(catalog)} textos, {empty} sin traducir, {len(obsolete)} obsoletos quitados')
+        print(f'{PO_PATH.relative_to(ROOT)}: {len(catalog)} textos, {empty} sin traducir, '
+              f'{len(obsolete)} obsoletos quitados')
     elif command == 'compile':
         translations = read_po()
         write_mo(translations)

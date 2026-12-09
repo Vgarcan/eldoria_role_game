@@ -254,7 +254,8 @@ def _attack(dice: DiceRoller, hero: HeroState, foes: tuple[FoeState, ...], inten
             rules: Ruleset) -> TurnOutcome:
     target = next((f for f in foes if f.ref == intent.target_id), None)
     if target is None:
-        raise ActionError(f'No hay ningún objetivo «{intent.target_id}» a la vista', 'no_target', target=intent.target_id)
+        raise ActionError(f'No hay ningún objetivo «{intent.target_id}» a la vista', 'no_target',
+                          target=intent.target_id)
     if target.combatant.is_down:  # ya derrotado: ni se le puede volver a vencer ni da PX
         raise ActionError(f'{target.combatant.name} ya está fuera de combate', 'target_down',
                           target=target.combatant.name)

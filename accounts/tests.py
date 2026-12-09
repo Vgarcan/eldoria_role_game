@@ -3,6 +3,7 @@ import re
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
 from django.core import mail
+from django.db import IntegrityError
 from django.test import TestCase
 from django.urls import reverse
 
@@ -22,7 +23,7 @@ class UserModelTests(TestCase):
 
     def test_email_unico(self):
         User.objects.create_user('a', 'dup@example.com', 'x')
-        with self.assertRaises(Exception):
+        with self.assertRaises(IntegrityError):
             User.objects.create_user('b', 'dup@example.com', 'x')
 
 

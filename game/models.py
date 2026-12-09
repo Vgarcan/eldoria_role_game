@@ -8,8 +8,8 @@ from django.utils import timezone
 
 from engine.catalog import ARMORS, CLASSES, RACES, SHIELDS, WEAPONS
 from engine.character import Attributes, Loadout, combat_profile
-from engine.rules import AE_RULESET, xp_to_next_level
 from engine.dice import DiceSpec
+from engine.rules import AE_RULESET, xp_to_next_level
 from engine.state import HERO_DIES_AT, Combatant, FoeState, HeroState
 
 RACE_CHOICES = [(key, race.name) for key, race in RACES.items()]

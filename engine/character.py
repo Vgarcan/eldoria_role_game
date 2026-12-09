@@ -89,7 +89,7 @@ def assign_attributes(rolls: tuple[int, int, int], class_key: str) -> Attributes
     if len(rolls) != 3:
         raise ValueError('Se esperan tres valores')
     ordered = sorted(rolls, reverse=True)
-    return Attributes(**dict(zip(CLASSES[class_key].attribute_order, ordered)))
+    return Attributes(**dict(zip(CLASSES[class_key].attribute_order, ordered, strict=True)))
 
 
 def apply_race(attrs: Attributes, race_key: str, choices: tuple[str, ...] = ()) -> Attributes:

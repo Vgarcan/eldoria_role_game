@@ -355,7 +355,8 @@ class HeroNameTests(TestCase):
                                owner=self.user)
 
     def test_nombres_validos(self):
-        for name, clean in (('Aria', 'Aria'), ('  Aria   la  Roja ', 'Aria la Roja'), ("Ana-María O'Neil", "Ana-María O'Neil"),
+        for name, clean in (('Aria', 'Aria'), ('  Aria   la  Roja ', 'Aria la Roja'),
+                            ("Ana-María O'Neil", "Ana-María O'Neil"),
                             ('Björn', 'Björn')):
             with self.subTest(name=name):
                 form = self.form(name)

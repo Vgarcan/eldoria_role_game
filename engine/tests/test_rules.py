@@ -2,8 +2,14 @@ import unittest
 
 from engine.dice import DiceSpec, FixedDice
 from engine.rules import (
-    AE_RULESET, Difficulty, actions_per_turn, grant_xp, resolve_attack, resolve_check,
-    roll_initiative, xp_to_next_level,
+    AE_RULESET,
+    Difficulty,
+    actions_per_turn,
+    grant_xp,
+    resolve_attack,
+    resolve_check,
+    roll_initiative,
+    xp_to_next_level,
 )
 from engine.state import Combatant, HeroProgress
 

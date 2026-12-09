@@ -70,7 +70,11 @@ import urllib.error  # noqa: E402
 from unittest import mock  # noqa: E402
 
 from narrator.ollama import (  # noqa: E402
-    INTENT_SCHEMA, GameMasterError, OllamaGameMaster, _clean_narration, normalize_intent,
+    INTENT_SCHEMA,
+    GameMasterError,
+    OllamaGameMaster,
+    _clean_narration,
+    normalize_intent,
 )
 
 
@@ -85,7 +89,8 @@ def reply(content):
 class OllamaAdapterTests(unittest.TestCase):
     def test_interpreta_y_envia_el_esquema_sin_streaming(self):
         adapter = gm()
-        with mock.patch.object(adapter, '_post', return_value=reply('{"action": "attack", "target_id": "lobo_1"}')) as post:
+        answer = reply('{"action": "attack", "target_id": "lobo_1"}')
+        with mock.patch.object(adapter, '_post', return_value=answer) as post:
             result = adapter.interpret(ctx(('lobo_1', 'Lobo')), 'ataco al lobo')
         self.assertEqual(result, {'action': 'attack', 'target_id': 'lobo_1'})
         payload = post.call_args.args[0]
@@ -199,7 +204,8 @@ class EnglishNarratorTests(unittest.TestCase):
               'target_ac': 14, 'critical': False, 'hit': True, 'damage': 7}
 
     def test_el_falso_narra_en_ingles(self):
-        texto = FakeGameMaster().narrate(NarrationContext('Aria', 'I attack', {'action': 'attack'}, (self.ATTACK,), 'en'))
+        context = NarrationContext('Aria', 'I attack', {'action': 'attack'}, (self.ATTACK,), 'en')
+        texto = FakeGameMaster().narrate(context)
         self.assertEqual(texto, 'Aria attacks Wolf (2d10 (6+5) +4 = 15 against AC 14) and hits. Deals 7 damage.')
 
     def test_el_falso_entiende_ingles_y_aclara_en_ingles(self):
@@ -295,8 +301,8 @@ class CombatRoundNarrationTests(unittest.TestCase):
 # ---------------------------------------------------------------- Etapa 6: IA robusta
 import itertools  # noqa: E402
 
-from narrator.facts import invented_numbers, numbers_in  # noqa: E402
 from narrator.base import GameMasterUnavailable  # noqa: E402
+from narrator.facts import invented_numbers, numbers_in  # noqa: E402
 from narrator.ollama import as_data, schema_errors  # noqa: E402
 
 
@@ -326,13 +332,15 @@ class SchemaTests(unittest.TestCase):
     def test_una_intencion_correcta_no_tiene_errores(self):
         for raw in ({'action': 'attack', 'target_id': 'lobo_1'},
                     {'action': 'skill_check', 'skill': 'buscar', 'difficulty': 20},
-                    {'action': 'converse', 'clarification': 'x', 'target_id': 'y'}):  # campos del esquema: ruido tolerado
+                    # campos del esquema que la acción no usa: ruido tolerado
+                    {'action': 'converse', 'clarification': 'x', 'target_id': 'y'}):
             with self.subTest(raw=raw):
                 self.assertEqual(schema_errors(raw), [])
 
     def test_lo_que_el_esquema_no_admite(self):
         for raw in ('basura', [], {}, {'action': 'regalar_oro'}, {'action': 'converse', 'hp': 0},
-                    {'action': 'skill_check', 'skill': 'volar'}, {'action': 'skill_check', 'skill': 'buscar', 'difficulty': 10},
+                    {'action': 'skill_check', 'skill': 'volar'},
+                    {'action': 'skill_check', 'skill': 'buscar', 'difficulty': 10},
                     {'action': 'skill_check', 'skill': 'buscar', 'difficulty': True},
                     {'action': 'skill_check', 'skill': 'buscar', 'difficulty': '15'},
                     {'action': 'attack', 'target_id': 7}, {'action': 'attack', 'target_id': 'x' * 41}):

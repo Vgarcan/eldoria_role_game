@@ -19,6 +19,7 @@ Estado a 9 de diciembre de 2026. Si algo de aquí deja de ser cierto, se corrige
 12. [Solución de problemas](#12-solución-de-problemas)
 13. [Interfaz: plantillas, CSS, JS y recursos](#13-interfaz-plantillas-css-js-y-recursos)
 14. [Idiomas: español e inglés](#14-idiomas-español-e-inglés)
+15. [Despliegue y producción](#15-despliegue-y-producción)
 
 ---
 
@@ -50,7 +51,8 @@ Regla de oro del proyecto: **el motor decide, la IA solo propone y cuenta.**
 
 | Carpeta / archivo | Para qué sirve |
 |---|---|
-| `_core/` | Proyecto Django: `settings.py` (configuración), `urls.py` (rutas raíz), `wsgi.py`/`asgi.py` |
+| `_core/` | Proyecto Django: `settings.py` (configuración, toda desde el entorno), `settings_test.py` (los de las pruebas), `env.py` (lectura de variables y `DATABASE_URL`), `urls.py` (rutas raíz), `wsgi.py`/`asgi.py` |
+| `main/checks.py` | Comprobaciones de despliegue propias de `check --deploy` (base de datos, caché, remitente, licencia OGL) |
 | `main/` | Páginas generales (portada, 404, 500), **layout base** `main/templates/main/base.html` con sus parciales (cabecera, pie, avisos, estilos, sprite de iconos) y las etiquetas `{% icon %}`, `{% ui_strings %}` y el filtro `t` (`main/templatetags/ui.py`) |
 | `main/language.py`, `main/middleware.py` | Regla de idioma de cada visita (perfil, selector, navegador) y la cookie del selector (sección 14) |
 | `main/js_strings.py` | Textos que usa el JS, traducidos en el servidor |
@@ -70,7 +72,10 @@ Regla de oro del proyecto: **el motor decide, la IA solo propone y cuenta.**
 | `tools/i18n.py` | Extrae los textos traducibles, compila los catálogos y comprueba que no falte nada (sección 14) |
 | `locale/en/LC_MESSAGES/` | Traducción al inglés: `django.po` (se edita) y `django.mo` (compilado, también en Git) |
 | `locale/es/LC_MESSAGES/` | Textos de allauth y Django reescritos para tratar de «tú» (sección 14) |
-| `docs/` | Documentación: esta guía, reglas, auditoría, roadmap, POC original y referencias visuales |
+| `docs/` | Documentación: esta guía, reglas, auditoría, roadmap, POC original, referencias visuales y `legal/ogl.md` (cumplimiento de la OGL) |
+| `LICENSE-OGL.txt` | Open Game License 1.0a y su Sección 15 (se muestra en `/licencia/`) |
+| `ruff.toml`, `requirements-dev.txt` | Configuración del linter y dependencias de desarrollo (Ruff) |
+| `.github/workflows/ci.yml` | CI en GitHub Actions (sección 9) |
 
 **Motor (`engine/`)**
 
@@ -102,6 +107,8 @@ Regla de oro del proyecto: **el motor decide, la IA solo propone y cuenta.**
 | `/partidas/<id>/turno/<turno>/narrar/` | `game:turn_narrate` | (POST) Narrar un turno ya resuelto: la página lo pide sola y también es el botón «Reintentar narración» |
 | `/partidas/<id>/habilidades/` | `game:hero_skills` | Repartir puntos de habilidad |
 | `/partidas/<id>/atributos/` | `game:hero_attributes` | Repartir puntos de atributo |
+| `/licencia/` | `main:license` | Texto de la OGL 1.0a (enlazado desde el pie) |
+| `/salud/` | `main:health` | Comprobación de salud: `{"status": "ok"}` (200) o qué falla (503). Sin sesión ni redirección a HTTPS |
 | `/admin/` | Admin de Django | Gestión interna |
 
 ## 3. Puesta en marcha desde cero
@@ -112,7 +119,8 @@ En Windows, desde la carpeta del proyecto y con Git Bash (en PowerShell, cambia 
 # 1. Entorno virtual y dependencias (el entorno actual usa Python 3.14)
 python -m venv .venv
 .venv/Scripts/python.exe -m pip install -r requirements.txt
-#    → si ya tenías el entorno, repite este paso al actualizar: Pillow (fotos de perfil) es nuevo
+#    → si ya tenías el entorno, repite este paso al actualizar (psycopg, para PostgreSQL, es nuevo)
+.venv/Scripts/python.exe -m pip install -r requirements-dev.txt   # opcional: Ruff, el linter de la CI
 
 # 2. Configuración
 cp .env.example .env
@@ -170,15 +178,17 @@ Con `DJANGO_DEBUG=False`, `manage.py check` avisa (`game.W001`) si Ollama va por
 - **Orden de apps:** `main`, `accounts`, `game` van **antes** que allauth. Así nuestras plantillas sustituyen a las suyas.
 - **Usuario:** `AUTH_USER_MODEL = 'accounts.User'`. Login por email, verificación obligatoria. El registro pide email, nombre de usuario y contraseña dos veces.
 - **Redirecciones:** tras el login va a `/partidas/` y tras el logout a la portada.
-- **Base de datos:** SQLite en `db.sqlite3`, en modo `IMMEDIATE` con 20 s de espera: si dos pestañas escriben a la vez, la segunda espera en vez de fallar con «database is locked». PostgreSQL está previsto, aún sin configurar.
+- **Base de datos:** sin `DATABASE_URL`, SQLite en `db.sqlite3`, en modo `IMMEDIATE` con 20 s de espera: si dos pestañas escriben a la vez, la segunda espera en vez de fallar con «database is locked». Con `DATABASE_URL=postgres://…`, PostgreSQL (sección 15).
+- **Caché:** propia de cada proceso; con `DJANGO_CACHE=db`, compartida en una tabla (sección 15).
 - **Registro (`LOGGING`):** todo sale por la consola de `runserver`, también con DEBUG desactivado. `game` y `narrator` registran desde INFO (turnos rechazados por error interno, fallos del Maestro de Juego); Django desde `DJANGO_LOG_LEVEL`. En las pruebas la consola calla.
-- **Email:** backend de consola (`MAILERS`).
+- **Email:** sin `DJANGO_EMAIL_HOST`, los correos se imprimen en la consola; con él, SMTP (sección 15). Django 6.1 lo configura con `MAILERS`: los ajustes antiguos `EMAIL_*` están prohibidos junto a él.
+- **Seguridad HTTPS y tamaño de petición:** todo desactivado salvo con `DJANGO_HTTPS=True` (sección 15). Una petición de más de 6 MB se rechaza con 413 antes de leerla (`main.middleware.RequestSizeLimitMiddleware`).
 - **Idioma:** español e inglés (`LANGUAGES`). Los textos se escriben en español (`LANGUAGE_CODE = 'es'`). Manda el idioma del perfil; sin sesión, el selector o el navegador; si no, inglés (`LANGUAGE_FALLBACK = 'en'`). El middleware de idioma va **después** de `AuthenticationMiddleware` porque necesita al usuario. Detalle en la sección 14.
 - **Registro:** `ACCOUNT_ADAPTER = 'accounts.adapter.AccountAdapter'` guarda en el usuario el idioma con el que veía la web.
 - **Fotos de perfil:** se guardan en `media/avatars/` (`MEDIA_ROOT`, fuera de Git). En desarrollo las sirve `runserver` (solo con `DEBUG=True`); en producción tendrá que servirlas el servidor web.
 - **Hora:** UTC.
 - **Estáticos:** `static/` en desarrollo; `collectstatic` los copia a `staticfiles/` para desplegar.
-- **Solo al ejecutar `manage.py test`:** se usa un hasher de contraseñas rápido y el Maestro de Juego falso, para que **las pruebas nunca llamen a Ollama**. También se vacía `OLLAMA_API_KEY` y se quitan los límites de acciones por jugador (las pruebas que los usan los activan con `override_settings`). Además, el idioma por defecto pasa a español (`LANGUAGE_FALLBACK = 'es'`), porque las pruebas no envían cabecera de idioma; `main/test_i18n.py` prueba el inglés de forma explícita.
+- **Pruebas:** `manage.py test` usa su propio módulo, `_core/settings_test.py` (lo elige `manage.py`; S14). Parte de los normales y cambia solo esto: Maestro de Juego falso y una URL de Ollama que no resuelve, para que **las pruebas nunca llamen a Ollama** aunque `.env` lo configure; hasher de contraseñas rápido; sin clave de Ollama ni límites de acciones (las pruebas que los usan los activan con `override_settings`); SQLite salvo con `TEST_DATABASE_URL`; caché local; idioma por defecto español (`LANGUAGE_FALLBACK = 'es'`, porque las pruebas no envían cabecera de idioma; `main/test_i18n.py` prueba el inglés); y la consola calla. Si no hay `DJANGO_SECRET_KEY`, usa una de pruebas.
 
 ## 5. Qué puede hacer hoy un jugador
 
@@ -306,12 +316,25 @@ Después de cualquier cambio, pasa las pruebas (sección 9). Si cambias una regl
 ## 9. Pruebas
 
 ```bash
-# Todo (motor + Django + narrador): 448 pruebas, unos 10-20 s
+# Todo (motor + Django + narrador): 477 pruebas, unos 10-20 s (7 se omiten sin PostgreSQL)
 PYTHONIOENCODING=utf8 .venv/Scripts/python.exe manage.py test
 
 # Solo el motor, sin Django
 PYTHONIOENCODING=utf8 .venv/Scripts/python.exe -m unittest discover -s engine/tests -t .
+
+# Linter (requirements-dev.txt)
+.venv/Scripts/ruff.exe check .
 ```
+
+**Contra PostgreSQL.** Las pruebas de concurrencia (`game/test_postgres.py`) solo corren con PostgreSQL: en SQLite toda la base de datos se bloquea a la vez y `select_for_update` no hace nada. Para pasarlas en local, una sola vez (te pedirá la clave del usuario `postgres` que elegiste al instalar PostgreSQL):
+
+```powershell
+& "C:\Program Files\PostgreSQL\16\bin\psql.exe" -U postgres -c "CREATE ROLE eldoria LOGIN CREATEDB PASSWORD 'elige-una-clave';"
+```
+
+Después añade a `.env` `TEST_DATABASE_URL=postgres://eldoria:elige-una-clave@localhost:5432/eldoria` y ejecuta `manage.py test` como siempre: Django crea y borra su propia base `test_eldoria`. La base de datos de desarrollo no cambia (esa la elige `DATABASE_URL`).
+
+**CI** (`.github/workflows/ci.yml`, en cada push a `main` y en cada pull request): Ruff; migraciones al día, traducciones completas, motor sin Django y batería con SQLite; batería con PostgreSQL 16, incluida la concurrencia; y `check --deploy --fail-level WARNING` con una configuración de producción completa. Nunca llama a Ollama.
 
 | Archivo | Cubre |
 |---|---|
@@ -321,16 +344,18 @@ PYTHONIOENCODING=utf8 .venv/Scripts/python.exe -m unittest discover -s engine/te
 | `accounts/tests.py` | Usuario, páginas de allauth con nuestro diseño, flujo de registro, verificación y login |
 | `accounts/test_profile.py` | KPI del perfil, aislamiento entre jugadores, ajustes de idioma y foto (recorte, WebP sin metadatos, formatos y tamaños rechazados, borrado de la anterior) |
 | `main/tests.py` | Portada, estáticos referenciados, página 404 y etiqueta de iconos |
+| `main/test_deploy.py` | Etapa 7: settings de pruebas (S14), `DATABASE_URL`, settings de producción y de desarrollo leídos del entorno, límite de tamaño de petición, comprobación de salud, comprobaciones de despliegue y licencia OGL |
 | `main/test_i18n.py` | Regla de idioma (perfil, cookie, navegador), selector de la cabecera, idioma al registrarse, catálogos completos y compilados al día, trato de «tú» en las páginas de cuenta y sus errores, IA en el idioma del perfil aunque se escriba en el otro |
 | `game/tests.py` | Modelos y restricciones, aislamiento entre usuarios, creación de héroe, equipo, habilidades |
 | `game/test_turns.py` | Servicio de turnos: idempotencia, revisión obsoleta, fallos del modelo, narración pendiente, moribundo, descanso, vistas, trazas |
 | `game/test_hardening.py` | Etapa 1 del servicio: comprobaciones sin llamar al modelo, un turno en curso, turnos atascados, error interno, Maestro de Juego caído, reparto de habilidades simultáneo, «Reintentar narración», errores 500 (revisión, habilidades, alta en el admin), `spawn_foe`, SQLite y `LOGGING` |
 | `game/test_combat.py` | Etapa 2 en la aplicación: iniciativa y huida guardadas, reloj de juego, botón «Huir», tiradas con enemigos numerados, turnos antiguos sin referencias y pantalla de atributos |
 | `game/test_robust_ai.py` | Etapa 6: plazas del modelo (ocupadas, caducadas, liberadas tras un fallo), límite de acciones por minuto y por día, narración en segundo plano (en cola, en curso, reserva caducada, intentos, reserva perdida), objetivo ambiguo con dos lobos, vistas de la narración pendiente, nombre del héroe y comprobaciones de `manage.py check` |
+| `game/test_postgres.py` | Etapa 7, solo con PostgreSQL: dos turnos a la vez en una partida (solo aplica uno), el mismo turno resuelto dos veces, la misma petición dos veces, reparto de puntos desde dos pestañas, plazas del modelo con cinco llamadas, la misma narración pedida dos veces y enemigos que aparecen a la vez |
 | `game/test_ui.py` | Pantalla de juego: cinco pestañas, borrador conservado, rechazos sin duplicar, crónica, escenarios, escena plegable, enemigos numerados y primero en combate, filtros de presentación |
 | `narrator/tests.py` | Maestro de Juego falso y adaptador Ollama con respuestas simuladas, en español y en inglés, incluidas iniciativa y huida. Etapa 6: esquema completo, texto y nombre como datos JSON, plazo total (también con respuestas a gotas y en el reintento), respuesta enorme, cabecera `Authorization` y comprobación de cifras de la narración |
 
-Las pruebas usan una base de datos temporal y **nunca** llaman a Ollama. El banco de pruebas contra el modelo real es aparte (`benchmark_gm`).
+Las pruebas usan una base de datos temporal y **nunca** llaman a Ollama. El banco de pruebas contra el modelo real es aparte (`benchmark_gm`). Los textos de las pruebas son ficticios: no uses nunca datos reales de personas.
 
 ## 10. Admin de Django y comandos
 
@@ -348,7 +373,7 @@ Las pruebas usan una base de datos temporal y **nunca** llaman a Ollama. El banc
 | `manage.py spawn_foe <id_partida> lobo` | Añade un enemigo del bestiario a una partida. Herramienta de desarrollo mientras no hay encuentros |
 | `manage.py benchmark_gm <modelos…> --url <ollama>` | Compara modelos de Ollama con el banco de pruebas fijo |
 
-**Comandos estándar útiles:** `migrate`, `makemigrations`, `createsuperuser`, `check`, `showmigrations`, `collectstatic`, `shell`.
+**Comandos estándar útiles:** `migrate`, `makemigrations`, `createsuperuser`, `check` (y `check --deploy` antes de desplegar), `showmigrations`, `collectstatic`, `createcachetable` (con `DJANGO_CACHE=db`), `shell`.
 
 ## 11. Base de datos y migraciones
 
@@ -363,6 +388,12 @@ Las pruebas usan una base de datos temporal y **nunca** llaman a Ollama. El banc
 | Síntoma | Causa y solución |
 |---|---|
 | `ImproperlyConfigured: Falta DJANGO_SECRET_KEY` | No hay `.env` o falta la clave: ver sección 3 |
+| `ImproperlyConfigured: DATABASE_URL debe empezar por postgres://` | `DATABASE_URL` tiene otro formato. Déjala vacía para usar SQLite |
+| `ModuleNotFoundError: No module named 'psycopg'` | Faltan dependencias nuevas: `pip install -r requirements.txt` |
+| Una subida responde «Petición demasiado grande» (413) | Pasa de `DJANGO_MAX_REQUEST_BYTES` (6 MB). La foto de perfil admite 5 MB |
+| `/salud/` responde 503 | Mira la consola: dice si falla la base de datos o la caché. Con `DJANGO_CACHE=db`, ¿se ejecutó `createcachetable`? |
+| `check --deploy` muestra `main.W001`–`W004` o avisos `security.*` | Falta configuración de producción: sección 15. `main.W004` es la Sección 15 de la OGL a medias (`docs/legal/ogl.md`) |
+| Las pruebas de `game/test_postgres.py` salen omitidas (`skipped`) | Es lo normal con SQLite. Para pasarlas, `TEST_DATABASE_URL` (sección 9) |
 | La web sale sin estilos | `DJANGO_DEBUG=False` y `runserver`: con DEBUG desactivado Django no sirve estáticos. En desarrollo usa `True` |
 | `UnicodeEncodeError` en la consola | La consola de Windows no usa UTF-8: antepón `PYTHONIOENCODING=utf8` al comando |
 | No llega el email de verificación | No se envía: está impreso en la terminal de `runserver` |
@@ -503,3 +534,36 @@ Sube a Git los `.po` y los `.mo`. Una prueba falla si falta alguna traducción, 
 - Unos 1–1,4 s por llamada. Con dos lobos, «I attack the wolf» a veces elige el primero en vez de preguntar cuál.
 
 **Traducciones aprobadas (9-dic-2026):** «Villa del Roble» → «Oak Village». Los nombres del reglamento siguen el uso habitual en inglés (Halfling, Ranger, Wizard…).
+
+## 15. Despliegue y producción
+
+Todo se configura con variables de entorno: el mismo código sirve para desarrollo y producción. Lo que aún depende de dónde se despliegue (servidor, dominio, proveedor de correo) está marcado como **por decidir**.
+
+**Variables de producción** (además de las de la sección 4; ejemplos comentados en `.env.example`):
+
+| Variable | Para qué | Por defecto |
+|---|---|---|
+| `DATABASE_URL` | PostgreSQL: `postgres://usuario:clave@host:5432/nombre` (admite `?sslmode=require`; caracteres especiales escapados, `%40` para `@`) | vacía: SQLite |
+| `DJANGO_HTTPS` | Activa cookies `Secure`, redirección a HTTPS y HSTS | `False` |
+| `DJANGO_HSTS_SECONDS` | Duración de HSTS. Empieza en 1 hora y súbela a un año (`31536000`) cuando todo funcione por HTTPS | `3600` |
+| `DJANGO_HSTS_INCLUDE_SUBDOMAINS`, `DJANGO_HSTS_PRELOAD` | HSTS para los subdominios y lista de precarga de los navegadores. Dependen del dominio entero y la precarga cuesta meses deshacerla: mientras no estén, `check --deploy` avisa (`security.W005`, `W021`) | `False` |
+| `DJANGO_SSL_REDIRECT` | Con `DJANGO_HTTPS`, redirigir HTTP a HTTPS (si ya lo hace el proxy, puede ir a `False`) | `True` |
+| `DJANGO_BEHIND_PROXY` | El proxy termina el HTTPS y envía `X-Forwarded-Proto`. Solo si **siempre** fija esa cabecera | `False` |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | Orígenes de los formularios, con esquema: `https://eldoria.example.com` | vacía |
+| `DJANGO_CACHE` | `db`: caché compartida entre procesos (límites de intentos de allauth). Requiere `createcachetable` | `local` |
+| `DJANGO_EMAIL_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_USE_TLS`, `_USE_SSL` | Servidor SMTP. STARTTLS en el 587 (`USE_TLS`) o TLS directo en el 465 (`USE_SSL`), no los dos | consola; `587`, TLS |
+| `DJANGO_DEFAULT_FROM_EMAIL` | Remitente, de tu dominio | `…@localhost` (avisa) |
+| `DJANGO_MAX_REQUEST_BYTES` | Tamaño máximo de una petición | 6 MB |
+| `DJANGO_SILENCED_CHECKS` | Avisos de `check` aceptados a sabiendas, separados por comas | vacía |
+
+**Pasos para desplegar**
+
+1. `pip install -r requirements.txt` con Python 3.14.
+2. PostgreSQL: una base de datos y un usuario propios, y `DATABASE_URL`. Las pruebas de concurrencia (sección 9) garantizan que dos turnos simultáneos no se aplican dos veces.
+3. `manage.py migrate`, `manage.py createcachetable` (con `DJANGO_CACHE=db`) y `manage.py collectstatic`.
+4. `manage.py check --deploy --fail-level WARNING`: no debe quedar ningún aviso que no hayas aceptado a sabiendas.
+5. **Servidor de aplicaciones (por decidir):** la aplicación es síncrona y sirve tanto WSGI (`_core.wsgi`) como ASGI (`_core.asgi`). Su plazo por petición tiene que ser mayor que `OLLAMA_QUEUE_WAIT + OLLAMA_TIMEOUT` (sección 4).
+6. **Servidor web delante (por decidir: nginx, Caddy…):** HTTPS, `/static/` desde `staticfiles/`, `/media/` desde `media/` (fotos de perfil; Django no los sirve con DEBUG desactivado) y un límite de cuerpo algo mayor que el de Django (por ejemplo, 8 MB). Con `DJANGO_BEHIND_PROXY=True`, que fije siempre `X-Forwarded-Proto`.
+7. **Comprobación de salud:** `GET /salud/` → 200 si responden la base de datos y la caché, 503 si no (el detalle va al registro, no a la respuesta). No llama al modelo. Va exenta de la redirección a HTTPS para que el balanceador pueda preguntar por HTTP. Su `Host` debe estar en `DJANGO_ALLOWED_HOSTS`.
+8. **Copias de seguridad (por decidir dónde):** la base de datos con `pg_dump -Fc` y la carpeta `media/`. Una copia solo cuenta si se ha probado a restaurarla (`pg_restore` en una base vacía y `manage.py check`).
+9. **Licencia OGL:** `check --deploy` avisa (`main.W004`) mientras su Sección 15 esté incompleta: no publiques hasta resolverlo (`docs/legal/ogl.md`).

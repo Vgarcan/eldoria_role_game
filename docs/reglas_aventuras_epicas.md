@@ -133,6 +133,9 @@ Cada una está marcada con `AMBIGUO` en el código. Hay que confirmarlas o cambi
 
 ## Obligaciones OGL 1.0a (revisar antes de publicar)
 
+Estado y pasos pendientes: `docs/legal/ogl.md`. Texto de la licencia: `LICENSE-OGL.txt`.
+
+
 - Incluir el texto de la licencia OGL 1.0a con el proyecto.
 - La *Sección 15* debe listar el contenido original: el manual solo cita el SRD de WotC;
   hay que añadir Microlite20, Microlite74 y *Aventuras Épicas*.
