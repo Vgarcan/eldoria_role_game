@@ -1,0 +1,27 @@
+/* Insignias y fichas pequeñas. */
+.badge {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  padding: 0.15rem 0.55rem; border-radius: 999px;
+  border: 1px solid rgb(184 137 58 / 0.55);
+  background: linear-gradient(180deg, #fff6df, #f1dfb7);
+  font-family: var(--font-display); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--gold-deep); white-space: nowrap;
+}
+.badge .icon { width: 0.95rem; height: 0.95rem; }
+.badge--ok { color: var(--success); border-color: rgb(47 107 58 / 0.4); background: linear-gradient(180deg, #eef6e4, #d9e8c7); }
+.badge--down { color: var(--danger); border-color: rgb(143 42 34 / 0.45); background: linear-gradient(180deg, #fbe7df, #f0cfc3); }
+.badge--dead { color: #f3e6cc; border-color: #000; background: linear-gradient(180deg, #4a3a30, #1c1410); }
+.badge--code { font-family: ui-monospace, Consolas, monospace; text-transform: none; letter-spacing: 0; font-weight: 600; }
+
+/* Ficha de estadística redonda (CA, Ataque, Daño). */
+.stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); margin: 0; }
+.stat {
+  display: grid; justify-items: center; gap: 0.1rem; padding: var(--space-2) var(--space-1);
+  border: 1px solid var(--edge); border-radius: var(--radius);
+  background: radial-gradient(circle at 50% 0%, #fffaf0, #f1e2c1);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6);
+  text-align: center;
+}
+.stat dt { order: 2; font-size: 0.72rem; font-family: var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.stat dd { order: 1; margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; color: var(--night); font-variant-numeric: lining-nums; }
+.stat .icon { order: 0; color: var(--gold); width: 1.1rem; height: 1.1rem; }

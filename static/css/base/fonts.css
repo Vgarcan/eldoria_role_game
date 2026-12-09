@@ -1,0 +1,23 @@
+/* Fuentes autoalojadas (SIL Open Font License; ver static/fonts/OFL-*.txt).
+   Cinzel: títulos de inscripción. Alegreya: texto de lectura. Subconjunto latino. */
+@font-face {
+  font-family: 'Cinzel';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('../../fonts/cinzel-latin-var.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Alegreya';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('../../fonts/alegreya-latin-var.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Alegreya';
+  font-style: italic;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('../../fonts/alegreya-italic-latin-var.woff2') format('woff2');
+}

@@ -1,0 +1,23 @@
+/* Avisos de estado del héroe dentro del chat. */
+.status-banner {
+  display: flex; align-items: center; gap: var(--space-3);
+  margin: 0 0 var(--space-3); padding: var(--space-3);
+  border-radius: var(--radius);
+}
+.status-banner .icon { width: 2rem; height: 2rem; flex-shrink: 0; }
+.status-banner p { margin: 0; }
+.status-banner strong { display: block; font-family: var(--font-display); font-size: 1.02rem; }
+.status-banner--down {
+  border: 1px solid rgb(143 42 34 / 0.6);
+  background: linear-gradient(135deg, #f7d9cf, #ecc0b2);
+  color: #5e1a14;
+  animation: danger-pulse 2.4s ease-in-out infinite;
+}
+.status-banner--down .icon { color: var(--blood); fill: rgb(178 58 44 / 0.25); animation: heartbeat 1.3s ease-in-out infinite; }
+@keyframes danger-pulse { 50% { box-shadow: 0 0 0 4px rgb(178 58 44 / 0.18), 0 0 22px rgb(178 58 44 / 0.35); } }
+.status-banner--dead {
+  border: 1px solid #000; color: #efe3c4;
+  background: linear-gradient(135deg, #3b2e26, #15100c), var(--leather);
+  box-shadow: inset 0 0 0 1px rgb(226 196 127 / 0.3), var(--shadow-panel);
+}
+.status-banner--dead .icon { color: var(--gold-light); }

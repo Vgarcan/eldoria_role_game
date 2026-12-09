@@ -1,0 +1,24 @@
+{% load i18n ui game_ui %}{# Radios de `field` pintados como tarjetas. kind: 'race' | 'class'. #}
+<div class="choice-grid" role="radiogroup" aria-labelledby="{{ labelled_by }}">
+  {% for radio in field %}
+    {% if radio.data.value %}
+      <label class="choice">
+        <input type="radio" name="{{ field.html_name }}" value="{{ radio.data.value }}" id="{{ radio.id_for_label }}"
+               {% if radio.data.selected %}checked{% endif %} required>
+        <span class="choice__card">
+          {% if kind == 'class' %}
+            <span class="crest">{% icon radio.data.value|crest %}</span>
+            <span class="choice__name">{{ radio.choice_label|t }}</span>
+            <span class="choice__info">{% class_info radio.data.value %}</span>
+          {% else %}
+            <span class="race-seal" aria-hidden="true">{{ radio.choice_label|t|first }}</span>
+            <span class="choice__name">{{ radio.choice_label|t }}</span>
+            <span class="choice__info">{% race_info radio.data.value %}</span>
+          {% endif %}
+        </span>
+        <span class="choice__check" aria-hidden="true">{% icon 'check' %}</span>
+      </label>
+    {% endif %}
+  {% endfor %}
+</div>
+{% if field.errors %}{{ field.errors }}{% endif %}

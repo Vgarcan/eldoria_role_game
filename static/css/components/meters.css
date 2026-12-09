@@ -1,0 +1,66 @@
+/* Barras de recursos. Uso: <div class="meter meter--hp" role="meter" style="--fill: 70%">. */
+.meter {
+  --fill: 0%;
+  --bar: linear-gradient(180deg, #e98a7c, var(--blood) 55%, var(--blood-dark));
+  position: relative; height: 0.85rem; border-radius: 999px; overflow: hidden;
+  background: linear-gradient(180deg, #d9c49c, #efe2c4);
+  box-shadow: inset 0 1px 3px rgb(60 35 10 / 0.45), 0 0 0 1px rgb(150 110 50 / 0.45), 0 1px 0 rgb(255 255 255 / 0.7);
+}
+.meter::before { /* relleno */
+  content: ''; position: absolute; inset: 0 auto 0 0; width: var(--fill);
+  border-radius: inherit; background: var(--bar);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -2px 0 rgb(0 0 0 / 0.15);
+  transition: width 900ms var(--ease-out);
+}
+.meter::after { /* brillo que recorre la barra */
+  content: ''; position: absolute; inset: 0 auto 0 0; width: var(--fill); border-radius: inherit;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%) no-repeat;
+  background-size: 200% 100%; animation: meter-shine 4.5s ease-in-out infinite;
+}
+@keyframes meter-shine { 0% { background-position: 150% 0; } 60%, 100% { background-position: -60% 0; } }
+
+.meter--mp { --bar: linear-gradient(180deg, #8cc3ef, var(--mana) 55%, var(--mana-dark)); }
+.meter--xp { --bar: linear-gradient(180deg, #b5d58a, var(--xp) 55%, var(--xp-dark)); height: 0.7rem; }
+.meter--foe { --bar: linear-gradient(180deg, #d3876a, #93402a 55%, #5a2112); height: 0.55rem; }
+.meter--sm { height: 0.5rem; }
+.meter--low::before { animation: meter-pulse 1.4s ease-in-out infinite; }
+@keyframes meter-pulse { 50% { filter: brightness(1.35) saturate(1.2); } }
+
+/* Tarjeta de recurso (Salud / Maná). */
+.resource {
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border: 1px solid var(--edge); border-radius: var(--radius);
+  background: rgb(255 250 238 / 0.65);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5);
+}
+.resource__head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+  margin-bottom: 0.35rem; font-weight: 700;
+}
+.resource__label { display: inline-flex; align-items: center; gap: 0.35rem; }
+.resource__label .icon { width: 1.05rem; height: 1.05rem; }
+.resource--hp .icon { color: var(--blood); fill: rgb(178 58 44 / 0.25); }
+.resource--mp .icon { color: var(--mana); fill: rgb(47 127 193 / 0.2); }
+.resource__value { font-family: var(--font-display); font-size: 0.95rem; font-variant-numeric: lining-nums tabular-nums; }
+
+/* Atributos como segmentos (6 segmentos, uno por cada 3 puntos). */
+.attr-list { display: grid; gap: 0.45rem; margin: 0; }
+.attr {
+  display: grid; grid-template-columns: 5.2rem 1fr auto; align-items: center; gap: var(--space-2);
+}
+.attr dt { font-size: 0.95rem; }
+.attr dd { margin: 0; display: contents; }
+.segments { display: flex; gap: 4px; min-width: 4.5rem; }
+.segments__seg {
+  flex: 1; height: 0.55rem; border-radius: 2px;
+  background: rgb(160 130 90 / 0.25); box-shadow: inset 0 1px 1px rgb(60 35 10 / 0.25);
+}
+.segments__seg.is-on {
+  background: linear-gradient(180deg, #78a35e, var(--forest) 60%, var(--forest-dark));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 0 4px rgb(76 122 82 / 0.4);
+}
+.attr__value {
+  min-width: 3.2rem; text-align: right;
+  font-family: var(--font-display); font-weight: 700; font-variant-numeric: lining-nums tabular-nums;
+}
+.attr__value small { font-family: var(--font-body); font-weight: 400; color: var(--ink-soft); }

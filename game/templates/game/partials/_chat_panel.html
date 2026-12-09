@@ -1,0 +1,37 @@
+{% load static i18n ui %}
+<section id="chat" class="game-panel game-panel--chat is-active" data-tab-panel="chat" aria-labelledby="titulo-chat">
+  {% include 'game/partials/_mini_hero.html' %}
+
+  {# Escena: imagen con el título encima. Se puede plegar para dar más sitio al chat. #}
+  <header class="scene{% if hero.is_dead %} scene--dead{% endif %}" data-scene>
+    <img class="scene__img" src="{% static scene.image %}" alt="{% blocktranslate with place=scene.name %}Ilustración de {{ place }}{% endblocktranslate %}" width="405" height="184">
+    <div class="scene__overlay">
+      <div class="scene__heading">
+        <h1 class="scene__title" id="titulo-chat">{% icon 'clover' %}{{ scene.name }}</h1>
+        <p class="scene__meta">
+          <span>{% icon 'scroll' %}{{ campaign.title }}</span>
+          <span>{% icon 'hourglass' %}{% blocktranslate with n=turn_count %}Turno {{ n }}{% endblocktranslate %}</span>
+        </p>
+      </div>
+      <button class="scene__toggle" type="button" data-scene-toggle aria-expanded="true" aria-label="{% translate 'Plegar la escena' %}">
+        {% icon 'arrow-left' %}
+      </button>
+    </div>
+  </header>
+
+  {% include 'game/partials/_status_banner.html' %}
+
+  <div class="chat-log" data-chat-log>
+    {% for turn in turns %}
+      {% include 'game/partials/_turn.html' %}
+    {% empty %}
+      {% if not hero.is_dead %}
+        {% translate 'Bienvenido a la aventura. Aún no has hecho nada. Escribe qué quieres hacer.' as welcome %}
+        {% include 'game/partials/_gm_bubble.html' with body=welcome variant='bubble--opening' %}
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  {% include 'main/partials/_messages.html' %}
+  {% include 'game/partials/_composer.html' %}
+</section>

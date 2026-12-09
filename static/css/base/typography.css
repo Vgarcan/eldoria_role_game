@@ -1,0 +1,44 @@
+/* Tipografía base: Alegreya para leer, Cinzel para títulos e inscripciones. */
+body {
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-base);
+  color: var(--ink);
+  font-feature-settings: 'kern', 'liga', 'onum';
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--night);
+  margin: 0 0 var(--space-3);
+  letter-spacing: 0.01em;
+}
+h1 { font-size: clamp(1.7rem, 5vw, 2.6rem); }
+h2 { font-size: clamp(1.25rem, 3.5vw, 1.6rem); }
+h3 { font-size: 1.1rem; }
+
+p { margin: 0 0 var(--space-3); }
+
+a { color: var(--forest); text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+a:hover { color: var(--forest-dark); text-decoration-color: var(--gold); }
+
+small { font-size: 0.85em; }
+
+/* Texto con relieve dorado (títulos de marca) */
+.gilded {
+  background: var(--gold-gradient);
+  background-size: 100% 220%;
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 0 rgb(40 22 0 / 0.65)) drop-shadow(0 0 10px rgb(245 200 110 / 0.25));
+}
+.gilded--shimmer { animation: gild 7s ease-in-out infinite; }
+@keyframes gild { 0%, 100% { background-position: 0 0; } 50% { background-position: 0 100%; } }
+
+.text-soft { color: var(--ink-soft); }
+.text-center { text-align: center; }
+
+/* Tinta oscura con halo dorado (nombres sobre pergamino) */
+.gilded-ink { color: var(--night); text-shadow: 0 1px 0 rgb(255 255 255 / 0.9), 0 0 16px rgb(226 196 127 / 0.65); }

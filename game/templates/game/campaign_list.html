@@ -1,0 +1,39 @@
+{% extends 'main/base.html' %}
+{% load static i18n ui %}
+
+{% block title %}{% translate 'Mis partidas' %} · {% translate 'Crónicas de Eldoria' %}{% endblock %}
+{% block body_class %}page-campaigns{% endblock %}
+
+{% block css %}
+  <link rel="stylesheet" href="{% static 'css/pages/campaigns.css' %}">
+{% endblock %}
+
+{% block content %}
+  <section class="section">
+    <div class="container">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">{% icon 'scroll' %}{% translate 'Tus crónicas' %}</p>
+          <h1>{% translate 'Mis partidas' %}</h1>
+        </div>
+        <a class="btn btn--primary" href="{% url 'game:campaign_create' %}">{% icon 'plus' %}{% translate 'Nueva partida' %}</a>
+      </div>
+
+      {% if campaigns %}
+        <div class="campaign-grid">
+          {% for campaign in campaigns %}
+            {% include 'game/partials/_campaign_card.html' %}
+          {% endfor %}
+          <a class="campaign-new" href="{% url 'game:campaign_create' %}">{% icon 'plus' %}{% translate 'Forjar otro héroe' %}</a>
+        </div>
+      {% else %}
+        <div class="welcome panel ornate">
+          <span class="crest crest--lg">{% icon 'quill' %}</span>
+          <h2>{% translate 'Tu primera página está en blanco' %}</h2>
+          <p class="text-soft">{% translate 'Aún no tienes ninguna aventura. ¡Crea tu héroe y empieza!' %}</p>
+          <a class="btn btn--gold btn--lg" href="{% url 'game:campaign_create' %}">{% icon 'quill' %}{% translate 'Crear mi héroe' %}</a>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

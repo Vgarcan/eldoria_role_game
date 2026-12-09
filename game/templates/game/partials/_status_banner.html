@@ -1,0 +1,12 @@
+{% load i18n ui %}
+{% if hero.is_dead %}
+  <div class="status-banner status-banner--dead" role="status">
+    {% icon 'skull' %}
+    <p><strong>{% blocktranslate with name=hero.name %}{{ name }} ha muerto.{% endblocktranslate %}</strong>{% translate 'La aventura ha terminado.' %}</p>
+  </div>
+{% elif hero.is_down %}
+  <div class="status-banner status-banner--down" role="alert">
+    {% icon 'heart' %}
+    <p><strong>{% blocktranslate with name=hero.name %}{{ name }} está inconsciente y moribundo{% endblocktranslate %}</strong>{% blocktranslate with hp=hero.hp %}{{ hp }} de salud; muere a −10. Solo puede intentar estabilizarse.{% endblocktranslate %}</p>
+  </div>
+{% endif %}

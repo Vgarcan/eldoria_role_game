@@ -1,0 +1,21 @@
+{% load i18n ui game_ui %}
+{% with hero=campaign.hero %}
+<article class="campaign-card panel ornate">
+  <div class="campaign-card__top">
+    <span class="crest crest--{{ hero.status }}">{% icon hero.hero_class|crest %}</span>
+    <div>
+      <h2 class="campaign-card__title"><a href="{% url 'game:campaign_detail' pk=campaign.pk %}">{{ campaign.title }}</a></h2>
+      <p class="campaign-card__hero">{{ hero.name }} · {{ hero.get_race_display|t }} {{ hero.get_hero_class_display|t|lower }} · {% blocktranslate with level=hero.level %}Nivel {{ level }}{% endblocktranslate %}</p>
+    </div>
+  </div>
+  <div class="meter meter--hp meter--sm" role="meter" aria-label="{% blocktranslate with name=hero.name %}Salud de {{ name }}{% endblocktranslate %}" aria-valuemin="0"
+       aria-valuemax="{{ hero.max_hp }}" aria-valuenow="{{ hero.hp }}" style="--fill: {{ hero.hp|pct:hero.max_hp }}%"></div>
+  <p class="campaign-card__foot">
+    {% if hero.is_dead %}<span class="badge badge--dead">{% icon 'skull' %}{% translate 'Caído' %}</span>
+    {% elif hero.is_down %}<span class="badge badge--down">{% icon 'heart' %}{% translate 'Moribundo' %}</span>
+    {% else %}<span class="badge badge--ok">{% icon 'compass' %}{% translate 'En marcha' %}</span>{% endif %}
+    <span>{% icon 'heart' %} {% blocktranslate with hp=hero.hp max=hero.max_hp %}{{ hp }} / {{ max }} salud{% endblocktranslate %}</span>
+    <time datetime="{{ campaign.updated_at|date:'c' }}">{% blocktranslate with date=campaign.updated_at|date:'j M' %}Jugada el {{ date }}{% endblocktranslate %}</time>
+  </p>
+</article>
+{% endwith %}

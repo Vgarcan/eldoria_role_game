@@ -1,0 +1,22 @@
+{% load static i18n ui game_ui %}
+<section id="mundo" class="game-panel" data-tab-panel="mundo" aria-labelledby="titulo-mundo">
+  <h2 class="page-title" id="titulo-mundo">{% icon 'map' %}{% translate 'Mundo' %}</h2>
+  {% if foes %}{% include 'game/partials/_foes_panel.html' %}{% endif %}
+
+  <div class="panel ornate">
+    <figure class="world-map">
+      <img src="{% static scene.map %}" alt="{% blocktranslate with place=scene.name %}Mapa de {{ place }}{% endblocktranslate %}" width="397" height="137" loading="lazy">
+      <span class="world-map__pin" aria-hidden="true">{% icon 'pin' %}</span>
+      <figcaption>{{ scene.name }}</figcaption>
+    </figure>
+    <div class="place">
+      <img src="{% static scene.exterior %}" alt="" width="142" height="125" loading="lazy">
+      <div>
+        <h3>{{ scene.name }}</h3>
+        <p>{% translate 'Escenario de la partida.' %}</p>
+      </div>
+    </div>
+  </div>
+
+  {% if not foes %}{% include 'game/partials/_foes_panel.html' %}{% endif %}
+</section>

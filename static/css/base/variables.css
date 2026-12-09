@@ -1,0 +1,85 @@
+/* Tokens de diseño: única fuente de colores, tipografía, texturas, espaciado y radios.
+   Paleta derivada del POC: pergamino, tinta, oro, verde bosque y azul noche. */
+:root {
+  /* Tinta */
+  --ink: #2a1f14;
+  --ink-soft: #5e4b37;
+  --ink-faint: #7c6650;
+
+  /* Pergamino */
+  --parchment: #f3e6cc;
+  --parchment-light: #fbf3e2;
+  --parchment-dark: #e4d0a7;
+  --cream: #fff6e7;
+  --edge: #cfb183;
+  --edge-soft: #e0caa2;
+
+  /* Oro */
+  --gold: #b8893a;
+  --gold-light: #e2c47f;
+  --gold-bright: #f7e2a6;
+  --gold-deep: #7d5a1e;
+  --gold-gradient: linear-gradient(180deg, #fbe7ad 0%, #e2b960 38%, #b07f2e 62%, #e9c879 100%);
+
+  /* Bosque */
+  --forest: #315a3a;
+  --forest-light: #4c7a52;
+  --forest-dark: #1d3a27;
+  --forest-ink: #0e2b1d;
+
+  /* Noche */
+  --night: #122438;
+  --night-mid: #1d3a55;
+  --night-deep: #08131f;
+  --night-text: #efe3c4;
+
+  /* Recursos y estados */
+  --blood: #b23a2c;
+  --blood-dark: #6c1d15;
+  --mana: #2f7fc1;
+  --mana-dark: #17497a;
+  --xp: #6a9a3e;
+  --xp-dark: #355a1d;
+  --success: #2f6b3a;
+  --danger: #8f2a22;
+  --danger-soft: #f3d9cf;
+  --warning: #8a5a12;
+
+  /* Tipografía */
+  --font-display: 'Cinzel', 'Trajan Pro', 'Book Antiqua', Georgia, serif;
+  --font-body: 'Alegreya', Georgia, 'Palatino Linotype', 'Book Antiqua', serif;
+  --font-size-base: 1.0625rem;
+  --line-height-base: 1.55;
+
+  /* Texturas generadas (ruido SVG): no dependen de archivos externos */
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .22 0 0 0 0 .1 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --fibers: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .09' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .32 0 0 0 0 .15 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  --leather: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='l'%3E%3CfeTurbulence type='turbulence' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23l)'/%3E%3C/svg%3E");
+
+  /* Espaciado */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.5rem;
+  --space-6: 4rem;
+
+  /* Forma y profundidad */
+  --radius-sm: 0.5rem;
+  --radius: 0.85rem;
+  --radius-lg: 1.25rem;
+  --shadow-soft: 0 1px 2px rgb(74 52 24 / 0.18), 0 4px 14px rgb(74 52 24 / 0.12);
+  --shadow-panel: 0 2px 4px rgb(60 40 15 / 0.18), 0 12px 28px -10px rgb(60 40 15 / 0.35);
+  --shadow-inset-paper: inset 0 0 0 1px rgb(255 248 230 / 0.55), inset 0 0 28px rgb(150 110 50 / 0.18);
+  --ring: 0 0 0 2px var(--parchment-light), 0 0 0 4px var(--night), 0 0 0 6px var(--gold-light);
+
+  /* Movimiento */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --dur-fast: 150ms;
+  --dur: 280ms;
+
+  /* Layout */
+  --container-max: 72rem;
+  --header-height: 4.5rem;
+  --bottom-nav-height: 4.5rem;
+}

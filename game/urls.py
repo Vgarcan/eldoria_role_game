@@ -1,0 +1,13 @@
+from django.urls import path
+
+from . import views
+
+app_name = 'game'
+
+urlpatterns = [
+    path('', views.campaign_list, name='campaign_list'),
+    path('nueva/', views.campaign_create, name='campaign_create'),
+    path('<int:pk>/', views.campaign_detail, name='campaign_detail'),
+    path('<int:pk>/turno/', views.turn_submit, name='turn_submit'),
+    path('<int:pk>/habilidades/', views.hero_skills, name='hero_skills'),
+]

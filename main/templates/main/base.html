@@ -1,0 +1,40 @@
+{% load static i18n ui %}<!DOCTYPE html>
+{% get_current_language as LANGUAGE_CODE %}<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{% translate 'Crónicas de Eldoria' %}{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}{% translate 'RPG narrativo de fantasía con un Maestro de Juego impulsado por IA local.' %}{% endblock %}">
+  <meta name="theme-color" content="#08131f">
+  {# Marca que hay JS antes de pintar: los componentes mejorados no parpadean. #}
+  <script>(function (h) { h.classList.add('js'); try { if (localStorage.getItem('eldoria:scene') === 'folded') h.classList.add('scene-folded'); } catch (e) {} })(document.documentElement);</script>
+  <link rel="preload" href="{% static 'fonts/cinzel-latin-var.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'fonts/alegreya-latin-var.woff2' %}" as="font" type="font/woff2" crossorigin>
+
+  {% include 'main/partials/_styles.html' %}
+  {# CSS específico de cada página #}
+  {% block css %}{% endblock %}
+</head>
+<body class="surface-page {% block body_class %}{% endblock %}">
+  {% include 'main/partials/_icons.html' %}
+  <a class="skip-link" href="#contenido">{% translate 'Saltar al contenido' %}</a>
+
+  {% block header %}{% include 'main/partials/_header.html' %}{% endblock %}
+
+  {# La pantalla de juego reubica los avisos dentro del chat. #}
+  {% block messages %}{% include 'main/partials/_messages.html' %}{% endblock %}
+
+  <main id="contenido" class="site-main">
+    {# `main` permite a otras apps (p. ej. allauth) envolver el contenido. #}
+    {% block main %}{% block content %}{% endblock %}{% endblock %}
+  </main>
+
+  {% block footer %}{% include 'main/partials/_footer.html' %}{% endblock %}
+
+  {% block js %}
+    {% ui_strings %}
+    <script type="module" src="{% static 'js/main.js' %}"></script>
+  {% endblock %}
+  {% block extra_body %}{% endblock %}
+</body>
+</html>

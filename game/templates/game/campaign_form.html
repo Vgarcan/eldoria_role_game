@@ -1,0 +1,61 @@
+{% extends 'main/base.html' %}
+{% load static i18n ui %}
+
+{% block title %}{% translate 'Nueva partida' %} · {% translate 'Crónicas de Eldoria' %}{% endblock %}
+{% block body_class %}page-campaigns{% endblock %}
+
+{% block css %}
+  <link rel="stylesheet" href="{% static 'css/components/choice-cards.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages/campaigns.css' %}">
+{% endblock %}
+
+{% block content %}
+  <section class="section">
+    <div class="container container--form">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">{% icon 'quill' %}{% translate 'Nueva partida' %}</p>
+          <h1>{% translate 'Crea tu héroe' %}</h1>
+        </div>
+        <a class="btn btn--ghost btn--sm" href="{% url 'game:campaign_list' %}">{% icon 'arrow-left' %}{% translate 'Mis partidas' %}</a>
+      </div>
+
+      <form class="form" method="post" novalidate data-race-form>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        <div class="panel ornate create-step">
+          <div class="create-step__head"><span class="create-step__num">1</span><h2>{% translate 'La aventura y el héroe' %}</h2></div>
+          <div class="create-grid create-grid--2">
+            <div>{{ form.title.label_tag }}{{ form.title }}{{ form.title.errors }}</div>
+            <div>{{ form.name.label_tag }}{{ form.name }}{{ form.name.errors }}</div>
+          </div>
+        </div>
+
+        <div class="panel ornate create-step">
+          <div class="create-step__head"><span class="create-step__num">2</span><h2 id="titulo-raza">{% translate 'Raza' %}</h2></div>
+          <p class="create-step__note">{% translate 'Cada raza modifica tus atributos. El trasfondo lo escribirás tú.' %}</p>
+          {% include 'game/partials/_choice_cards.html' with field=form.race kind='race' labelled_by='titulo-raza' %}
+
+          <div class="create-grid create-grid--2 race-extra" data-race-extra>
+            <div data-race-choice="1">{{ form.race_choice_1.label_tag }}{{ form.race_choice_1 }}{{ form.race_choice_1.errors }}
+              <p class="helptext" data-race-help>{{ form.race_choice_1.help_text }}</p></div>
+            <div data-race-choice="2">{{ form.race_choice_2.label_tag }}{{ form.race_choice_2 }}{{ form.race_choice_2.errors }}</div>
+          </div>
+        </div>
+
+        <div class="panel ornate create-step">
+          <div class="create-step__head"><span class="create-step__num">3</span><h2 id="titulo-clase">{% translate 'Clase' %}</h2></div>
+          <p class="create-step__note">{% translate 'La clase decide tu equipo inicial y cómo repartir tus tiradas de atributos.' %}</p>
+          {% include 'game/partials/_choice_cards.html' with field=form.hero_class kind='class' labelled_by='titulo-clase' %}
+          <p class="dice-note">{% icon 'dice' %}{% translate 'Al comenzar, el motor tira tus atributos y tu salud con dados reales. Sin trampas.' %}</p>
+        </div>
+
+        <div class="form__actions form__actions--split">
+          <a class="btn btn--ghost" href="{% url 'game:campaign_list' %}">{% translate 'Cancelar' %}</a>
+          <button class="btn btn--gold btn--lg" type="submit">{% icon 'sparkle' %}{% translate 'Comenzar aventura' %}</button>
+        </div>
+      </form>
+    </div>
+  </section>
+{% endblock %}

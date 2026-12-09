@@ -1,0 +1,29 @@
+{% load static i18n ui %}
+<header class="site-header">
+  <img class="site-header__art" src="{% static 'imgs/ui/landscape.svg' %}" alt="" width="1600" height="400" decoding="async">
+  <span class="site-header__art-shade" aria-hidden="true"></span>
+  <div class="container site-header__inner">
+    <a class="brand" href="{% url 'main:landing' %}">
+      {% icon 'tree' 'brand__mark' %}
+      <span class="gilded">{% translate 'Crónicas de Eldoria' %}</span>
+    </a>
+
+    <button class="site-header__toggle" type="button"
+            aria-expanded="false" aria-controls="menu-principal" data-nav-toggle>
+      <span class="visually-hidden">{% translate 'Abrir menú' %}</span>
+      {% icon 'menu' 'site-header__toggle-open' %}
+    </button>
+
+    <nav id="menu-principal" class="site-nav surface-night" aria-label="{% translate 'Principal' %}" data-nav-menu>
+      <a class="site-nav__link" href="{% url 'main:landing' %}">{% icon 'compass' %}{% translate 'Inicio' %}</a>
+      {% if user.is_authenticated %}
+        <a class="site-nav__link" href="{% url 'game:campaign_list' %}">{% icon 'scroll' %}{% translate 'Mis partidas' %}</a>
+        <span class="site-nav__user">{% icon 'user' %} {{ user.username }}</span>
+        <a class="site-nav__link" href="{% url 'account_logout' %}">{% icon 'logout' %}{% translate 'Salir' %}</a>
+      {% else %}
+        <a class="site-nav__link" href="{% url 'account_login' %}">{% icon 'login' %}{% translate 'Iniciar sesión' %}</a>
+        <a class="site-nav__link site-nav__link--accent" href="{% url 'account_signup' %}">{% icon 'quill' %}{% translate 'Registrarse' %}</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>

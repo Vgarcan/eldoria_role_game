@@ -1,0 +1,1159 @@
+# Traducción al inglés de Crónicas de Eldoria. Generado por tools/i18n.py update.
+# Rellena los msgstr vacíos y ejecuta `python tools/i18n.py compile`.
+msgid ""
+msgstr ""
+"Project-Id-Version: cronicas-eldoria\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: accounts/templates/allauth/layouts/base.html:5 game/templates/game/campaign_detail.html:4 game/templates/game/campaign_form.html:4 game/templates/game/campaign_list.html:4
+msgid "Crónicas de Eldoria"
+msgstr "Chronicles of Eldoria"
+
+#: game/templates/game/campaign_form.html:4 game/templates/game/campaign_form.html:17 game/templates/game/campaign_list.html:19 main/templates/main/landing.html:34
+msgid "Nueva partida"
+msgstr "New adventure"
+
+#: game/templates/game/campaign_form.html:18
+msgid "Crea tu héroe"
+msgstr "Create your hero"
+
+#: game/templates/game/campaign_form.html:20 game/templates/game/campaign_list.html:4 game/templates/game/campaign_list.html:17 main/templates/main/partials/_header.html:20
+msgid "Mis partidas"
+msgstr "My adventures"
+
+#: game/templates/game/campaign_form.html:28
+msgid "La aventura y el héroe"
+msgstr "The adventure and the hero"
+
+#: game/templates/game/campaign_form.html:36 game/forms.py:50
+msgid "Raza"
+msgstr "Race"
+
+#: game/templates/game/campaign_form.html:37
+msgid "Cada raza modifica tus atributos. El trasfondo lo escribirás tú."
+msgstr "Each race modifies your attributes. You will write the backstory yourself."
+
+#: game/templates/game/campaign_form.html:48 game/forms.py:50
+msgid "Clase"
+msgstr "Class"
+
+#: game/templates/game/campaign_form.html:49
+msgid "La clase decide tu equipo inicial y cómo repartir tus tiradas de atributos."
+msgstr "Your class decides your starting gear and how your attribute rolls are assigned."
+
+#: game/templates/game/campaign_form.html:51
+msgid "Al comenzar, el motor tira tus atributos y tu salud con dados reales. Sin trampas."
+msgstr "When you begin, the engine rolls your attributes and health with real dice. No cheating."
+
+#: game/templates/game/campaign_form.html:55 game/templates/game/hero_skills.html:35
+msgid "Cancelar"
+msgstr "Cancel"
+
+#: game/templates/game/campaign_form.html:56
+msgid "Comenzar aventura"
+msgstr "Begin adventure"
+
+#: game/templates/game/campaign_list.html:16
+msgid "Tus crónicas"
+msgstr "Your chronicles"
+
+#: game/templates/game/campaign_list.html:27
+msgid "Forjar otro héroe"
+msgstr "Forge another hero"
+
+#: game/templates/game/campaign_list.html:32
+msgid "Tu primera página está en blanco"
+msgstr "Your first page is blank"
+
+#: game/templates/game/campaign_list.html:33
+msgid "Aún no tienes ninguna aventura. ¡Crea tu héroe y empieza!"
+msgstr "You have no adventures yet. Create your hero and begin!"
+
+#: game/templates/game/campaign_list.html:34
+msgid "Crear mi héroe"
+msgstr "Create my hero"
+
+#: game/templates/game/hero_skills.html:4 game/templates/game/hero_skills.html:18
+msgid "Habilidades de %(name)s"
+msgstr "%(name)s's skills"
+
+#: game/templates/game/hero_skills.html:20
+msgid "Volver a la partida"
+msgstr "Back to the adventure"
+
+#: game/templates/game/hero_skills.html:27
+msgid "Puntos por repartir"
+msgstr "Points to spend"
+
+#: game/templates/game/hero_skills.html:36
+msgid "Repartir puntos"
+msgstr "Spend points"
+
+#: game/templates/game/hero_skills.html:43
+msgid "No tienes puntos de habilidad por repartir."
+msgstr "You have no skill points to spend."
+
+#: game/templates/game/partials/_bag_panel.html:3 game/templates/game/partials/_bottom_nav.html:6
+msgid "Bolsa"
+msgstr "Bag"
+
+#: game/templates/game/partials/_bag_panel.html:7
+msgid "Tu bolsa está vacía"
+msgstr "Your bag is empty"
+
+#: game/templates/game/partials/_bag_panel.html:8
+msgid "El botín y los objetos que encuentres aparecerán aquí."
+msgstr "The loot and items you find will appear here."
+
+#: game/templates/game/partials/_bottom_nav.html:2
+msgid "Secciones de la partida"
+msgstr "Adventure sections"
+
+#: game/templates/game/partials/_bottom_nav.html:3
+msgid "Chat"
+msgstr "Chat"
+
+#: game/templates/game/partials/_bottom_nav.html:4 game/templates/game/partials/_world_panel.html:3
+msgid "Mundo"
+msgstr "World"
+
+#: game/templates/game/partials/_bottom_nav.html:4
+msgid "(enemigos a la vista)"
+msgstr "(enemies in sight)"
+
+#: game/templates/game/partials/_bottom_nav.html:5 game/templates/game/partials/_hero_panel.html:3
+msgid "Héroe"
+msgstr "Hero"
+
+#: game/templates/game/partials/_bottom_nav.html:5
+msgid "(puntos por repartir)"
+msgstr "(points to spend)"
+
+#: game/templates/game/partials/_bottom_nav.html:7 game/templates/game/partials/_journal_panel.html:3
+msgid "Diario"
+msgstr "Journal"
+
+#: game/templates/game/partials/_campaign_card.html:8 game/templates/game/partials/_hero_panel.html:11 game/templates/game/partials/_mini_hero.html:6
+msgid "Nivel %(level)s"
+msgstr "Level %(level)s"
+
+#: game/templates/game/partials/_campaign_card.html:11 game/templates/game/partials/_foes_panel.html:15
+msgid "Salud de %(name)s"
+msgstr "%(name)s's health"
+
+#: game/templates/game/partials/_campaign_card.html:14
+msgid "Caído"
+msgstr "Fallen"
+
+#: game/templates/game/partials/_campaign_card.html:15
+msgid "Moribundo"
+msgstr "Dying"
+
+#: game/templates/game/partials/_campaign_card.html:16
+msgid "En marcha"
+msgstr "Ongoing"
+
+#: game/templates/game/partials/_campaign_card.html:17
+msgid "%(hp)s / %(max)s salud"
+msgstr "%(hp)s / %(max)s health"
+
+#: game/templates/game/partials/_campaign_card.html:18
+msgid "Jugada el %(date)s"
+msgstr "Played %(date)s"
+
+#: game/templates/game/partials/_chat_panel.html:7
+msgid "Ilustración de %(place)s"
+msgstr "Illustration of %(place)s"
+
+#: game/templates/game/partials/_chat_panel.html:13
+msgid "Turno %(n)s"
+msgstr "Turn %(n)s"
+
+#: game/templates/game/partials/_chat_panel.html:16 main/js_strings.py:12
+msgid "Plegar la escena"
+msgstr "Collapse the scene"
+
+#: game/templates/game/partials/_chat_panel.html:29
+msgid "Bienvenido a la aventura. Aún no has hecho nada. Escribe qué quieres hacer."
+msgstr "Welcome to the adventure. You have not done anything yet. Write what you want to do."
+
+#: game/templates/game/partials/_composer.html:4
+msgid "Forjar un nuevo héroe"
+msgstr "Forge a new hero"
+
+#: game/templates/game/partials/_composer.html:12
+msgid "Intento mantenerme con vida"
+msgstr "I try to stay alive"
+
+#: game/templates/game/partials/_composer.html:13
+msgid "Intentar estabilizarse"
+msgstr "Try to stabilize"
+
+#: game/templates/game/partials/_composer.html:22
+msgid "Ideas de acción"
+msgstr "Action ideas"
+
+#: game/templates/game/partials/_composer.html:23
+msgid "Observo con atención lo que me rodea"
+msgstr "I carefully observe my surroundings"
+
+#: game/templates/game/partials/_composer.html:23
+msgid "Observar"
+msgstr "Observe"
+
+#: game/templates/game/partials/_composer.html:24
+msgid "Busco huellas o pistas"
+msgstr "I look for tracks or clues"
+
+#: game/templates/game/partials/_composer.html:24 engine:buscar.name
+msgid "Buscar"
+msgstr "Search"
+
+#: game/templates/game/partials/_composer.html:25
+msgid "Hablo con "
+msgstr "I talk to "
+
+#: game/templates/game/partials/_composer.html:25
+msgid "Hablar"
+msgstr "Talk"
+
+#: game/templates/game/partials/_composer.html:27
+msgid "Ataco a %(name)s (%(ref)s)"
+msgstr "I attack %(name)s (%(ref)s)"
+
+#: game/templates/game/partials/_composer.html:27
+msgid "Atacar a %(name)s"
+msgstr "Attack %(name)s"
+
+#: game/templates/game/partials/_composer.html:29
+msgid "Descanso un rato para recuperar fuerzas"
+msgstr "I rest for a while to recover my strength"
+
+#: game/templates/game/partials/_composer.html:29
+msgid "Descansar"
+msgstr "Rest"
+
+#: game/templates/game/partials/_composer.html:33
+msgid "¿Qué haces?"
+msgstr "What do you do?"
+
+#: game/templates/game/partials/_composer.html:35
+msgid "¿Qué haces? Escribe tu acción…"
+msgstr "What do you do? Write your action…"
+
+#: game/templates/game/partials/_composer.html:38
+msgid "Actuar"
+msgstr "Act"
+
+#: game/templates/game/partials/_foes_panel.html:3
+msgid "A la vista"
+msgstr "In sight"
+
+#: game/templates/game/partials/_foes_panel.html:13
+msgid "Referencia para atacarlo"
+msgstr "Reference to attack it"
+
+#: game/templates/game/partials/_foes_panel.html:17
+msgid "Salud %(hp)s / %(max)s"
+msgstr "Health %(hp)s / %(max)s"
+
+#: game/templates/game/partials/_foes_panel.html:17
+msgid "CA %(ac)s"
+msgstr "AC %(ac)s"
+
+#: game/templates/game/partials/_foes_panel.html:24
+msgid "No hay enemigos a la vista. Todo está en calma."
+msgstr "No enemies in sight. All is calm."
+
+#: game/templates/game/partials/_gm_bubble.html:5 game/templates/game/partials/_turn.html:17 game/templates/game/partials/_turn.html:31 main/templates/main/landing.html:106
+msgid "Maestro de Juego"
+msgstr "Game Master"
+
+#: game/templates/game/partials/_hero_panel.html:13
+msgid "EXP"
+msgstr "XP"
+
+#: game/templates/game/partials/_hero_panel.html:14
+msgid "Experiencia"
+msgstr "Experience"
+
+#: game/templates/game/partials/_hero_panel.html:19 game/forms.py:16
+msgid "Fuerza"
+msgstr "Strength"
+
+#: game/templates/game/partials/_hero_panel.html:19 game/forms.py:16
+msgid "Destreza"
+msgstr "Dexterity"
+
+#: game/templates/game/partials/_hero_panel.html:19 game/forms.py:16
+msgid "Mente"
+msgstr "Mind"
+
+#: game/templates/game/partials/_hero_panel.html:29 game/templates/game/partials/_hero_panel.html:30
+msgid "Salud"
+msgstr "Health"
+
+#: game/templates/game/partials/_hero_panel.html:36 game/templates/game/partials/_hero_panel.html:37
+msgid "Maná"
+msgstr "Mana"
+
+#: game/templates/game/partials/_hero_panel.html:44
+msgid "Armadura"
+msgstr "Armor"
+
+#: game/templates/game/partials/_hero_panel.html:45
+msgid "Ataque"
+msgstr "Attack"
+
+#: game/templates/game/partials/_hero_panel.html:46
+msgid "Daño"
+msgstr "Damage"
+
+#: game/templates/game/partials/_hero_panel.html:50
+msgid "Equipo"
+msgstr "Gear"
+
+#: game/templates/game/partials/_hero_panel.html:50
+msgid "(equipado)"
+msgstr "(equipped)"
+
+#: game/templates/game/partials/_hero_panel.html:56
+msgid "Arma · Daño %(damage)s"
+msgstr "Weapon · Damage %(damage)s"
+
+#: game/templates/game/partials/_hero_panel.html:61
+msgid "Armadura de %(armor)s"
+msgstr "%(armor)s armor"
+
+#: game/templates/game/partials/_hero_panel.html:61
+msgid "Protección"
+msgstr "Protection"
+
+#: game/templates/game/partials/_hero_panel.html:67
+msgid "Escudo %(shield)s"
+msgstr "%(shield)s shield"
+
+#: game/templates/game/partials/_hero_panel.html:67
+msgid "Defensa"
+msgstr "Defense"
+
+#: game/templates/game/partials/_hero_panel.html:74
+msgid "Habilidades"
+msgstr "Skills"
+
+#: game/templates/game/partials/_hero_panel.html:80
+msgid "Aún no has entrenado ninguna habilidad."
+msgstr "You have not trained any skills yet."
+
+#: game/templates/game/partials/_hero_panel.html:84
+msgid "%(n)s punto por repartir"
+msgid_plural "%(n)s puntos por repartir"
+msgstr[0] "%(n)s point to spend"
+msgstr[1] "%(n)s points to spend"
+
+#: game/templates/game/partials/_hero_panel.html:85
+msgid "Repartir"
+msgstr "Spend"
+
+#: game/templates/game/partials/_journal_panel.html:8
+msgid "Turnos"
+msgstr "Turns"
+
+#: game/templates/game/partials/_journal_panel.html:9
+msgid "Derrotados"
+msgstr "Defeated"
+
+#: game/templates/game/partials/_journal_panel.html:10 game/templates/game/partials/_skill_table.html:6
+msgid "Nivel"
+msgstr "Level"
+
+#: game/templates/game/partials/_journal_panel.html:12
+msgid "Aventura iniciada el %(date)s."
+msgstr "Adventure started on %(date)s."
+
+#: game/templates/game/partials/_journal_panel.html:16
+msgid "Crónica"
+msgstr "Chronicle"
+
+#: game/templates/game/partials/_journal_panel.html:24
+msgid "Derrotaste a %(target)s."
+msgstr "You defeated the %(target)s."
+
+#: game/templates/game/partials/_journal_panel.html:25
+msgid "Alcanzaste el nivel %(level)s."
+msgstr "You reached level %(level)s."
+
+#: game/templates/game/partials/_journal_panel.html:26
+msgid "Te aferraste a la vida y recobraste el sentido."
+msgstr "You clung to life and regained consciousness."
+
+#: game/templates/game/partials/_journal_panel.html:27
+msgid "%(target)s cayó inconsciente."
+msgstr "%(target)s fell unconscious."
+
+#: game/templates/game/partials/_journal_panel.html:28
+msgid "%(target)s murió."
+msgstr "%(target)s died."
+
+#: game/templates/game/partials/_journal_panel.html:39
+msgid "Tu crónica está en blanco. Las hazañas y los peligros quedarán escritos aquí."
+msgstr "Your chronicle is blank. Your deeds and perils will be written here."
+
+#: game/templates/game/partials/_mini_hero.html:8
+msgid "Salud %(hp)s de %(max)s. Ver héroe"
+msgstr "Health %(hp)s of %(max)s. View hero"
+
+#: game/templates/game/partials/_mini_hero.html:10
+msgid "salud"
+msgstr "health"
+
+#: game/templates/game/partials/_skill_table.html:9
+msgid "Quitar un punto a %(name)s"
+msgstr "Remove a point from %(name)s"
+
+#: game/templates/game/partials/_skill_table.html:10
+msgid "Puntos para %(name)s"
+msgstr "Points for %(name)s"
+
+#: game/templates/game/partials/_skill_table.html:13
+msgid "Añadir un punto a %(name)s"
+msgstr "Add a point to %(name)s"
+
+#: game/templates/game/partials/_skill_table.html:17
+msgid "Bono total"
+msgstr "Total bonus"
+
+#: game/templates/game/partials/_status_banner.html:5
+msgid "%(name)s ha muerto."
+msgstr "%(name)s has died."
+
+#: game/templates/game/partials/_status_banner.html:5
+msgid "La aventura ha terminado."
+msgstr "The adventure is over."
+
+#: game/templates/game/partials/_status_banner.html:10
+msgid "%(name)s está inconsciente y moribundo"
+msgstr "%(name)s is unconscious and dying"
+
+#: game/templates/game/partials/_status_banner.html:10
+msgid "%(hp)s de salud; muere a −10. Solo puede intentar estabilizarse."
+msgstr "%(hp)s health; dies at −10. Can only try to stabilize."
+
+#: game/templates/game/partials/_turn.html:6
+msgid "Tú (%(name)s)"
+msgstr "You (%(name)s)"
+
+#: game/templates/game/partials/_turn.html:18
+msgid "No es posible"
+msgstr "Not possible"
+
+#: game/templates/game/partials/_turn.html:32
+msgid "La narración se está preparando. Este es el resultado confirmado."
+msgstr "The narration is being prepared. This is the confirmed result."
+
+#: game/templates/game/partials/_turn_events.html:2
+msgid "Resultado de las reglas"
+msgstr "Rules outcome"
+
+#: game/templates/game/partials/_turn_events.html:6
+msgid "Prueba de %(skill)s"
+msgstr "%(skill)s check"
+
+#: game/templates/game/partials/_turn_events.html:6 game/templates/game/partials/_turn_events.html:19 main/templates/main/landing.html:96
+msgid "Éxito"
+msgstr "Success"
+
+#: game/templates/game/partials/_turn_events.html:6 game/templates/game/partials/_turn_events.html:11 game/templates/game/partials/_turn_events.html:24
+msgid "Fallo"
+msgstr "Failure"
+
+#: game/templates/game/partials/_turn_events.html:7
+msgid "contra %(n)s"
+msgstr "vs %(n)s"
+
+#: game/templates/game/partials/_turn_events.html:11
+msgid "%(attacker)s ataca a %(target)s"
+msgstr "%(attacker)s attacks %(target)s"
+
+#: game/templates/game/partials/_turn_events.html:11
+msgid "¡Crítico!"
+msgstr "Critical!"
+
+#: game/templates/game/partials/_turn_events.html:11
+msgid "Impacto"
+msgstr "Hit"
+
+#: game/templates/game/partials/_turn_events.html:13
+msgid "contra CA %(ac)s"
+msgstr "vs AC %(ac)s"
+
+#: game/templates/game/partials/_turn_events.html:14
+msgid "%(damage)s de daño"
+msgstr "%(damage)s damage"
+
+#: game/templates/game/partials/_turn_events.html:19
+msgid "Estabilizarse"
+msgstr "Stabilize"
+
+#: game/templates/game/partials/_turn_events.html:20
+msgid "contra %(n)s · recobra el sentido con %(hp)s de salud"
+msgstr "vs %(n)s · regains consciousness with %(hp)s health"
+
+#: game/templates/game/partials/_turn_events.html:24
+msgid "Sigue moribundo"
+msgstr "Still dying"
+
+#: game/templates/game/partials/_turn_events.html:25
+msgid "contra %(n)s · pierde 1 de salud (%(hp)s)"
+msgstr "vs %(n)s · loses 1 health (%(hp)s)"
+
+#: game/templates/game/partials/_turn_events.html:28
+msgid "%(target)s derrotado"
+msgstr "%(target)s defeated"
+
+#: game/templates/game/partials/_turn_events.html:30
+msgid "+%(amount)s PX"
+msgstr "+%(amount)s XP"
+
+#: game/templates/game/partials/_turn_events.html:32
+msgid "¡Nivel %(level)s!"
+msgstr "Level %(level)s!"
+
+#: game/templates/game/partials/_turn_events.html:32
+msgid "+%(hp)s salud máxima"
+msgstr "+%(hp)s max health"
+
+#: game/templates/game/partials/_turn_events.html:34
+msgid "Descanso: +%(hp)s salud, +%(mp)s maná"
+msgstr "Rest: +%(hp)s health, +%(mp)s mana"
+
+#: game/templates/game/partials/_turn_events.html:36
+msgid "%(target)s cae inconsciente"
+msgstr "%(target)s falls unconscious"
+
+#: game/templates/game/partials/_turn_events.html:38
+msgid "%(target)s ha muerto"
+msgstr "%(target)s has died"
+
+#: game/templates/game/partials/_world_panel.html:8
+msgid "Mapa de %(place)s"
+msgstr "Map of %(place)s"
+
+#: game/templates/game/partials/_world_panel.html:16
+msgid "Escenario de la partida."
+msgstr "Setting of the adventure."
+
+#: main/templates/404.html:4
+msgid "Camino perdido"
+msgstr "Lost path"
+
+#: main/templates/404.html:19
+msgid "Este sendero no lleva a ninguna parte"
+msgstr "This trail leads nowhere"
+
+#: main/templates/404.html:20
+msgid "La página que buscas no existe o no te pertenece."
+msgstr "The page you are looking for does not exist or is not yours."
+
+#: main/templates/404.html:21 main/templates/500.html:23
+msgid "Volver al inicio"
+msgstr "Back to home"
+
+#: main/templates/500.html:5
+msgid "Algo se torció"
+msgstr "Something went wrong"
+
+#: main/templates/500.html:21
+msgid "Una tormenta ha cruzado el camino"
+msgstr "A storm has crossed the road"
+
+#: main/templates/500.html:22
+msgid "Algo ha fallado en el servidor. Inténtalo de nuevo en unos momentos."
+msgstr "Something failed on the server. Please try again in a few moments."
+
+#: main/templates/main/base.html:7
+msgid "RPG narrativo de fantasía con un Maestro de Juego impulsado por IA local."
+msgstr "Narrative fantasy RPG with a Game Master powered by local AI."
+
+#: main/templates/main/base.html:20
+msgid "Saltar al contenido"
+msgstr "Skip to content"
+
+#: main/templates/main/landing.html:21
+msgid "RPG narrativo de fantasía"
+msgstr "Narrative fantasy RPG"
+
+#: main/templates/main/landing.html:26
+msgid "Escribe lo que quieres hacer y vive tu propia aventura. Un Maestro de Juego narra el mundo; las reglas deciden qué es posible."
+msgstr "Write what you want to do and live your own adventure. A Game Master narrates the world; the rules decide what is possible."
+
+#: main/templates/main/landing.html:33
+msgid "Continuar mi aventura"
+msgstr "Continue my adventure"
+
+#: main/templates/main/landing.html:36
+msgid "Comenzar la aventura"
+msgstr "Begin the adventure"
+
+#: main/templates/main/landing.html:37
+msgid "Ya tengo cuenta"
+msgstr "I already have an account"
+
+#: main/templates/main/landing.html:41
+msgid "Cómo se juega"
+msgstr "How to play"
+
+#: main/templates/main/landing.html:46
+msgid "Así se juega"
+msgstr "How it works"
+
+#: main/templates/main/landing.html:51
+msgid "Forja tu héroe"
+msgstr "Forge your hero"
+
+#: main/templates/main/landing.html:52
+msgid "Elige raza y clase. Los atributos y la salud se tiran con dados de verdad."
+msgstr "Choose a race and a class. Attributes and health are rolled with real dice."
+
+#: main/templates/main/landing.html:57
+msgid "Escribe lo que haces"
+msgstr "Write what you do"
+
+#: main/templates/main/landing.html:58
+msgid "Conversa, investiga o combate con tus propias palabras, sin menús."
+msgstr "Talk, investigate or fight in your own words, with no menus."
+
+#: main/templates/main/landing.html:63
+msgid "Las reglas deciden"
+msgstr "The rules decide"
+
+#: main/templates/main/landing.html:64
+msgid "El motor tira los dados y aplica las reglas; el Maestro de Juego lo narra."
+msgstr "The engine rolls the dice and applies the rules; the Game Master tells the tale."
+
+#: main/templates/main/landing.html:73
+msgid "Libertad narrativa, reglas reales"
+msgstr "Narrative freedom, real rules"
+
+#: main/templates/main/landing.html:74
+msgid "Un mundo que responde a lo que escribes"
+msgstr "A world that answers what you write"
+
+#: main/templates/main/landing.html:75
+msgid "La IA propone; el motor de reglas tiene la última palabra. Nada de tiradas inventadas."
+msgstr "The AI suggests; the rules engine has the final say. No made-up rolls."
+
+#: main/templates/main/landing.html:77
+msgid "Acciones libres"
+msgstr "Free actions"
+
+#: main/templates/main/landing.html:77
+msgid "Conversa, investiga, viaja o combate escribiendo en lenguaje natural."
+msgstr "Talk, investigate, travel or fight by writing in natural language."
+
+#: main/templates/main/landing.html:78
+msgid "Un motor con autoridad"
+msgstr "An engine with authority"
+
+#: main/templates/main/landing.html:78
+msgid "Dados, salud y recompensas los decide el motor de reglas, no la IA."
+msgstr "Dice, health and rewards are decided by the rules engine, not the AI."
+
+#: main/templates/main/landing.html:79
+msgid "Tu aventura persiste"
+msgstr "Your adventure is saved"
+
+#: main/templates/main/landing.html:79
+msgid "Tu héroe, tus decisiones y sus consecuencias quedan registradas."
+msgstr "Your hero, your choices and their consequences are all recorded."
+
+#: main/templates/main/landing.html:83
+msgid "Ejemplo de partida"
+msgstr "Sample game"
+
+#: main/templates/main/landing.html:85
+msgid "Interior de una taberna iluminada por una chimenea"
+msgstr "Inside a tavern lit by a fireplace"
+
+#: main/templates/main/landing.html:90 main/js_strings.py:10
+msgid "Tú"
+msgstr "You"
+
+#: main/templates/main/landing.html:91
+msgid "Busco huellas junto a la puerta trasera."
+msgstr "I look for footprints by the back door."
+
+#: main/templates/main/landing.html:94
+msgid "Tirada de ejemplo"
+msgstr "Sample roll"
+
+#: main/templates/main/landing.html:96
+msgid "Prueba de Buscar"
+msgstr "Search check"
+
+#: main/templates/main/landing.html:99
+msgid "contra 15"
+msgstr "vs 15"
+
+#: main/templates/main/landing.html:107
+msgid "Entre el barro distingues pisadas recientes: botas pesadas y, junto a ellas, el rastro de un lobo."
+msgstr "In the mud you make out fresh footprints: heavy boots and, beside them, the trail of a wolf."
+
+#: main/templates/main/landing.html:118
+msgid "Tu leyenda empieza esta noche"
+msgstr "Your legend begins tonight"
+
+#: main/templates/main/landing.html:119
+msgid "Crea un héroe en un minuto y entra en la Villa del Roble."
+msgstr "Create a hero in a minute and step into Oak Village."
+
+#: main/templates/main/landing.html:123
+msgid "Crear mi cuenta"
+msgstr "Create my account"
+
+#: main/templates/main/partials/_footer.html:4
+msgid "Proyecto en desarrollo"
+msgstr "Work in progress"
+
+#: main/templates/main/partials/_footer.html:5
+msgid "Reglas basadas en «Aventuras Épicas» (OGL) · Tipografías Cinzel y Alegreya (OFL)"
+msgstr "Rules based on “Aventuras Épicas” (OGL) · Cinzel and Alegreya typefaces (OFL)"
+
+#: main/templates/main/partials/_header.html:13
+msgid "Abrir menú"
+msgstr "Open menu"
+
+#: main/templates/main/partials/_header.html:17
+msgid "Principal"
+msgstr "Main"
+
+#: main/templates/main/partials/_header.html:18
+msgid "Inicio"
+msgstr "Home"
+
+#: main/templates/main/partials/_header.html:22
+msgid "Salir"
+msgstr "Log out"
+
+#: main/templates/main/partials/_header.html:24
+msgid "Iniciar sesión"
+msgstr "Log in"
+
+#: main/templates/main/partials/_header.html:25
+msgid "Registrarse"
+msgstr "Sign up"
+
+#: game/forms.py:24
+msgid "Esta raza no elige atributos: deja los campos en blanco."
+msgstr "This race does not choose attributes: leave the fields blank."
+
+#: game/forms.py:20
+msgid "El humano elige dos atributos distintos."
+msgstr "A human chooses two different attributes."
+
+#: game/forms.py:21
+msgid "El elfo elige Mente o Destreza."
+msgstr "An elf chooses Mind or Dexterity."
+
+#: game/forms.py:22
+msgid "El semielfo elige un atributo distinto de Destreza."
+msgstr "A half-elf chooses an attribute other than Dexterity."
+
+#: game/forms.py:16
+msgid "Elige un atributo"
+msgstr "Choose an attribute"
+
+#: game/forms.py:34
+msgid "Nombre de la aventura"
+msgstr "Adventure name"
+
+#: game/forms.py:36
+msgid "Atributo racial"
+msgstr "Racial attribute"
+
+#: game/forms.py:37
+msgid "Humano: dos atributos distintos (+1 a cada uno). Elfo: Mente o Destreza (+2). Semielfo: un atributo distinto de Destreza (+1; además +1 a Destreza). Enano, mediano y gnomo: déjalo en blanco."
+msgstr "Human: two different attributes (+1 to each). Elf: Mind or Dexterity (+2). Half-elf: an attribute other than Dexterity (+1; plus +1 to Dexterity). Dwarf, halfling and gnome: leave it blank."
+
+#: game/forms.py:42
+msgid "Segundo atributo racial (solo humano)"
+msgstr "Second racial attribute (human only)"
+
+#: game/forms.py:50
+msgid "Nombre del héroe"
+msgstr "Hero name"
+
+#: game/forms.py:122
+msgid "Reparte al menos un punto."
+msgstr "Spend at least one point."
+
+#: game/forms.py:118
+msgid "Has repartido más puntos de los que tienes (%(available)d)."
+msgstr "You spent more points than you have (%(available)d)."
+
+#: game/scenes.py:21
+msgid "Villa del Roble"
+msgstr "Oak Village"
+
+#: game/services.py:30
+msgid "No he entendido bien la acción. ¿Puedes reformularla?"
+msgstr "I didn't quite understand the action. Can you rephrase it?"
+
+#: game/services.py:31
+msgid "El estado de la partida cambió mientras actuabas. Vuelve a intentarlo."
+msgstr "The adventure changed while you were acting. Please try again."
+
+#: game/services.py:35
+msgid "No puedes descansar con enemigos cerca."
+msgstr "You cannot rest with enemies nearby."
+
+#: game/services.py:36
+msgid "%(hero)s ya está completamente descansado."
+msgstr "%(hero)s is already fully rested."
+
+#: game/services.py:37
+msgid "%(hero)s ha muerto."
+msgstr "%(hero)s has died."
+
+#: game/services.py:38
+msgid "%(hero)s está inconsciente y moribundo: solo puede intentar estabilizarse."
+msgstr "%(hero)s is unconscious and dying: they can only try to stabilize."
+
+#: game/services.py:39
+msgid "%(hero)s no está moribundo."
+msgstr "%(hero)s is not dying."
+
+#: game/services.py:40
+msgid "No hay ningún objetivo «%(target)s» a la vista."
+msgstr "There is no target “%(target)s” in sight."
+
+#: game/services.py:206
+msgid "Escribe qué quieres hacer."
+msgstr "Write what you want to do."
+
+#: game/services.py:208
+msgid "La acción no puede superar %(max)d caracteres."
+msgstr "The action cannot be longer than %(max)d characters."
+
+#: game/services.py:215
+msgid "Este identificador de petición ya se usó con otra acción."
+msgstr "This request identifier was already used for another action."
+
+#: game/templatetags/game_ui.py:90
+msgid "Arma inicial: %(weapon)s"
+msgstr "Starting weapon: %(weapon)s"
+
+#: game/templatetags/game_ui.py:96
+msgid "sin escudo"
+msgstr "no shield"
+
+#: game/templatetags/game_ui.py:92
+msgid "magia arcana"
+msgstr "arcane magic"
+
+#: game/templatetags/game_ui.py:92
+msgid "magia divina"
+msgstr "divine magic"
+
+#: game/views.py:21
+msgid "FUE"
+msgstr "STR"
+
+#: game/views.py:21
+msgid "DES"
+msgstr "DEX"
+
+#: game/views.py:21
+msgid "MEN"
+msgstr "MND"
+
+#: game/views.py:119
+msgid "Puntos de habilidad repartidos."
+msgstr "Skill points spent."
+
+#: game/views.py:84
+msgid "Petición no válida. Recarga la página e inténtalo de nuevo."
+msgstr "Invalid request. Reload the page and try again."
+
+#: main/js_strings.py:11
+msgid "Las reglas deciden y el Maestro de Juego escribe"
+msgstr "The rules decide and the Game Master writes"
+
+#: main/js_strings.py:13
+msgid "Desplegar la escena"
+msgstr "Expand the scene"
+
+#: main/js_strings.py:14
+msgid "Elige dos atributos distintos: +1 a cada uno."
+msgstr "Choose two different attributes: +1 to each."
+
+#: main/js_strings.py:15
+msgid "Elige Mente o Destreza: +2."
+msgstr "Choose Mind or Dexterity: +2."
+
+#: main/js_strings.py:16
+msgid "Ya tienes +1 a Destreza; elige otro atributo para el segundo +1."
+msgstr "You already have +1 Dexterity; choose another attribute for the second +1."
+
+#: engine:advertir_notar.name
+msgid "Advertir/Notar"
+msgstr "Notice"
+
+#: engine:atletismo.name
+msgid "Atletismo"
+msgstr "Athletics"
+
+#: engine:fauna.name
+msgid "Fauna"
+msgstr "Wildlife"
+
+#: engine:cabalgar.name
+msgid "Cabalgar"
+msgstr "Riding"
+
+#: engine:callejeo.name
+msgid "Callejeo"
+msgstr "Streetwise"
+
+#: engine:comerciar.name
+msgid "Comerciar"
+msgstr "Trade"
+
+#: engine:escalar.name
+msgid "Escalar"
+msgstr "Climb"
+
+#: engine:etiqueta.name
+msgid "Etiqueta"
+msgstr "Etiquette"
+
+#: engine:disfraz.name
+msgid "Disfraz"
+msgstr "Disguise"
+
+#: engine:leyes.name
+msgid "Leyes"
+msgstr "Law"
+
+#: engine:musica.name
+msgid "Música"
+msgstr "Music"
+
+#: engine:navegar.name
+msgid "Navegar"
+msgstr "Sailing"
+
+#: engine:nadar.name
+msgid "Nadar"
+msgstr "Swim"
+
+#: engine:ocultismo.name
+msgid "Ocultismo"
+msgstr "Occultism"
+
+#: engine:rastrear.name
+msgid "Rastrear"
+msgstr "Tracking"
+
+#: engine:religion.name
+msgid "Religión"
+msgstr "Religion"
+
+#: engine:robar_bolsillos.name
+msgid "Robar bolsillos"
+msgstr "Pickpocket"
+
+#: engine:rumores.name
+msgid "Rumores"
+msgstr "Rumors"
+
+#: engine:sanacion_hierbas.name
+msgid "Sanación/Hierbas"
+msgstr "Healing/Herbs"
+
+#: engine:sigilo.name
+msgid "Sigilo"
+msgstr "Stealth"
+
+#: engine:supervivencia_cazar.name
+msgid "Supervivencia/Cazar"
+msgstr "Survival/Hunting"
+
+#: engine:tradicion_historia.name
+msgid "Tradición/Historia"
+msgstr "Lore/History"
+
+#: engine:trampas_cerraduras.name
+msgid "Trampas/Cerraduras"
+msgstr "Traps/Locks"
+
+#: engine:tela.name
+msgid "Tela"
+msgstr "Cloth"
+
+#: engine:cuero.name
+msgid "Cuero"
+msgstr "Leather"
+
+#: engine:malla.name
+msgid "Malla"
+msgstr "Chain"
+
+#: engine:placas.name
+msgid "Placas"
+msgstr "Plate"
+
+#: engine:pequeno.name
+msgctxt "escudo"
+msgid "Pequeño"
+msgstr "Small"
+
+#: engine:mediano.name
+msgctxt "escudo"
+msgid "Mediano"
+msgstr "Medium"
+
+#: engine:grande.name
+msgctxt "escudo"
+msgid "Grande"
+msgstr "Large"
+
+#: engine:pelea.name
+msgid "Pelea"
+msgstr "Unarmed"
+
+#: engine:daga.name
+msgid "Daga"
+msgstr "Dagger"
+
+#: engine:baston.name
+msgid "Bastón"
+msgstr "Staff"
+
+#: engine:espada_corta.name
+msgid "Espada corta"
+msgstr "Short sword"
+
+#: engine:espada_larga.name
+msgid "Espada larga"
+msgstr "Longsword"
+
+#: engine:mandoble.name
+msgid "Mandoble"
+msgstr "Greatsword"
+
+#: engine:dardo.name
+msgid "Dardo"
+msgstr "Dart"
+
+#: engine:arco_corto.name
+msgid "Arco corto"
+msgstr "Shortbow"
+
+#: engine:arco_largo.name
+msgid "Arco largo"
+msgstr "Longbow"
+
+#: engine:ballesta_ligera.name
+msgid "Ballesta ligera"
+msgstr "Light crossbow"
+
+#: engine:ballesta.name
+msgid "Ballesta"
+msgstr "Crossbow"
+
+#: engine:maza.name
+msgid "Maza"
+msgstr "Mace"
+
+#: engine:lanza.name
+msgid "Lanza"
+msgstr "Spear"
+
+#: engine:mangual.name
+msgid "Mangual"
+msgstr "Flail"
+
+#: engine:hacha_1_mano.name
+msgid "Hacha 1 mano"
+msgstr "One-handed axe"
+
+#: engine:hacha_2_manos.name
+msgid "Hacha 2 manos"
+msgstr "Two-handed axe"
+
+#: engine:humano.name
+msgid "Humano"
+msgstr "Human"
+
+#: engine:humano.bonus_text
+msgid "+1 a dos atributos distintos, a elegir"
+msgstr "+1 to two different attributes of your choice"
+
+#: engine:elfo.name
+msgid "Elfo"
+msgstr "Elf"
+
+#: engine:elfo.bonus_text
+msgid "+2 a Mente o a Destreza, a elegir"
+msgstr "+2 to Mind or Dexterity, your choice"
+
+#: engine:enano.name
+msgid "Enano"
+msgstr "Dwarf"
+
+#: engine:enano.bonus_text
+msgid "+2 a Fuerza"
+msgstr "+2 Strength"
+
+#: engine:mediano.name
+msgid "Mediano"
+msgstr "Halfling"
+
+#: engine:mediano.bonus_text
+msgid "+2 a Destreza"
+msgstr "+2 Dexterity"
+
+#: engine:gnomo.name
+msgid "Gnomo"
+msgstr "Gnome"
+
+#: engine:gnomo.bonus_text
+msgid "+1 a Destreza y +1 a Mente"
+msgstr "+1 Dexterity and +1 Mind"
+
+#: engine:semielfo.name
+msgid "Semielfo"
+msgstr "Half-elf"
+
+#: engine:semielfo.bonus_text
+msgid "+1 a Destreza y +1 a otro atributo, a elegir"
+msgstr "+1 Dexterity and +1 to another attribute of your choice"
+
+#: engine:guerrero.name
+msgid "Guerrero"
+msgstr "Warrior"
+
+#: engine:picaro.name
+msgid "Pícaro"
+msgstr "Rogue"
+
+#: engine:mago.name
+msgid "Mago"
+msgstr "Wizard"
+
+#: engine:clerigo.name
+msgid "Clérigo"
+msgstr "Cleric"
+
+#: engine:explorador.name
+msgid "Explorador"
+msgstr "Ranger"
+
+#: engine:lobo.name
+msgid "Lobo"
+msgstr "Wolf"

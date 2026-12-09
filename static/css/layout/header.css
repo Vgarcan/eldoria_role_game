@@ -1,0 +1,76 @@
+/* Cabecera: paisaje nocturno vectorial, marca dorada y navegación. */
+.site-header {
+  position: relative;
+  z-index: 20;
+  height: var(--header-height);
+  background: var(--night-deep);
+  border-bottom: 3px solid #c9a152;
+  box-shadow: 0 6px 18px rgb(8 19 31 / 0.35);
+}
+.site-header::after { /* doble filete curvado bajo la cabecera, como el POC */
+  content: ''; position: absolute; left: 4%; right: 4%; bottom: -7px; height: 9px;
+  border-top: 2px solid #e4c88a; border-radius: 50%; pointer-events: none;
+}
+.site-header__art {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: 50% 100%;
+}
+.site-header__art-shade { /* oscurece el centro para que la marca se lea */
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 60% 120% at 50% 40%, rgb(6 15 28 / 0.55), transparent 70%);
+}
+.site-header__inner {
+  position: relative; height: 100%;
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+}
+
+.brand {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  font-family: var(--font-display); font-weight: 700;
+  font-size: clamp(1.2rem, 4.6vw, 1.6rem); letter-spacing: 0.03em;
+  text-decoration: none; white-space: nowrap;
+}
+.brand:hover { text-decoration: none; }
+.brand__mark { width: 1.6rem; height: 1.6rem; color: var(--gold-light); stroke-width: 1.4; filter: drop-shadow(0 0 6px rgb(245 200 110 / 0.5)); }
+
+/* Navegación */
+.site-header__toggle {
+  display: inline-grid; place-items: center;
+  width: 2.75rem; height: 2.75rem; border-radius: var(--radius-sm);
+  background: rgb(8 19 31 / 0.55); color: var(--gold-light);
+  border: 1px solid rgb(226 196 127 / 0.6);
+}
+.site-header__toggle .icon { width: 1.4rem; height: 1.4rem; }
+
+.site-nav { display: flex; flex-direction: column; gap: var(--space-1); }
+html.js .site-nav { /* menú desplegable solo si hay JS; sin JS queda visible */
+  position: absolute; top: calc(100% + 3px); right: var(--space-3); min-width: 14rem;
+  padding: var(--space-2); border-radius: var(--radius);
+  border: 1px solid rgb(226 196 127 / 0.5);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.45);
+  opacity: 0; visibility: hidden; transform: translateY(-6px);
+  transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out), visibility var(--dur);
+}
+html.js .site-nav.is-open { opacity: 1; visibility: visible; transform: none; }
+html:not(.js) .site-header__toggle { display: none; }
+html:not(.js) .site-header { height: auto; min-height: var(--header-height); }
+html:not(.js) .site-header__inner { flex-wrap: wrap; padding-block: var(--space-2); }
+html:not(.js) .site-nav { flex-direction: row; flex-wrap: wrap; }
+
+.site-nav__link {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: 0.6rem 0.8rem; border-radius: var(--radius-sm);
+  font-family: var(--font-display); font-size: 0.85rem; font-weight: 600; letter-spacing: 0.06em;
+  color: var(--night-text); text-decoration: none; text-transform: uppercase;
+}
+.site-nav__link:hover { color: var(--gold-bright); background: rgb(226 196 127 / 0.1); }
+.site-nav__link--accent { color: var(--gold-bright); }
+.site-nav__user { padding: 0.5rem 0.8rem; font-style: italic; color: rgb(239 227 196 / 0.7); font-size: 0.9rem; }
+
+@media (min-width: 56rem) {
+  .site-header__toggle { display: none; }
+  html.js .site-nav, .site-nav {
+    position: static; flex-direction: row; align-items: center; min-width: 0; padding: 0;
+    border: 0; box-shadow: none; background: none; opacity: 1; visibility: visible; transform: none;
+  }
+}

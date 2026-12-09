@@ -1,0 +1,12 @@
+{% load i18n ui game_ui %}
+<div class="mini-hero">
+  <span class="crest crest--sm crest--{{ hero.status }}">{% icon hero.hero_class|crest %}</span>
+  <p class="mini-hero__text">
+    <span class="mini-hero__name">{{ hero.name }}</span>
+    <span class="mini-hero__meta">· {{ hero.get_race_display|t }} {{ hero.get_hero_class_display|t|lower }} · {% blocktranslate with level=hero.level %}Nivel {{ level }}{% endblocktranslate %}</span>
+  </p>
+  <a class="mini-hero__hp" href="#heroe" data-tab-link="heroe" aria-label="{% blocktranslate with hp=hero.hp max=hero.max_hp %}Salud {{ hp }} de {{ max }}. Ver héroe{% endblocktranslate %}">
+    <strong>{% icon 'heart' %}{{ hero.hp }}/{{ hero.max_hp }}</strong>
+    <small>{% translate 'salud' %}</small>
+  </a>
+</div>

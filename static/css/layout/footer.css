@@ -1,0 +1,10 @@
+/* Pie de página. */
+.site-footer {
+  position: relative;
+  padding-block: var(--space-4);
+  border-top: 3px double #c9a152;
+  text-align: center;
+  font-size: 0.9rem;
+}
+.site-footer p { margin: 0; color: rgb(239 227 196 / 0.75); }
+.site-footer__brand { font-family: var(--font-display); letter-spacing: 0.08em; color: var(--gold-light); }

@@ -1,0 +1,47 @@
+{% extends 'main/base.html' %}
+{% load static i18n ui game_ui %}
+
+{% block title %}{% blocktranslate with name=hero.name %}Habilidades de {{ name }}{% endblocktranslate %} · {% translate 'Crónicas de Eldoria' %}{% endblock %}
+{% block body_class %}page-campaigns{% endblock %}
+
+{% block css %}
+  <link rel="stylesheet" href="{% static 'css/components/steppers.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages/campaigns.css' %}">
+{% endblock %}
+
+{% block content %}
+  <section class="section">
+    <div class="container container--form">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">{% icon hero.hero_class|crest %}{{ hero.name }}</p>
+          <h1>{% blocktranslate with name=hero.name %}Habilidades de {{ name }}{% endblocktranslate %}</h1>
+        </div>
+        <a class="btn btn--ghost btn--sm" href="{% url 'game:campaign_detail' pk=campaign.pk %}">{% icon 'arrow-left' %}{% translate 'Volver a la partida' %}</a>
+      </div>
+
+      {% if hero.skill_points %}
+        <form class="form" method="post" data-skill-form data-points="{{ hero.skill_points }}">
+          {% csrf_token %}
+          <div class="points-meter">
+            <span>{% translate 'Puntos por repartir' %}</span>
+            <span class="points-meter__count" data-points-left aria-live="polite">{{ hero.skill_points }}</span>
+          </div>
+          {{ form.non_field_errors }}
+          <div class="panel ornate">
+            {% include 'game/partials/_skill_table.html' with editable=True %}
+          </div>
+          <div class="form__actions form__actions--split">
+            <a class="btn btn--ghost" href="{% url 'game:campaign_detail' pk=campaign.pk %}">{% translate 'Cancelar' %}</a>
+            <button class="btn btn--gold" type="submit">{% icon 'check' %}{% translate 'Repartir puntos' %}</button>
+          </div>
+        </form>
+      {% else %}
+        <div class="panel ornate">
+          {% include 'game/partials/_skill_table.html' with editable=False %}
+        </div>
+        <p class="text-soft text-center">{% translate 'No tienes puntos de habilidad por repartir.' %}</p>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

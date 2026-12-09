@@ -1,0 +1,52 @@
+/* Paneles de pergamino con borde dorado (sustituyen a las antiguas tarjetas). */
+.panel {
+  position: relative;
+  padding: var(--space-4) var(--space-3);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-lg);
+  background-color: var(--parchment-light);
+  background-image:
+    radial-gradient(ellipse at 50% 30%, rgb(255 252 242 / 0.75), transparent 70%),
+    var(--noise),
+    url('../../imgs/ui/paper-texture.webp');
+  box-shadow: var(--shadow-inset-paper), var(--shadow-panel);
+}
+.panel + .panel, .stat-row + .panel, .resources + .panel { margin-top: var(--space-3); }
+:is(.steps, .campaign-grid, .grid, .choice-grid) > .panel { margin-top: 0; } /* en rejillas manda el gap */
+.panel.ornate { padding: 1.85rem 1.5rem 1.6rem; } /* deja sitio a las esquinas doradas */
+.panel--flush { padding: 0; overflow: hidden; }
+.panel--tight { padding: var(--space-3); }
+
+.panel__title {
+  display: flex; align-items: center; gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  font-size: 1.15rem;
+}
+.panel__title .icon { color: var(--gold); width: 1.2em; height: 1.2em; }
+.panel__title small {
+  font-family: var(--font-body); font-weight: 400; font-style: italic;
+  font-size: 0.8rem; letter-spacing: 0; color: var(--ink-soft);
+}
+.panel__text { color: var(--ink-soft); margin-bottom: var(--space-2); }
+.panel__text:last-child { margin-bottom: 0; }
+
+/* Listas internas separadas por filetes, como el equipo del POC. */
+.panel-list { list-style: none; margin: 0; padding: 0; }
+.panel-list > li {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid rgb(184 137 58 / 0.28);
+}
+.panel-list > li:last-child { border-bottom: 0; }
+
+/* Estado vacío honesto, con icono grande en relieve. */
+.empty-state {
+  display: grid; justify-items: center; gap: var(--space-2);
+  padding: var(--space-4) var(--space-3); text-align: center; color: var(--ink-soft);
+}
+.empty-state .icon {
+  width: 2.8rem; height: 2.8rem; color: var(--gold); stroke-width: 1.2;
+  filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.8));
+}
+.empty-state p { margin: 0; max-width: 28ch; }
+.empty-state strong { font-family: var(--font-display); color: var(--night); font-size: 1.02rem; }

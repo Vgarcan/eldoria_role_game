@@ -1,0 +1,8 @@
+{% load game_ui %}
+<div class="attr">
+  <dt>{{ label }}</dt>
+  <dd>
+    <span class="segments" aria-hidden="true">{% for on in value|segments %}<span class="segments__seg{% if on %} is-on{% endif %}"></span>{% endfor %}</span>
+    <span class="attr__value">{{ value }} <small>({{ bonus|signed }})</small></span>
+  </dd>
+</div>

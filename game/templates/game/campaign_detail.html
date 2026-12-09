@@ -1,0 +1,35 @@
+{% extends 'main/base.html' %}
+{% load static i18n %}
+
+{% block title %}{{ campaign.title }} · {% translate 'Crónicas de Eldoria' %}{% endblock %}
+{% block body_class %}page-game{% endblock %}
+
+{% block css %}
+  <link rel="stylesheet" href="{% static 'css/layout/game-shell.css' %}">
+  <link rel="stylesheet" href="{% static 'css/layout/bottom-nav.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/chat.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/rolls.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/composer.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/status.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages/game.css' %}">
+{% endblock %}
+
+{# Los avisos se muestran dentro del chat, junto al cuadro de acción. #}
+{% block messages %}{% endblock %}
+
+{% block content %}
+  <div class="game" data-game>
+    <div class="game__col game__col--main">
+      {% include 'game/partials/_chat_panel.html' %}
+    </div>
+    <div class="game__col game__col--left">
+      {% include 'game/partials/_hero_panel.html' %}
+      {% include 'game/partials/_bag_panel.html' %}
+    </div>
+    <div class="game__col game__col--right">
+      {% include 'game/partials/_world_panel.html' %}
+      {% include 'game/partials/_journal_panel.html' %}
+    </div>
+  </div>
+  {% include 'game/partials/_bottom_nav.html' %}
+{% endblock %}

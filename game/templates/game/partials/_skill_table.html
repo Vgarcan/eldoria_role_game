@@ -1,0 +1,21 @@
+{% load i18n ui game_ui %}
+<ul class="skill-list">
+  {% for row in rows %}
+    <li class="skill-row" data-skill-row>
+      <span class="skill-row__name">{{ row.name }} <small class="badge">{{ row.attribute }}</small></span>
+      <span class="skill-row__level">{% translate 'Nivel' %} <span data-skill-level="{{ row.level }}">{{ row.level }}</span></span>
+      {% if editable %}
+        <span class="stepper">
+          <button class="stepper__btn" type="button" data-step="-1" aria-label="{% blocktranslate with name=row.name %}Quitar un punto a {{ name }}{% endblocktranslate %}">{% icon 'minus' %}</button>
+          <label class="visually-hidden" for="{{ row.field.id_for_label }}">{% blocktranslate with name=row.name %}Puntos para {{ name }}{% endblocktranslate %}</label>
+          <input type="number" name="{{ row.field.html_name }}" id="{{ row.field.id_for_label }}" min="0"
+                 max="{{ hero.skill_points }}" value="{{ row.field.value|default:0 }}" inputmode="numeric" data-skill-input>
+          <button class="stepper__btn" type="button" data-step="1" aria-label="{% blocktranslate with name=row.name %}Añadir un punto a {{ name }}{% endblocktranslate %}">{% icon 'plus' %}</button>
+        </span>
+        {{ row.field.errors }}
+      {% else %}
+        <span class="skill-row__bonus" title="{% translate 'Bono total' %}">{{ row.bonus|signed }}</span>
+      {% endif %}
+    </li>
+  {% endfor %}
+</ul>

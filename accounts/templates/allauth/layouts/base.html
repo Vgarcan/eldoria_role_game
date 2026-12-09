@@ -1,0 +1,27 @@
+{% extends 'main/base.html' %}
+{% load static i18n ui %}
+{# Sustituye el layout base de allauth: todas sus pantallas heredan del sitio. #}
+
+{% block title %}{% block head_title %}{% endblock %} · {% translate 'Crónicas de Eldoria' %}{% endblock %}
+{% block body_class %}page-auth{% endblock %}
+
+{% block css %}
+  <link rel="stylesheet" href="{% static 'css/components/sky.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages/auth.css' %}">
+  {% block extra_head %}{% endblock %}
+{% endblock %}
+
+{% block main %}
+  <section class="auth sky">
+    <span class="sky__stars" aria-hidden="true"></span>
+    <span class="sky__moon" aria-hidden="true"></span>
+    <canvas class="sky__embers" data-embers aria-hidden="true"></canvas>
+    <img class="sky__land" src="{% static 'imgs/ui/landscape-land.svg' %}" alt="" width="1600" height="400">
+    <div class="container auth__inner">
+      <div class="auth-card panel ornate">
+        <span class="auth-card__seal" aria-hidden="true">{% icon 'tree' %}</span>
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+  </section>
+{% endblock %}

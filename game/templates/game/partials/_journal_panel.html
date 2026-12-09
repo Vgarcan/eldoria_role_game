@@ -1,0 +1,43 @@
+{% load i18n ui game_ui %}
+<section id="diario" class="game-panel" data-tab-panel="diario" aria-labelledby="titulo-diario">
+  <h2 class="page-title" id="titulo-diario">{% icon 'book' %}{% translate 'Diario' %}</h2>
+
+  <div class="panel ornate">
+    <h3 class="panel__title">{% icon 'scroll' %}{{ campaign.title }}</h3>
+    <dl class="stat-row ledger">
+      <div class="stat">{% icon 'hourglass' %}<dt>{% translate 'Turnos' %}</dt><dd>{{ turn_count }}</dd></div>
+      <div class="stat">{% icon 'skull' %}<dt>{% translate 'Derrotados' %}</dt><dd>{{ foes_defeated }}</dd></div>
+      <div class="stat">{% icon 'crown' %}<dt>{% translate 'Nivel' %}</dt><dd>{{ hero.level }}</dd></div>
+    </dl>
+    <p class="panel__text">{% blocktranslate with date=campaign.created_at|date:'DATE_FORMAT' %}Aventura iniciada el {{ date }}.{% endblocktranslate %}</p>
+  </div>
+
+  <div class="panel ornate">
+    <h3 class="panel__title">{% icon 'quill' %}{% translate 'Crónica' %}</h3>
+    {% if chronicle %}
+      <ol class="chronicle">
+        {% for item in chronicle %}
+          {% with e=item.event %}
+          <li class="chronicle__entry{% if e.type == 'hero_down' or e.type == 'hero_dead' %} chronicle__entry--danger{% elif e.type == 'level_up' %} chronicle__entry--glory{% endif %}">
+            <span class="chronicle__icon">{% if e.type == 'foe_defeated' %}{% icon 'skull' %}{% elif e.type == 'level_up' %}{% icon 'crown' %}{% elif e.type == 'stabilized' %}{% icon 'heart' %}{% else %}{% icon 'bolt' %}{% endif %}</span>
+            <p class="chronicle__text">
+              {% if e.type == 'foe_defeated' %}{% blocktranslate with target=e.target|name_t:hero|lower %}Derrotaste a {{ target }}.{% endblocktranslate %}
+              {% elif e.type == 'level_up' %}{% blocktranslate with level=e.level %}Alcanzaste el nivel {{ level }}.{% endblocktranslate %}
+              {% elif e.type == 'stabilized' %}{% translate 'Te aferraste a la vida y recobraste el sentido.' %}
+              {% elif e.type == 'hero_down' %}{% blocktranslate with target=e.target|name_t:hero %}{{ target }} cayó inconsciente.{% endblocktranslate %}
+              {% elif e.type == 'hero_dead' %}{% blocktranslate with target=e.target|name_t:hero %}{{ target }} murió.{% endblocktranslate %}
+              {% endif %}
+              <time class="chronicle__when" datetime="{{ item.turn.created_at|date:'c' }}">{{ item.turn.created_at|date:'j M · H:i' }}</time>
+            </p>
+          </li>
+          {% endwith %}
+        {% endfor %}
+      </ol>
+    {% else %}
+      <div class="empty-state">
+        {% icon 'quill' %}
+        <p>{% translate 'Tu crónica está en blanco. Las hazañas y los peligros quedarán escritos aquí.' %}</p>
+      </div>
+    {% endif %}
+  </div>
+</section>

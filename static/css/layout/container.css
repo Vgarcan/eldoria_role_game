@@ -1,0 +1,19 @@
+/* Contenedor central y secciones genéricas. */
+.container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--space-3);
+}
+.container--narrow { max-width: 34rem; }
+
+.site-main { flex: 1; position: relative; }
+
+.section { padding-block: var(--space-5); }
+.section--tight { padding-block: var(--space-4); }
+
+.grid { display: grid; gap: var(--space-4); }
+@media (min-width: 48rem) {
+  .grid--2 { grid-template-columns: repeat(2, 1fr); }
+  .grid--3 { grid-template-columns: repeat(3, 1fr); }
+}

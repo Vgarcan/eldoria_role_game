@@ -1,0 +1,26 @@
+{% load i18n ui game_ui %}{# Enemigos a la vista. En combate va el primero del panel Mundo. #}
+  <div class="panel ornate foes-panel{% if foes %} foes-panel--threat{% endif %}">
+    <h3 class="panel__title">{% icon 'paw' %}{% translate 'A la vista' %}</h3>
+    {% if foes %}
+      <ul class="panel-list">
+        {% for foe in foes %}
+          <li>
+            <div class="foe">
+              <span class="foe__sigil">{% icon 'paw' %}</span>
+              <div>
+                <div class="foe__head">
+                  <span class="foe__name">{{ foe|foe_label }}</span>
+                  <span class="badge badge--code" title="{% translate 'Referencia para atacarlo' %}">{{ foe.ref }}</span>
+                </div>
+                <div class="meter meter--foe" role="meter" aria-label="{% blocktranslate with name=foe|foe_label %}Salud de {{ name }}{% endblocktranslate %}" aria-valuemin="0"
+                     aria-valuemax="{{ foe.max_hp }}" aria-valuenow="{{ foe.hp }}" style="--fill: {{ foe.hp|pct:foe.max_hp }}%"></div>
+                <div class="foe__stats"><span>{% blocktranslate with hp=foe.hp max=foe.max_hp %}Salud {{ hp }} / {{ max }}{% endblocktranslate %}</span><span>{% blocktranslate with ac=foe.armor_class %}CA {{ ac }}{% endblocktranslate %}</span></div>
+              </div>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="calm-line">{% icon 'compass' %}{% translate 'No hay enemigos a la vista. Todo está en calma.' %}</p>
+    {% endif %}
+  </div>

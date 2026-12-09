@@ -1,0 +1,127 @@
+{% extends 'main/base.html' %}
+{% load static i18n ui %}
+
+{% block body_class %}page-landing{% endblock %}
+
+{% block css %}
+  <link rel="stylesheet" href="{% static 'css/components/sky.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/chat.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/rolls.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages/landing.css' %}">
+{% endblock %}
+
+{% block content %}
+  <section class="landing-hero sky" aria-labelledby="titulo-portada">
+    <span class="sky__stars" aria-hidden="true"></span>
+    <span class="sky__moon" aria-hidden="true"></span>
+    <canvas class="sky__embers" data-embers aria-hidden="true"></canvas>
+    <img class="sky__land" src="{% static 'imgs/ui/landscape-land.svg' %}" alt="" width="1600" height="400">
+
+    <div class="landing-hero__content">
+      <p class="landing-hero__eyebrow">{% translate 'RPG narrativo de fantasía' %}</p>
+      <h1 class="landing-hero__title" id="titulo-portada">
+        <span class="gilded gilded--shimmer">{% translate 'Crónicas de Eldoria' %}</span>
+      </h1>
+      <p class="landing-hero__lead">
+        {% blocktranslate trimmed %}
+        Escribe lo que quieres hacer y vive tu propia aventura. Un Maestro de Juego
+        narra el mundo; las reglas deciden qué es posible.
+        {% endblocktranslate %}
+      </p>
+      <div class="landing-hero__actions">
+        {% if user.is_authenticated %}
+          <a class="btn btn--gold btn--lg" href="{% url 'game:campaign_list' %}">{% icon 'scroll' %}{% translate 'Continuar mi aventura' %}</a>
+          <a class="btn btn--ghost btn--lg" href="{% url 'game:campaign_create' %}">{% icon 'plus' %}{% translate 'Nueva partida' %}</a>
+        {% else %}
+          <a class="btn btn--gold btn--lg" href="{% url 'account_signup' %}">{% icon 'quill' %}{% translate 'Comenzar la aventura' %}</a>
+          <a class="btn btn--ghost btn--lg" href="{% url 'account_login' %}">{% translate 'Ya tengo cuenta' %}</a>
+        {% endif %}
+      </div>
+    </div>
+    <a class="scroll-cue" href="#como-se-juega">{% icon 'arrow-left' %}<span class="visually-hidden">{% translate 'Cómo se juega' %}</span></a>
+  </section>
+
+  <section class="section" id="como-se-juega" aria-labelledby="titulo-pasos">
+    <div class="container">
+      <h2 class="page-title" id="titulo-pasos">{% icon 'clover' %}{% translate 'Así se juega' %}</h2>
+      <ol class="steps">
+        <li class="step panel ornate reveal">
+          <span class="step__num" aria-hidden="true">1</span>
+          {% icon 'tower' 'icon--feature' %}
+          <h3>{% translate 'Forja tu héroe' %}</h3>
+          <p>{% translate 'Elige raza y clase. Los atributos y la salud se tiran con dados de verdad.' %}</p>
+        </li>
+        <li class="step panel ornate reveal">
+          <span class="step__num" aria-hidden="true">2</span>
+          {% icon 'quill' 'icon--feature' %}
+          <h3>{% translate 'Escribe lo que haces' %}</h3>
+          <p>{% translate 'Conversa, investiga o combate con tus propias palabras, sin menús.' %}</p>
+        </li>
+        <li class="step panel ornate reveal">
+          <span class="step__num" aria-hidden="true">3</span>
+          {% icon 'dice' 'icon--feature' %}
+          <h3>{% translate 'Las reglas deciden' %}</h3>
+          <p>{% translate 'El motor tira los dados y aplica las reglas; el Maestro de Juego lo narra.' %}</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="titulo-muestra">
+    <div class="container showcase">
+      <div class="showcase__copy reveal">
+        <p class="eyebrow">{% icon 'sparkle' %}{% translate 'Libertad narrativa, reglas reales' %}</p>
+        <h2 id="titulo-muestra">{% translate 'Un mundo que responde a lo que escribes' %}</h2>
+        <p>{% translate 'La IA propone; el motor de reglas tiene la última palabra. Nada de tiradas inventadas.' %}</p>
+        <ul class="feature-list">
+          <li><span class="crest">{% icon 'speech' %}</span><span><strong>{% translate 'Acciones libres' %}</strong><span>{% translate 'Conversa, investiga, viaja o combate escribiendo en lenguaje natural.' %}</span></span></li>
+          <li><span class="crest">{% icon 'shield' %}</span><span><strong>{% translate 'Un motor con autoridad' %}</strong><span>{% translate 'Dados, salud y recompensas los decide el motor de reglas, no la IA.' %}</span></span></li>
+          <li><span class="crest">{% icon 'book' %}</span><span><strong>{% translate 'Tu aventura persiste' %}</strong><span>{% translate 'Tu héroe, tus decisiones y sus consecuencias quedan registradas.' %}</span></span></li>
+        </ul>
+      </div>
+
+      <div class="showcase__demo reveal" aria-label="{% translate 'Ejemplo de partida' %}">
+        <figure class="scene">
+          <img class="scene__img" src="{% static 'imgs/scenes/taberna.webp' %}" alt="{% translate 'Interior de una taberna iluminada por una chimenea' %}" width="405" height="184" loading="lazy">
+        </figure>
+        <div class="bubble bubble--player">
+          <span class="crest crest--sm">{% icon 'bow' %}</span>
+          <div>
+            <p class="bubble__meta"><span class="bubble__who">{% translate 'Tú' %}</span></p>
+            <p class="bubble__text">{% translate 'Busco huellas junto a la puerta trasera.' %}</p>
+          </div>
+        </div>
+        <ul class="rolls" aria-label="{% translate 'Tirada de ejemplo' %}">
+          <li class="roll roll--success">
+            <div class="roll__head">{% icon 'dice' %}<span class="roll__title">{% translate 'Prueba de Buscar' %}</span><span class="roll__outcome">{% translate 'Éxito' %}</span></div>
+            <div class="roll__line">
+              <span class="dice" aria-hidden="true"><span class="die">6</span><span class="die">8</span></span>
+              <span class="roll__math">+2 = <strong>16</strong></span><span class="roll__vs">{% translate 'contra 15' %}</span>
+            </div>
+          </li>
+        </ul>
+        <div class="bubble bubble--gm">
+          <img class="avatar" src="{% static 'imgs/ui/maestro-de-juego.webp' %}" alt="" width="49" height="49" loading="lazy">
+          <div>
+            <p class="bubble__meta"><span class="bubble__who">{% translate 'Maestro de Juego' %}</span></p>
+            <p class="bubble__text">{% translate 'Entre el barro distingues pisadas recientes: botas pesadas y, junto a ellas, el rastro de un lobo.' %}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-band sky" aria-labelledby="titulo-cta">
+    <span class="sky__stars" aria-hidden="true"></span>
+    <img class="sky__land" src="{% static 'imgs/ui/landscape-land.svg' %}" alt="" width="1600" height="400" loading="lazy">
+    <div class="container reveal">
+      <h2 id="titulo-cta" class="gilded">{% translate 'Tu leyenda empieza esta noche' %}</h2>
+      <p>{% translate 'Crea un héroe en un minuto y entra en la Villa del Roble.' %}</p>
+      {% if user.is_authenticated %}
+        <a class="btn btn--gold btn--lg" href="{% url 'game:campaign_create' %}">{% icon 'plus' %}{% translate 'Nueva partida' %}</a>
+      {% else %}
+        <a class="btn btn--gold btn--lg" href="{% url 'account_signup' %}">{% icon 'quill' %}{% translate 'Crear mi cuenta' %}</a>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% load static i18n ui game_ui %}
+<section id="heroe" class="game-panel" data-tab-panel="heroe" aria-labelledby="titulo-heroe">
+  <h2 class="page-title" id="titulo-heroe">{% icon 'tower' %}{% translate 'Héroe' %}</h2>
+
+  <div class="hero-card">
+    <div class="crest-frame">
+      <span class="crest crest--xl crest--{{ hero.status }}">{% icon hero.hero_class|crest %}</span>
+    </div>
+    <div class="hero-card__id">
+      <h3 class="hero-card__name gilded-ink">{{ hero.name }}</h3>
+      <p class="hero-card__meta">{{ hero.get_race_display|t }} {{ hero.get_hero_class_display|t|lower }} · {% blocktranslate with level=hero.level %}Nivel {{ level }}{% endblocktranslate %}</p>
+      <div class="hero-card__xp">
+        <span><b>{% translate 'EXP' %}</b> {{ hero.xp }} / {{ hero.xp_next }}</span>
+        <div class="meter meter--xp" role="meter" aria-label="{% translate 'Experiencia' %}" aria-valuemin="0"
+             aria-valuemax="{{ hero.xp_next }}" aria-valuenow="{{ hero.xp }}" style="--fill: {{ hero.xp|pct:hero.xp_next }}%"></div>
+      </div>
+    </div>
+    <dl class="attr-list hero-card__attrs">
+      {% translate 'Fuerza' as fue %}{% translate 'Destreza' as des %}{% translate 'Mente' as men %}
+      {% include 'game/partials/_attr.html' with label=fue value=hero.strength bonus=hero.attributes.fue_bonus %}
+      {% include 'game/partials/_attr.html' with label=des value=hero.dexterity bonus=hero.attributes.des_bonus %}
+      {% include 'game/partials/_attr.html' with label=men value=hero.mind bonus=hero.attributes.men_bonus %}
+    </dl>
+  </div>
+
+  <div class="resources">
+    {% with hp=hero.hp|pct:hero.max_hp %}
+    <div class="resource resource--hp">
+      <div class="resource__head"><span class="resource__label">{% icon 'heart' %}{% translate 'Salud' %}</span><span class="resource__value">{{ hero.hp }} / {{ hero.max_hp }}</span></div>
+      <div class="meter meter--hp{% if hp < 30 %} meter--low{% endif %}" role="meter" aria-label="{% translate 'Salud' %}" aria-valuemin="0"
+           aria-valuemax="{{ hero.max_hp }}" aria-valuenow="{{ hero.hp }}" style="--fill: {{ hp }}%"></div>
+    </div>
+    {% endwith %}
+    {% if hero.is_spellcaster %}
+    <div class="resource resource--mp">
+      <div class="resource__head"><span class="resource__label">{% icon 'drop' %}{% translate 'Maná' %}</span><span class="resource__value">{{ hero.mp }} / {{ hero.max_mp }}</span></div>
+      <div class="meter meter--mp" role="meter" aria-label="{% translate 'Maná' %}" aria-valuemin="0"
+           aria-valuemax="{{ hero.max_mp }}" aria-valuenow="{{ hero.mp }}" style="--fill: {{ hero.mp|pct:hero.max_mp }}%"></div>
+    </div>
+    {% endif %}
+  </div>
+
+  <dl class="stat-row">
+    <div class="stat">{% icon 'shield' %}<dt>{% translate 'Armadura' %}</dt><dd>{{ hero.armor_class }}</dd></div>
+    <div class="stat">{% icon 'sword' %}<dt>{% translate 'Ataque' %}</dt><dd>{{ hero.attack.attack_bonus|signed }}</dd></div>
+    <div class="stat">{% icon 'dice' %}<dt>{% translate 'Daño' %}</dt><dd>{{ hero.attack.damage }}</dd></div>
+  </dl>
+
+  <div class="panel ornate">
+    <h3 class="panel__title">{% icon 'tower' %}{% translate 'Equipo' %} <small>{% translate '(equipado)' %}</small></h3>
+    <ul class="panel-list">
+      <li class="item">
+        {% with art=hero.weapon|weapon_art %}
+        <span class="item__art">{% if art %}<img src="{% static art %}" alt="" width="49" height="37">{% else %}{% icon hero.weapon|weapon_icon %}{% endif %}</span>
+        {% endwith %}
+        <span><span class="item__name">{{ hero.weapon_def.name|t }}</span><span class="item__desc">{% blocktranslate with damage=hero.attack.damage %}Arma · Daño {{ damage }}{% endblocktranslate %}</span></span>
+      </li>
+      {% if hero.armor %}
+      <li class="item">
+        <span class="item__art"><img src="{% static 'imgs/items/armor.webp' %}" alt="" width="49" height="37"></span>
+        <span>{% blocktranslate with armor=hero.get_armor_display|t|lower asvar armor_name %}Armadura de {{ armor }}{% endblocktranslate %}<span class="item__name">{{ armor_name|capfirst }}</span><span class="item__desc">{% translate 'Protección' %}</span></span>
+      </li>
+      {% endif %}
+      {% if hero.shield %}
+      <li class="item">
+        <span class="item__art">{% icon 'shield' %}</span>
+        <span>{% blocktranslate with shield=hero.get_shield_display|t:'escudo'|lower asvar shield_name %}Escudo {{ shield }}{% endblocktranslate %}<span class="item__name">{{ shield_name|capfirst }}</span><span class="item__desc">{% translate 'Defensa' %}</span></span>
+      </li>
+      {% endif %}
+    </ul>
+  </div>
+
+  <div class="panel ornate">
+    <h3 class="panel__title">{% icon 'star' %}{% translate 'Habilidades' %}</h3>
+    {% if skill_rows %}
+      <ul class="skill-tags">
+        {% for row in skill_rows %}<li class="skill-tag">{{ row.name }} {{ row.bonus|signed }}</li>{% endfor %}
+      </ul>
+    {% else %}
+      <p class="panel__text">{% translate 'Aún no has entrenado ninguna habilidad.' %}</p>
+    {% endif %}
+    {% if hero.skill_points %}
+      <div class="points-callout">
+        <p>{% icon 'sparkle' %}{% blocktranslate count n=hero.skill_points %}{{ n }} punto por repartir{% plural %}{{ n }} puntos por repartir{% endblocktranslate %}</p>
+        <a class="btn btn--gold btn--sm" href="{% url 'game:hero_skills' pk=hero.campaign_id %}">{% translate 'Repartir' %}</a>
+      </div>
+    {% endif %}
+  </div>
+</section>

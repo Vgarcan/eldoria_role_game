@@ -1,0 +1,4 @@
+{% load game_ui %}{# Tirada serializada por el motor: dados reales, modificador y total. #}
+<span class="dice" aria-hidden="true">{% for d in roll.dice %}<span class="die" style="--i: {{ forloop.counter0 }}">{{ d }}</span>{% endfor %}</span>
+<span class="roll__math" aria-hidden="true">{% with mod=roll|roll_mod %}{% if mod %}{{ mod|signed }} {% endif %}{% endwith %}= <strong>{{ roll.total }}</strong></span>
+<span class="visually-hidden">{{ roll.text }}</span>

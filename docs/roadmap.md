@@ -1,0 +1,178 @@
+# Roadmap
+
+Plan de trabajo a partir de la [auditoría del 9 de diciembre de 2026](auditoria_2026-12-09.md). Los códigos entre paréntesis (M1, S2, U4…) remiten a sus hallazgos. Se actualiza al cerrar cada etapa.
+
+## Dónde estamos
+
+| Fase del README | Estado | Qué hay / qué falta |
+|---|---|---|
+| 0. Recuperación | Hecha | Visión, POC y referencias en `docs/` |
+| 1. Base técnica | En parte | Hecho: Django, settings con `.env`, usuario propio, allauth y aislamiento probado. Git iniciado, aún sin commits. Falta: primer commit, PostgreSQL y CI |
+| 2. Motor mínimo | En parte | Hecho: dados, héroe, combate contra un enemigo, pruebas de habilidad, PX y niveles, moribundo, descanso. Falta: inventario, comercio, movimiento y varios enemigos |
+| 3. Aventura vertical | Sin empezar | No hay lugares, NPC, misiones ni encuentros |
+| 4. IA real | Hecha (adelantada) | Adaptador Ollama, `qwen3.5:9b` elegido con banco de pruebas, trazas. Falta robustez (límites y reintentos) |
+| 5. MVP web | En parte | Hecho (9-dic): rediseño fantasía del POC, cinco secciones, móvil con barra inferior, escritorio a tres columnas, pantalla de partida despejada y juego en español e inglés según el navegador. Falta: turnos sin recargar la página y prueba de extremo a extremo |
+
+## Orden recomendado
+
+```text
+Etapa 1  Asegurar lo construido      ← sin decisiones tuyas (salvo git)
+Etapa 2  Motor listo para el mundo
+Etapa 3  Bucle jugable en móvil      ← HECHA (9-dic), salvo revisión en móvil real
+Etapa 4  Aventura vertical: Villa del Roble   ← necesita tu trasfondo
+Etapa 5  Identidad visual del POC    ← casi hecha (9-dic): faltan turnos sin recarga y trato de «tú»
+Etapa 6  IA robusta                  ← imprescindible antes de que juegue otra gente
+Etapa 7  Producción                  ← imprescindible antes de publicar
+```
+
+Las etapas 1 y 2 van primero porque construir el mundo sobre los fallos actuales los multiplicaría. Por ejemplo, el combate solo admite un enemigo y una acción desconocida se resuelve como un ataque.
+
+---
+
+## Etapa 1: Asegurar lo construido
+
+**Objetivo:** que nada de lo que ya existe falle, se atasque o mienta.
+
+- [ ] Poner el proyecto en git y hacer un primer commit (H1). Opcional: un repositorio remoto privado. *El repositorio ya existe (9-dic); falta el primer commit.*
+- [ ] **Motor:**
+  - [ ] Resolver las acciones con una tabla explícita y rechazar las desconocidas (M2).
+  - [ ] Validar `Intent` al construirla y lanzar solo errores del motor (M3, M9).
+  - [ ] Recalcular el maná máximo al subir de nivel, nunca por debajo de 0, y llevar la regla "solo lanzadores" al motor (M1, M5).
+  - [ ] Victoria = el enemigo pasa de en pie a caído en esta ronda; la muerte a 0 de los monstruos pasa al motor (M4).
+  - [ ] Limitar los PV a −10 dentro del motor para que eventos y BD coincidan (M6).
+  - [ ] Validar `HeroProgress`, `HeroState` y `Ruleset`; hacer inmutables los diccionarios (M7, M8).
+- [ ] **Servicio de turnos:**
+  - [ ] Comprobar revisión y muerte **antes** de llamar al modelo (S1, en parte).
+  - [ ] Un solo turno en curso por partida (S1, en parte).
+  - [ ] Separar "el narrador no está disponible" de "no te he entendido" (S5).
+  - [ ] Marcar como fallidos los turnos atascados y añadir el botón "Reintentar narración" (S2, U5).
+  - [ ] Guardar el héroe con bloqueo y solo los campos cambiados (S3).
+- [ ] **Errores 500:**
+  - [ ] `revision` fuera de rango (S9).
+  - [ ] Doble envío de habilidades (S10).
+  - [ ] Alta de usuario en el admin (S11).
+  - [ ] Numeración de `spawn_foe` (S13).
+- [ ] **Configuración:**
+  - [ ] SQLite en modo `IMMEDIATE` con espera, para que dos pestañas no den error (S4).
+  - [ ] `LOGGING` para que los errores queden registrados con DEBUG desactivado (S6).
+- [ ] **Pruebas:**
+  - [ ] Que la prueba de independencia del motor detecte `urllib` y `socket` (M14).
+  - [ ] Pruebas de cada fallo anterior.
+
+**Terminado cuando:** cada hallazgo de la lista tiene una prueba que antes fallaba y ahora pasa, y ningún turno puede quedarse atascado sin salida.
+
+## Etapa 2: Motor listo para el mundo
+
+**Objetivo:** que el motor soporte lo que pedirá la aventura sin reescribirse cada vez.
+
+- [ ] Todos los números del reglamento en `Ruleset`, incluidos los umbrales de muerte (M10).
+- [ ] Cálculo de CA, ataque y daño dentro del motor a partir del equipo (`Loadout`), no en el modelo de Django (M11).
+- [ ] **Estado de encuentro:** varios enemigos, iniciativa, acciones por turno y que todos los enemigos actúen (M12).
+- [ ] Acción **huir** (prueba de Atletismo; los enemigos pueden atacar al salir).
+- [ ] Repartir puntos de atributo (hoy se acumulan sin uso).
+- [ ] La dificultad de las pruebas la decide el motor según la escena y la acción, no el modelo (S7).
+- [ ] Coste de tiempo en cada resultado, preparado para la jornada y las acciones diarias.
+- [ ] Documentar o corregir las interpretaciones de M13, según tu decisión.
+
+**Terminado cuando:** un combate contra dos lobos con iniciativa y una huida funciona con pruebas deterministas.
+
+## Etapa 3: Bucle jugable en móvil
+
+**Objetivo:** que jugar una partida en el móvil sea cómodo. Se hizo el 9 de diciembre junto con la etapa 5, ya con la identidad visual del POC.
+
+- [x] Tras actuar, volver al formulario; mini-ficha arriba y compositor fijo abajo (U1).
+- [x] Indicador "El Maestro de Juego está narrando…" y botón bloqueado mientras se procesa (U4).
+- [x] Pantalla de habilidades en filas apiladas, con etiquetas y contador de puntos (U2).
+- [x] Nombres de habilidad en los resultados, textos largos sin romper la página y saltos de línea respetados (U8, U7).
+- [x] Errores junto al formulario sin perder el texto escrito, y rechazos mostrados una sola vez (U9).
+- [x] Componente "tirada" legible con color de éxito o fallo (U10).
+- [x] Estados moribundo y muerto visibles, con botón de nueva partida (U12).
+- [x] Portada con registro, entrar y continuar partida (U15); formulario de partida en español con campos raciales según la raza (U16).
+- [x] Foco visible y menú móvil que funcione sin JS (U6, U13).
+- [ ] Revisión en un móvil real a 360 px (las capturas se hicieron con emulación a 390 px).
+
+**Terminado cuando:** a 360 px se puede crear un héroe, repartir habilidades, combatir y descansar sin hacer scroll para encontrar el formulario.
+
+## Etapa 4: Aventura vertical, Villa del Roble
+
+**Objetivo:** la "definición de terminado del MVP" del README: crear un héroe, investigar los cazadores desaparecidos, hablar con Borin, comprar suministros, explorar, resolver la misión y retomar la partida.
+
+**Necesita de ti:** el trasfondo de Villa del Roble, como mínimo lugares, NPC con su papel y la estructura de la misión con sus pistas y su final. El motor no inventará contenido.
+
+- [ ] **Modelos del mundo:**
+  - [ ] Lugares y conexiones.
+  - [ ] NPC.
+  - [ ] Definición y progreso de misiones.
+  - [ ] Estado del mundo por partida.
+- [ ] **Acciones nuevas:** moverse, hablar con un NPC e investigar pistas.
+- [ ] **Encuentros** que aparecen según el lugar (adiós a `spawn_foe` como única fuente).
+- [ ] **Inventario y comercio** (la "Bolsa"): objetos, dinero, comprar y vender, y cambiar de equipo.
+- [ ] **Botín y economía,** según tu decisión.
+- [ ] **Escena de apertura y acciones sugeridas** (U11). Ya hay ideas rápidas genéricas en el cuadro de acción; falta la escena de apertura con contenido propio.
+- [ ] **Misión cerrable,** con recompensa decidida por el motor.
+
+**Terminado cuando:** una partida completa de la misión se puede jugar de principio a fin con el narrador falso y también con Ollama.
+
+## Etapa 5: Identidad visual del POC
+
+- [x] Extraer las ilustraciones y la textura del POC a `static/imgs/`; portar sus colores (U3).
+- [x] Componentes del POC:
+  - [x] Panel ornamentado.
+  - [x] Burbujas de chat (narrador y jugador).
+  - [x] Barra de PX.
+  - [x] Barras de atributos.
+  - [x] Navegación inferior en móvil.
+- [x] Las cinco secciones del README (Chat, Mundo, Héroe, Bolsa, Diario). Bolsa y parte de Mundo muestran estados vacíos hasta la etapa 4.
+- [ ] Turnos sin recargar la página: envío por `fetch` y consulta de la narración pendiente (README §9).
+- [x] Limpieza de modularidad CSS y páginas 404/500 propias (U14).
+- [ ] Trato de "tú" en los textos de allauth, que hoy usan "usted" (U17).
+- [x] Diseño de escritorio con varios paneles: tres columnas desde 1200 px. Aprobado (9-dic).
+- [x] Pantalla de partida despejada (9-dic): la escena lleva encima el lugar y el turno y se puede plegar, cuadro de acción compacto, enemigos primero y numerados en combate, tarjeta del héroe en horizontal, paneles más densos y cabecera más fina.
+- [x] Juego en español e inglés según el navegador (9-dic): textos de la web, Maestro de Juego (falso y Ollama), nombres del reglamento y JS. Cada partida guarda su idioma. Guía operativa, sección 14.
+- [ ] Selector de idioma en la web (opcional): hoy solo decide el navegador.
+- [x] Traducciones al inglés aprobadas (9-dic), incluida «Villa del Roble» → «Oak Village».
+
+## Etapa 6: IA robusta
+
+- [ ] Límite de turnos por usuario.
+- [ ] Tope de llamadas simultáneas a Ollama.
+- [ ] Plazo total por llamada inferior al del servidor web (S1).
+- [ ] Narración en segundo plano que la página consulta.
+- [ ] Texto del jugador enviado como dato escapado y comprobación de que la narración no contradice los hechos (S7).
+- [ ] Validar el esquema completo antes de normalizar (S12).
+- [ ] Ampliar el banco de pruebas con casos del mundo (NPC, lugares, compras) y repetirlo al cambiar prompts o modelo.
+- [ ] Banco de pruebas también en inglés. Con dos lobos, «I attack the wolf» a veces elige uno en vez de preguntar cuál.
+- [ ] Revisar la conexión con Ollama (hoy HTTP sin autenticación en la red local).
+
+## Etapa 7: Producción
+
+- [ ] PostgreSQL y pruebas de concurrencia reales (H4).
+- [ ] Settings de producción por entorno: email SMTP, cookies seguras, HTTPS/HSTS, `CSRF_TRUSTED_ORIGINS`, caché compartida y servir estáticos (S8).
+- [ ] Settings de pruebas propios en vez de `'test' in sys.argv` (S14).
+- [ ] CI: Ruff, pruebas, comprobación de migraciones y `check --deploy` (H5).
+- [ ] Cumplimiento OGL: texto de la licencia y Sección 15 (H8).
+- [ ] Despliegue: servidor ASGI, HTTPS, copias de seguridad probadas y health checks.
+
+---
+
+## Decisiones que necesito de ti
+
+| # | Decisión | Mi recomendación |
+|---|---|---|
+| 1 | Primer commit y, si quieres, un repositorio remoto privado (el repositorio ya está creado) | Sí, ya: es lo más urgente (H1) |
+| 2 | Versión de Django y Python (H3) | Seguir con Django 6.1 y Python 3.14 en desarrollo y pasar a la próxima LTS (6.2, prevista para abril de 2027) antes de producción |
+| 3 | Pydantic, httpx, pytest y Bootstrap, que el README proponía y no se usan (H3) | No añadirlos: la validación propia, `urllib`, `unittest` y el CSS propio cubren lo necesario sin dependencias |
+| 4 | Contenido de Villa del Roble para la etapa 4 | Que me pases una lista: lugares, NPC (nombre, papel, qué sabe), misión (pistas y final) |
+| 5 | Reglas abiertas | Ver lista siguiente |
+
+**Reglas abiertas** (detalle en `docs/reglas_aventuras_epicas.md`):
+
+- Contenido real de los "packs" de equipo del manual (hoy hay kits provisionales).
+- Tope de nivel por habilidad.
+- PX por monstruo (hoy el lobo da 3).
+- Un impacto, ¿hace como mínimo 1 de daño?
+- El pícaro, ¿suma su +2 de daño también a distancia?
+- El guerrero con un arma ligera, ¿usa DES o el mejor de FUE y DES?
+- Jornada y acciones diarias: cuántas, qué cuesta descansar y cuándo se regeneran.
+- Botín y economía: dinero inicial, precios y recompensas.
+- Reparto de atributos: ¿manual o automático por clase como ahora?

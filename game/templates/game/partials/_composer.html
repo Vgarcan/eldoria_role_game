@@ -1,0 +1,42 @@
+{% load i18n ui game_ui %}
+{% if hero.is_dead %}
+  <div class="composer">
+    <a class="btn btn--gold btn--block" href="{% url 'game:campaign_create' %}">{% icon 'quill' %}{% translate 'Forjar un nuevo héroe' %}</a>
+  </div>
+{% elif hero.is_down %}
+  <div class="composer composer--down">
+    <form class="composer__form" method="post" action="{% url 'game:turn_submit' pk=campaign.pk %}" data-turn-form>
+      {% csrf_token %}
+      <input type="hidden" name="request_id" value="{{ request_id }}">
+      <input type="hidden" name="revision" value="{{ campaign.revision }}">
+      <input type="hidden" name="text" value="{% translate 'Intento mantenerme con vida' %}">
+      <button class="btn btn--danger btn--lg" type="submit">{% icon 'heart' %}{% translate 'Intentar estabilizarse' %}</button>
+    </form>
+  </div>
+{% else %}
+  <div class="composer" data-composer>
+    <form class="composer__form" method="post" action="{% url 'game:turn_submit' pk=campaign.pk %}" data-turn-form>
+      {% csrf_token %}
+      <input type="hidden" name="request_id" value="{{ request_id }}">
+      <input type="hidden" name="revision" value="{{ campaign.revision }}">
+      <div class="quick-actions" role="group" aria-label="{% translate 'Ideas de acción' %}">
+        <button class="chip" type="button" data-fill="{% translate 'Observo con atención lo que me rodea' %}">{% icon 'eye' %}{% translate 'Observar' %}</button>
+        <button class="chip" type="button" data-fill="{% translate 'Busco huellas o pistas' %}">{% icon 'compass' %}{% translate 'Buscar' %}</button>
+        <button class="chip" type="button" data-fill="{% translate 'Hablo con ' %}">{% icon 'speech' %}{% translate 'Hablar' %}</button>
+        {% for foe in foes %}
+          <button class="chip chip--danger" type="button" data-fill="{% blocktranslate with name=foe|foe_label|lower ref=foe.ref %}Ataco a {{ name }} ({{ ref }}){% endblocktranslate %}">{% icon 'sword' %}{% blocktranslate with name=foe|foe_label|lower %}Atacar a {{ name }}{% endblocktranslate %}</button>
+        {% endfor %}
+        <button class="chip" type="button" data-fill="{% translate 'Descanso un rato para recuperar fuerzas' %}">{% icon 'campfire' %}{% translate 'Descansar' %}</button>
+      </div>
+      <div class="composer__row">
+        <div class="composer__field">
+          <label class="visually-hidden" for="turn-text">{% translate '¿Qué haces?' %}</label>
+          <textarea class="composer__input" id="turn-text" name="text" rows="1" maxlength="500" required
+                    placeholder="{% translate '¿Qué haces? Escribe tu acción…' %}" data-composer-input>{{ draft }}</textarea>
+          <span class="composer__count" data-composer-count aria-hidden="true"></span>
+        </div>
+        <button class="btn btn--primary composer__send" type="submit">{% icon 'send' %}<span class="visually-hidden">{% translate 'Actuar' %}</span></button>
+      </div>
+    </form>
+  </div>
+{% endif %}

@@ -1,0 +1,26 @@
+{% extends 'main/base.html' %}
+{% load static i18n ui %}
+{# Se pinta sin contexto de petición: no usar `user` ni `messages`. #}
+
+{% block title %}{% translate 'Algo se torció' %} · {% translate 'Crónicas de Eldoria' %}{% endblock %}
+{% block body_class %}page-error{% endblock %}
+
+{% block css %}
+  <link rel="stylesheet" href="{% static 'css/components/sky.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages/errors.css' %}">
+{% endblock %}
+
+{% block messages %}{% endblock %}
+
+{% block content %}
+  <section class="error-page sky">
+    <span class="sky__stars" aria-hidden="true"></span>
+    <img class="sky__land" src="{% static 'imgs/ui/landscape-land.svg' %}" alt="" width="1600" height="400">
+    <div>
+      <p class="error-page__code gilded">500</p>
+      <h1>{% translate 'Una tormenta ha cruzado el camino' %}</h1>
+      <p>{% translate 'Algo ha fallado en el servidor. Inténtalo de nuevo en unos momentos.' %}</p>
+      <a class="btn btn--gold" href="{% url 'main:landing' %}">{% icon 'compass' %}{% translate 'Volver al inicio' %}</a>
+    </div>
+  </section>
+{% endblock %}

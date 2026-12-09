@@ -1,0 +1,8 @@
+{% load static i18n %}{# Mensaje del Maestro de Juego. Variables: variant (clase extra), y el contenido en `body`. #}
+<div class="bubble bubble--gm{% if variant %} {{ variant }}{% endif %}">
+  <img class="avatar" src="{% static 'imgs/ui/maestro-de-juego.webp' %}" alt="" width="49" height="49">
+  <div>
+    <p class="bubble__meta"><span class="bubble__who">{% translate 'Maestro de Juego' %}</span>{% if when %}<time class="bubble__time" datetime="{{ when|date:'c' }}">{{ when|time:'H:i' }}</time>{% endif %}</p>
+    <p class="bubble__text">{{ body }}</p>
+  </div>
+</div>

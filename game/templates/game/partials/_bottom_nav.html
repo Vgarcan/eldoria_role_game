@@ -1,0 +1,8 @@
+{% load i18n ui %}
+<nav class="bottom-nav surface-night" aria-label="{% translate 'Secciones de la partida' %}" data-game-tabs>
+  <a class="bottom-nav__link" href="#chat" data-tab-link="chat" aria-current="page">{% icon 'chat' %}{% translate 'Chat' %}</a>
+  <a class="bottom-nav__link" href="#mundo" data-tab-link="mundo">{% icon 'map' %}{% translate 'Mundo' %}{% if foes %}<span class="bottom-nav__dot"><span class="visually-hidden">{% translate '(enemigos a la vista)' %}</span></span>{% endif %}</a>
+  <a class="bottom-nav__link" href="#heroe" data-tab-link="heroe">{% icon 'tower' %}{% translate 'Héroe' %}{% if hero.skill_points %}<span class="bottom-nav__dot"><span class="visually-hidden">{% translate '(puntos por repartir)' %}</span></span>{% endif %}</a>
+  <a class="bottom-nav__link" href="#bolsa" data-tab-link="bolsa">{% icon 'pouch' %}{% translate 'Bolsa' %}</a>
+  <a class="bottom-nav__link" href="#diario" data-tab-link="diario">{% icon 'book' %}{% translate 'Diario' %}</a>
+</nav>

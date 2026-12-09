@@ -1,0 +1,14 @@
+{% load i18n ui %}
+<section id="bolsa" class="game-panel" data-tab-panel="bolsa" aria-labelledby="titulo-bolsa">
+  <h2 class="page-title" id="titulo-bolsa">{% icon 'pouch' %}{% translate 'Bolsa' %}</h2>
+  <div class="panel ornate">
+    <div class="empty-state">
+      {% icon 'pouch' %}
+      <strong>{% translate 'Tu bolsa está vacía' %}</strong>
+      <p>{% translate 'El botín y los objetos que encuentres aparecerán aquí.' %}</p>
+    </div>
+    <div class="bag-grid" aria-hidden="true">
+      {% for slot in '12345678' %}<span class="bag-slot"></span>{% endfor %}
+    </div>
+  </div>
+</section>
