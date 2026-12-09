@@ -257,7 +257,7 @@ Producción (Etapa 7): `DATABASE_URL` (PostgreSQL), `DJANGO_HTTPS`, `DJANGO_CACH
 
 Ollama y PostgreSQL deben permanecer en loopback o red privada autorizada, sin exposición directa a Internet. Si Django y Ollama se ejecutan en contenedores distintos, configurar la dirección interna del servicio (127.0.0.1 no apunta a otro contenedor). Validar endpoints mediante configuración de administrador, no mediante entrada de jugadores.
 
-Despliegue futuro: HTTPS, servidor de aplicaciones, archivos estáticos, base de datos persistente, copias de seguridad con pruebas de restauración, health checks y logs sin secretos. Comenzar con un solo entorno local y añadir infraestructura cuando el bucle de juego sea verificable.
+Servidor actual (9-dic-2026): Eldoria usa Gunicorn con SQLite 3.55.0 privado, cargado solo por `gunicorn_rolegame.service`; la base existente está migrada y `/salud/` responde 200. La biblioteca y la copia de seguridad están fuera de `public_html`. Para comandos de Django en este servidor hay que usar `LD_LIBRARY_PATH` como indica la [guía operativa](docs/operacion.md#15-despliegue-y-producción). Quedan pendientes los otros problemas de producción del [informe de auditoría](docs/auditoria_2026-12-09_servidor.md): configuración HTTPS, exposición de archivos, estáticos y correo.
 
 ## 11. Roadmap
 

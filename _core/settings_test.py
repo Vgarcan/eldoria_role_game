@@ -12,6 +12,7 @@ os.environ.setdefault('DJANGO_SECRET_KEY', 'solo-para-pruebas-no-usar-en-ningun-
 from .env import database_from_url  # noqa: E402
 from .settings import *  # noqa: E402, F403
 from .settings import LOGGING  # noqa: E402
+from .settings import STORAGES as PRODUCTION_STORAGES  # noqa: E402
 
 # Base de datos de las pruebas: SQLite (rápida) salvo con TEST_DATABASE_URL, que permite pasar la
 # batería, incluidas las pruebas de concurrencia de game/test_postgres.py, contra PostgreSQL sin
@@ -40,6 +41,13 @@ LANGUAGE_FALLBACK = 'es'
 
 # Caché propia de cada proceso, aunque .env pida la compartida (no hace falta crear su tabla).
 CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
+
+# Las pruebas no ejecutan collectstatic; el manifiesto de producción exige sus archivos
+# versionados y rompería las vistas que usan {% static %}.
+STORAGES = {
+    **PRODUCTION_STORAGES,
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+}
 
 # Las pruebas provocan errores a propósito: que no ensucien la salida. assertLogs sigue
 # funcionando porque añade su propio manejador.

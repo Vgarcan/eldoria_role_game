@@ -196,7 +196,7 @@ Con `DJANGO_DEBUG=False`, `manage.py check` avisa (`game.W001`) si Ollama va por
 - **Archivos subidos:** las fotos de perfil en `media/avatars/` y las imágenes del mundo (mapas e ilustraciones) en `media/mundo/` (`MEDIA_ROOT`, fuera de Git). En desarrollo las sirve `runserver` (solo con `DEBUG=True`); en producción tendrá que servirlas el servidor web.
 - **Hora:** UTC.
 - **Estáticos:** `static/` en desarrollo; `collectstatic` los copia a `staticfiles/` para desplegar.
-- **Pruebas:** `manage.py test` usa su propio módulo, `_core/settings_test.py` (lo elige `manage.py`; S14). Parte de los normales y cambia solo esto: Maestro de Juego falso y una URL de Ollama que no resuelve, para que **las pruebas nunca llamen a Ollama** aunque `.env` lo configure; hasher de contraseñas rápido; sin clave de Ollama ni límites de acciones (las pruebas que los usan los activan con `override_settings`); SQLite salvo con `TEST_DATABASE_URL`; caché local; idioma por defecto español (`LANGUAGE_FALLBACK = 'es'`, porque las pruebas no envían cabecera de idioma; `main/test_i18n.py` prueba el inglés); y la consola calla. Si no hay `DJANGO_SECRET_KEY`, usa una de pruebas.
+- **Pruebas:** `manage.py test` usa su propio módulo, `_core/settings_test.py` (lo elige `manage.py`; S14). Parte de los normales y cambia solo esto: Maestro de Juego falso y una URL de Ollama que no resuelve, para que **las pruebas nunca llamen a Ollama** aunque `.env` lo configure; hasher de contraseñas rápido; sin clave de Ollama ni límites de acciones (las pruebas que los usan los activan con `override_settings`); SQLite salvo con `TEST_DATABASE_URL`; caché local; almacenamiento de estáticos sin manifiesto (`StaticFilesStorage`, porque no se ejecuta `collectstatic`); idioma por defecto español (`LANGUAGE_FALLBACK = 'es'`, porque las pruebas no envían cabecera de idioma; `main/test_i18n.py` prueba el inglés); y la consola calla. Si no hay `DJANGO_SECRET_KEY`, usa una de pruebas.
 
 ## 5. Qué puede hacer hoy un jugador
 
@@ -596,7 +596,7 @@ Sube a Git los `.po` y los `.mo`. Una prueba falla si falta alguna traducción, 
 
 ## 15. Despliegue y producción
 
-Todo se configura con variables de entorno: el mismo código sirve para desarrollo y producción. Lo que aún depende de dónde se despliegue (servidor, dominio, proveedor de correo) está marcado como **por decidir**.
+Todo se configura con variables de entorno: el mismo código sirve para desarrollo y producción. Hay un despliegue parcial en el servidor de Eldoria; HTTPS, archivos públicos y correo siguen pendientes (auditoría del 9-dic-2026).
 
 **Variables de producción** (además de las de la sección 4; ejemplos comentados en `.env.example`):
 
@@ -614,6 +614,17 @@ Todo se configura con variables de entorno: el mismo código sirve para desarrol
 | `DJANGO_DEFAULT_FROM_EMAIL` | Remitente, de tu dominio | `…@localhost` (avisa) |
 | `DJANGO_MAX_REQUEST_BYTES` | Tamaño máximo de una petición | 6 MB |
 | `DJANGO_SILENCED_CHECKS` | Avisos de `check` aceptados a sabiendas, separados por comas | vacía |
+
+**SQLite privado del servidor actual.** El Python 3.14 de `/home/lemon/public_html/eldoria_role_game/.venv` enlaza normalmente con SQLite 3.34.1 del sistema, insuficiente para Django 6.1. Solo el servicio `gunicorn_rolegame.service` carga SQLite 3.55.0 desde `/home/lemon/eldoria_private/sqlite-3.55.0/lib`. La unidad tiene el archivo adicional `/etc/systemd/system/gunicorn_rolegame.service.d/10-private-sqlite.conf`, que define `LD_LIBRARY_PATH` para ese servicio; no se sustituyó la biblioteca del sistema. El código fuente fue el archivo oficial `sqlite-autoconf-3550000.tar.gz`, verificado con SHA3-256 `21ba795069fe2197759d1622c281c299e1953c6640c327bc5604e2b0a8367a27`, compilado con `--disable-static` y `--prefix=/home/lemon/eldoria_private/sqlite-3.55.0`.
+
+Desde la raíz del proyecto, los comandos de Django en **este servidor** deben cargar la misma biblioteca:
+
+```bash
+LD_LIBRARY_PATH=/home/lemon/eldoria_private/sqlite-3.55.0/lib .venv/bin/python manage.py check
+LD_LIBRARY_PATH=/home/lemon/eldoria_private/sqlite-3.55.0/lib .venv/bin/python manage.py migrate --plan
+```
+
+Antes de cada migración de la base real, crea una copia consistente con la API de backup de SQLite fuera de `public_html` (las actuales están en `/home/lemon/eldoria_backups`, permisos `700` y archivos `600`), comprueba `PRAGMA integrity_check` y prueba las migraciones en una copia. Después ejecuta `migrate` con el mismo `LD_LIBRARY_PATH`, comprueba que no quedan migraciones pendientes y reinicia **solo** `gunicorn_rolegame.service`. Verifica `/salud/` y `journalctl -u gunicorn_rolegame.service`. Si se recrea la biblioteca o el entorno virtual, valida primero `sqlite3.sqlite_version` y una migración completa en una copia. La auditoría del servidor documenta la copia y las comprobaciones de esta intervención.
 
 **Pasos para desplegar**
 
