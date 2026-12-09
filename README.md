@@ -241,7 +241,7 @@ El plan detallado y actualizado, por etapas y con casillas, está en **[docs/roa
 | Fase | Entregable | Criterio de salida | Estado (9-dic-2026) |
 |---|---|---|---|
 | 0. Recuperación | Archivo de visión, POC y referencias | Originales preservados y alcance conocido; buscar desktop y reglas previas | Hecha |
-| 1. Base técnica | Django, settings, usuario, allauth, PostgreSQL, CI y dominio inicial | Migraciones limpias, pruebas de acceso y aislamiento | En parte: git iniciado sin commits; faltan primer commit, PostgreSQL y CI |
+| 1. Base técnica | Django, settings, usuario, allauth, PostgreSQL, CI y dominio inicial | Migraciones limpias, pruebas de acceso y aislamiento | En parte: git con primer commit (local); faltan PostgreSQL y CI |
 | 2. Motor mínimo | Dados, héroe, inventario, comercio, movimiento, combate y acciones | Pruebas deterministas; sin IA necesaria | En parte: faltan inventario, comercio, movimiento y varios enemigos |
 | 3. Aventura vertical | Villa, taberna, mercado, bosque, pistas y misión cerrable | Flujo completo con narrador falso y persistencia real | Sin empezar (necesita el trasfondo) |
 | 4. IA real | Adaptador Ollama, interpretación y narración, recuperación | JSON validado, resultado coherente y sin duplicados bajo fallos | Hecha (adelantada); falta robustez |

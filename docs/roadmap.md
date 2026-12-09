@@ -7,7 +7,7 @@ Plan de trabajo a partir de la [auditoría del 9 de diciembre de 2026](auditoria
 | Fase del README | Estado | Qué hay / qué falta |
 |---|---|---|
 | 0. Recuperación | Hecha | Visión, POC y referencias en `docs/` |
-| 1. Base técnica | En parte | Hecho: Django, settings con `.env`, usuario propio, allauth y aislamiento probado. Git iniciado, aún sin commits. Falta: primer commit, PostgreSQL y CI |
+| 1. Base técnica | En parte | Hecho: Django, settings con `.env`, usuario propio, allauth y aislamiento probado. Git con primer commit (9-dic, solo local). Falta: PostgreSQL y CI |
 | 2. Motor mínimo | En parte | Hecho: dados, héroe, combate contra un enemigo, pruebas de habilidad, PX y niveles, moribundo, descanso. Falta: inventario, comercio, movimiento y varios enemigos |
 | 3. Aventura vertical | Sin empezar | No hay lugares, NPC, misiones ni encuentros |
 | 4. IA real | Hecha (adelantada) | Adaptador Ollama, `qwen3.5:9b` elegido con banco de pruebas, trazas. Falta robustez (límites y reintentos) |
@@ -16,7 +16,7 @@ Plan de trabajo a partir de la [auditoría del 9 de diciembre de 2026](auditoria
 ## Orden recomendado
 
 ```text
-Etapa 1  Asegurar lo construido      ← sin decisiones tuyas (salvo git)
+Etapa 1  Asegurar lo construido      ← sin decisiones tuyas
 Etapa 2  Motor listo para el mundo
 Etapa 3  Bucle jugable en móvil      ← HECHA (9-dic), salvo revisión en móvil real
 Etapa 4  Aventura vertical: Villa del Roble   ← necesita tu trasfondo
@@ -33,7 +33,8 @@ Las etapas 1 y 2 van primero porque construir el mundo sobre los fallos actuales
 
 **Objetivo:** que nada de lo que ya existe falle, se atasque o mienta.
 
-- [ ] Poner el proyecto en git y hacer un primer commit (H1). Opcional: un repositorio remoto privado. *El repositorio ya existe (9-dic); falta el primer commit.*
+- [x] Poner el proyecto en git y hacer un primer commit (H1): hecho el 9-dic, solo en local.
+- [ ] Opcional: un repositorio remoto privado.
 - [ ] **Motor:**
   - [ ] Resolver las acciones con una tabla explícita y rechazar las desconocidas (M2).
   - [ ] Validar `Intent` al construirla y lanzar solo errores del motor (M3, M9).
@@ -159,7 +160,7 @@ Las etapas 1 y 2 van primero porque construir el mundo sobre los fallos actuales
 
 | # | Decisión | Mi recomendación |
 |---|---|---|
-| 1 | Primer commit y, si quieres, un repositorio remoto privado (el repositorio ya está creado) | Sí, ya: es lo más urgente (H1) |
+| 1 | ¿Un repositorio remoto privado? (el primer commit ya está hecho, solo en local) | Sí: sirve de copia de seguridad fuera de este equipo |
 | 2 | Versión de Django y Python (H3) | Seguir con Django 6.1 y Python 3.14 en desarrollo y pasar a la próxima LTS (6.2, prevista para abril de 2027) antes de producción |
 | 3 | Pydantic, httpx, pytest y Bootstrap, que el README proponía y no se usan (H3) | No añadirlos: la validación propia, `urllib`, `unittest` y el CSS propio cubren lo necesario sin dependencias |
 | 4 | Contenido de Villa del Roble para la etapa 4 | Que me pases una lista: lugares, NPC (nombre, papel, qué sabe), misión (pistas y final) |
