@@ -8,7 +8,7 @@ Plan de trabajo a partir de la [auditoría del 9 de diciembre de 2026](auditoria
 |---|---|---|
 | 0. Recuperación | Hecha | Visión, POC y referencias en `docs/` |
 | 1. Base técnica | En parte | Hecho: Django, settings con `.env`, usuario propio, allauth y aislamiento probado. Git publicado en GitHub (9-dic). Falta: PostgreSQL y CI |
-| 2. Motor mínimo | En parte | Hecho: dados, héroe, combate contra un enemigo, pruebas de habilidad, PX y niveles, moribundo, descanso. Falta: inventario, comercio, movimiento y varios enemigos |
+| 2. Motor mínimo | En parte | Hecho: dados, héroe, combate por rondas contra varios enemigos con iniciativa, huida, pruebas de habilidad, PX y niveles, reparto de atributos, moribundo, descanso y reloj de juego. Falta: inventario, comercio y movimiento |
 | 3. Aventura vertical | Sin empezar | No hay lugares, NPC, misiones ni encuentros |
 | 4. IA real | Hecha (adelantada) | Adaptador Ollama, `qwen3.5:9b` elegido con banco de pruebas, trazas. Falta robustez (límites y reintentos) |
 | 5. MVP web | En parte | Hecho (9-dic): rediseño fantasía del POC, cinco secciones, móvil con barra inferior, escritorio a tres columnas, pantalla de partida despejada y juego en español e inglés según el navegador. Falta: la prueba de extremo a extremo |
@@ -17,7 +17,7 @@ Plan de trabajo a partir de la [auditoría del 9 de diciembre de 2026](auditoria
 
 ```text
 Etapa 1  Asegurar lo construido      ← HECHA (9-dic)
-Etapa 2  Motor listo para el mundo
+Etapa 2  Motor listo para el mundo   ← HECHA (9-dic)
 Etapa 3  Bucle jugable en móvil      ← HECHA (9-dic), salvo revisión en móvil real
 Etapa 4  Aventura vertical: Villa del Roble   ← necesita tu trasfondo
 Etapa 5  Identidad visual del POC    ← casi hecha (9-dic): falta la consulta periódica de la narración
@@ -25,7 +25,7 @@ Etapa 6  IA robusta                  ← imprescindible antes de que juegue otra
 Etapa 7  Producción                  ← imprescindible antes de publicar
 ```
 
-La etapa 2 va antes que el mundo porque construirlo sobre los fallos actuales los multiplicaría. Por ejemplo, el combate solo admite un enemigo.
+La etapa 2 iba antes que el mundo porque construirlo sobre los fallos de entonces los habría multiplicado. Por ejemplo, el combate solo admitía un enemigo.
 
 ---
 
@@ -64,18 +64,18 @@ La etapa 2 va antes que el mundo porque construirlo sobre los fallos actuales lo
 
 ## Etapa 2: Motor listo para el mundo
 
-**Objetivo:** que el motor soporte lo que pedirá la aventura sin reescribirse cada vez.
+**Objetivo:** que el motor soporte lo que pedirá la aventura sin reescribirse cada vez. **Hecha el 9-dic.**
 
-- [ ] Todos los números del reglamento en `Ruleset`, incluidos los umbrales de muerte (M10).
-- [ ] Cálculo de CA, ataque y daño dentro del motor a partir del equipo (`Loadout`), no en el modelo de Django (M11).
-- [ ] **Estado de encuentro:** varios enemigos, iniciativa, acciones por turno y que todos los enemigos actúen (M12).
-- [ ] Acción **huir** (prueba de Atletismo; los enemigos pueden atacar al salir).
-- [ ] Repartir puntos de atributo (hoy se acumulan sin uso).
-- [ ] La dificultad de las pruebas la decide el motor según la escena y la acción, no el modelo (S7).
-- [ ] Coste de tiempo en cada resultado, preparado para la jornada y las acciones diarias.
-- [ ] Documentar o corregir las interpretaciones de M13, según tu decisión.
+- [x] Todos los números del reglamento en `Ruleset` (`engine/ruleset.py`), incluidos los umbrales de muerte, el dado de PV, las dificultades y el tiempo de cada acción. Se validan al crear el reglamento (M10).
+- [x] Cálculo de CA, ataque y daño dentro del motor a partir del equipo (`Loadout` y `combat_profile`). Django solo guarda el equipo y los atributos (M11).
+- [x] **Estado de encuentro** (`engine/combat.py`): varios enemigos, iniciativa al empezar el combate que dura hasta el final, acciones extra por nivel y todos los enemigos en pie atacan por orden (M12). La iniciativa se guarda en el héroe y en cada enemigo (migración `game 0008`).
+- [x] Acción **huir**: Atletismo contra 15 antes de que nadie actúe. Si sale bien, escapa sin daño y los enemigos se quedan atrás sin dar PX. Si falla, pierde la ronda y le atacan todos. Botón «Huir» en combate.
+- [x] Repartir puntos de atributo: pantalla «Atributos», enlazada desde la ficha cuando hay puntos. El maná máximo se recalcula; los PV máximos no.
+- [x] La dificultad la decide el motor: 15 por defecto, y el modelo solo puede subirla a 20 (S7). El esquema del modelo ya no ofrece 10. Prompts `v6`.
+- [x] Coste de tiempo en cada resultado (`elapsed_seconds`) y reloj de la partida (`Campaign.elapsed_seconds`), que la escena muestra como «Día 1, 08:10». Duraciones provisionales hasta diseñar la jornada.
+- [x] Interpretaciones de M13 decididas y documentadas (`docs/reglas_aventuras_epicas.md`, puntos 7 y 26 a 28): mejor de FUE y DES con arma ligera, ×2 solo de FUE positiva a dos manos, daño mínimo 1, y el +2 del pícaro solo cuerpo a cuerpo, como en el manual.
 
-**Terminado cuando:** un combate contra dos lobos con iniciativa y una huida funciona con pruebas deterministas.
+**Terminado cuando:** un combate contra dos lobos con iniciativa y una huida funciona con pruebas deterministas. Cumplido: `engine/tests/test_combat.py` (`TwoWolvesScenarioTests`) juega tres rondas con dados fijos (iniciativa, ataque, huida fallida y huida con éxito), y `game/test_combat.py` prueba lo mismo guardado en la base de datos.
 
 ## Etapa 3: Bucle jugable en móvil
 
@@ -173,10 +173,7 @@ La etapa 2 va antes que el mundo porque construirlo sobre los fallos actuales lo
 
 - Contenido real de los "packs" de equipo del manual (hoy hay kits provisionales).
 - Tope de nivel por habilidad.
-- PX por monstruo (hoy el lobo da 3).
-- Un impacto, ¿hace como mínimo 1 de daño?
-- El pícaro, ¿suma su +2 de daño también a distancia?
-- El guerrero con un arma ligera, ¿usa DES o el mejor de FUE y DES?
-- Jornada y acciones diarias: cuántas, qué cuesta descansar y cuándo se regeneran.
+- PX por monstruo (hoy el lobo da 3) y bono de iniciativa de cada monstruo (hoy +0).
+- Jornada y acciones diarias: cuántas, qué cuesta descansar y cuándo se regeneran. El reloj ya existe; las duraciones de cada acción son provisionales.
 - Botín y economía: dinero inicial, precios y recompensas.
 - Reparto de atributos: ¿manual o automático por clase como ahora?

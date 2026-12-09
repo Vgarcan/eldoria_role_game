@@ -187,7 +187,7 @@ if __name__ == '__main__':
 
 
 # ---------------------------------------------------------------- Partidas en inglés
-from narrator.ollama import INTERPRET_SYSTEM_EN, NARRATE_SYSTEM, NARRATE_SYSTEM_EN  # noqa: E402
+from narrator.ollama import INTERPRET_SYSTEM, INTERPRET_SYSTEM_EN, NARRATE_SYSTEM, NARRATE_SYSTEM_EN  # noqa: E402
 
 
 def ctx_en(*foes):
@@ -234,3 +234,58 @@ class EnglishNarratorTests(unittest.TestCase):
         with mock.patch.object(adapter, '_post', return_value=reply('Aria golpea.')) as post:
             adapter.narrate(NarrationContext('Aria', 'ataco', {'action': 'attack'}, ()))
         self.assertEqual(post.call_args.args[0]['messages'][0]['content'], NARRATE_SYSTEM)
+
+
+class CombatRoundNarrationTests(unittest.TestCase):
+    """Etapa 2: iniciativa, huida y dificultad solo al alza."""
+
+    INITIATIVE = {'type': 'initiative', 'order': [
+        {'name': 'Lobo 1', 'ref': 'lobo_1', 'total': 18, 'roll': None},
+        {'name': 'Aria', 'ref': None, 'total': 11, 'roll': {'text': '2d10 (5+5) +1 = 11'}},
+    ]}
+    FLEE = {'type': 'flee', 'skill': 'atletismo', 'bonus': 1, 'roll': {'text': '2d10 (8+7) +1 = 16'},
+            'difficulty': 15, 'success': True, 'margin': 1}
+
+    def test_la_iniciativa_se_narra_con_el_orden_y_los_totales(self):
+        from narrator.facts import event_line
+        self.assertEqual(event_line('Aria', self.INITIATIVE),
+                         'Se tira la iniciativa. Orden de combate: Lobo 1 (18), Aria (11).')
+        self.assertEqual(event_line('Aria', self.INITIATIVE, 'en'),
+                         'Initiative is rolled. Turn order: Lobo 1 (18), Aria (11).')
+
+    def test_la_huida_se_narra_con_la_tirada_real(self):
+        from narrator.facts import event_line
+        ok = event_line('Aria', self.FLEE)
+        self.assertIn('2d10 (8+7) +1 = 16', ok)
+        self.assertIn('logra escapar', ok)
+        self.assertIn('no lo consigue', event_line('Aria', dict(self.FLEE, success=False)))
+        self.assertIn('fails', event_line('Aria', dict(self.FLEE, success=False), 'en'))
+
+    def test_el_falso_narra_iniciativa_y_huida(self):
+        texto = FakeGameMaster().narrate(NarrationContext('Aria', 'huyo', {'action': 'flee'},
+                                                          (self.FLEE, self.INITIATIVE)))
+        self.assertIn('logra escapar', texto)
+        self.assertIn('Lobo 1 (18)', texto)
+
+    def test_el_falso_entiende_la_huida(self):
+        gm = FakeGameMaster()
+        for texto in ('¡Huyo!', 'Intento escapar de aquí', 'me retiro despacio'):
+            with self.subTest(texto=texto):
+                self.assertEqual(gm.interpret(ctx(('lobo_1', 'Lobo')), texto), {'action': 'flee'})
+        self.assertEqual(gm.interpret(ctx_en(('lobo_1', 'Wolf')), 'I run away!'), {'action': 'flee'})
+        # Sin combate también la propone: es el motor quien la rechaza con un motivo claro.
+        self.assertEqual(validate_intent(gm.interpret(ctx(), 'huyo')).action, 'flee')
+
+    def test_el_esquema_del_modelo_incluye_huir_y_solo_dificultades_normal_o_alta(self):
+        self.assertIn('flee', INTENT_SCHEMA['properties']['action']['enum'])
+        self.assertEqual(INTENT_SCHEMA['properties']['difficulty']['enum'], [15, 20])
+
+    def test_la_dificultad_que_propone_el_modelo_no_baja(self):
+        raw = normalize_intent({'action': 'skill_check', 'skill': 'buscar', 'difficulty': 10})
+        self.assertEqual(validate_intent(raw).difficulty, 15)
+
+    def test_los_prompts_explican_huir_y_la_dificultad(self):
+        for prompt in (INTERPRET_SYSTEM, INTERPRET_SYSTEM_EN):
+            with self.subTest(prompt=prompt[:20]):
+                self.assertIn('"flee"', prompt)
+                self.assertIn('20', prompt)

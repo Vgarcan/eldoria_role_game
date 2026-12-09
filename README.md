@@ -2,7 +2,7 @@
 
 > RPG narrativo de fantasía con un Maestro de Juego impulsado por IA local.
 
-**Estado (9 de diciembre de 2026):** aplicación Django operativa en desarrollo local. Ya se puede registrar una cuenta, crear un héroe con las reglas de *Aventuras Épicas*, repartir habilidades y jugar turnos en lenguaje natural. En esos turnos hay pruebas de habilidad, combate contra un enemigo, descanso y estado moribundo. Interpreta y narra un Maestro de Juego con Ollama (`qwen3.5:9b`) o uno falso para pruebas. Se juega en español o en inglés: cada jugador elige el idioma (al registrarse, con el selector ES / EN o en su perfil) y el Maestro de Juego le responde en él aunque escriba en el otro ([docs/operacion.md §14](docs/operacion.md#14-idiomas-español-e-inglés)). Cada jugador tiene un perfil con su foto y sus KPI. Los fallos del Maestro de Juego ya no atascan la partida: si no está disponible, la acción se rechaza sin efectos; si no puede narrar, el resultado queda y se puede reintentar la narración. Todavía no hay mundo (lugares, NPC, misiones), inventario ni comercio.
+**Estado (9 de diciembre de 2026):** aplicación Django operativa en desarrollo local. Ya se puede registrar una cuenta, crear un héroe con las reglas de *Aventuras Épicas*, repartir habilidades y atributos y jugar turnos en lenguaje natural. En esos turnos hay pruebas de habilidad (la dificultad la decide el motor), combate por rondas contra varios enemigos con iniciativa, huida, descanso y estado moribundo, y cada acción hace avanzar el reloj de la partida. Interpreta y narra un Maestro de Juego con Ollama (`qwen3.5:9b`) o uno falso para pruebas. Se juega en español o en inglés: cada jugador elige el idioma (al registrarse, con el selector ES / EN o en su perfil) y el Maestro de Juego le responde en él aunque escriba en el otro ([docs/operacion.md §14](docs/operacion.md#14-idiomas-español-e-inglés)). Cada jugador tiene un perfil con su foto y sus KPI. Los fallos del Maestro de Juego ya no atascan la partida: si no está disponible, la acción se rechaza sin efectos; si no puede narrar, el resultado queda y se puede reintentar la narración. Todavía no hay mundo (lugares, NPC, misiones), inventario ni comercio.
 
 **Para moverse por el proyecto:**
 
@@ -70,7 +70,7 @@ No se dispone de los POC nativos de escritorio ni del reglamento previo. Conserv
 | Validación IA | Pydantic | **Esquema propio** en `engine/actions.py` y esquema JSON enviado a Ollama (sin Pydantic) |
 | Configuración | python-dotenv y variables de entorno | python-dotenv con `.env` |
 | HTTP | Cliente Python de Ollama o httpx | **`urllib` de la biblioteca estándar** (sin dependencias) |
-| Pruebas | pytest + pytest-django; Playwright para flujos UI | **`unittest` y el runner de Django** (314 pruebas); sin E2E todavía |
+| Pruebas | pytest + pytest-django; Playwright para flujos UI | **`unittest` y el runner de Django** (390 pruebas); sin E2E todavía |
 | Calidad y CI | Ruff, GitHub Actions | Pendiente; el proyecto **aún no está en git** |
 | Despliegue | Docker Compose, servidor ASGI y Nginx/HTTPS | Pendiente (etapa 7 del roadmap) |
 
@@ -242,7 +242,7 @@ El plan detallado y actualizado, por etapas y con casillas, está en **[docs/roa
 |---|---|---|---|
 | 0. Recuperación | Archivo de visión, POC y referencias | Originales preservados y alcance conocido; buscar desktop y reglas previas | Hecha |
 | 1. Base técnica | Django, settings, usuario, allauth, PostgreSQL, CI y dominio inicial | Migraciones limpias, pruebas de acceso y aislamiento | En parte: git publicado en GitHub; faltan PostgreSQL y CI |
-| 2. Motor mínimo | Dados, héroe, inventario, comercio, movimiento, combate y acciones | Pruebas deterministas; sin IA necesaria | En parte: faltan inventario, comercio, movimiento y varios enemigos |
+| 2. Motor mínimo | Dados, héroe, inventario, comercio, movimiento, combate y acciones | Pruebas deterministas; sin IA necesaria | En parte: combate por rondas con varios enemigos, iniciativa y huida hecho (Etapa 2 del roadmap); faltan inventario, comercio y movimiento |
 | 3. Aventura vertical | Villa, taberna, mercado, bosque, pistas y misión cerrable | Flujo completo con narrador falso y persistencia real | Sin empezar (necesita el trasfondo) |
 | 4. IA real | Adaptador Ollama, interpretación y narración, recuperación | JSON validado, resultado coherente y sin duplicados bajo fallos | Hecha (adelantada); falta robustez |
 | 5. MVP web | UI móvil/desktop, cuentas y experiencia completa | E2E de aventura, reanudación y control de permisos | En parte: interfaz móvil y de escritorio hecha, en español e inglés, con turnos sin recarga; falta E2E |

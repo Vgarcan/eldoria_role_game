@@ -1,4 +1,4 @@
-{% load static i18n ui %}
+{% load static i18n ui game_ui %}
 <section id="chat" class="game-panel game-panel--chat is-active" data-tab-panel="chat" aria-labelledby="titulo-chat">
   {% include 'game/partials/_mini_hero.html' %}
 
@@ -11,6 +11,7 @@
         <p class="scene__meta">
           <span>{% icon 'scroll' %}{{ campaign.title }}</span>
           <span>{% icon 'hourglass' %}{% blocktranslate with n=turn_count %}Turno {{ n }}{% endblocktranslate %}</span>
+          {% with clock=campaign.elapsed_seconds|game_clock %}<span>{% icon 'sun' %}{% blocktranslate with day=clock.day time=clock.time %}Día {{ day }}, {{ time }}{% endblocktranslate %}</span>{% endwith %}
         </p>
       </div>
       <button class="scene__toggle" type="button" data-scene-toggle aria-expanded="true" aria-label="{% translate 'Plegar la escena' %}">

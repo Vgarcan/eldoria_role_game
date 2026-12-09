@@ -22,6 +22,12 @@
       {% include 'game/partials/_attr.html' with label=men value=hero.mind bonus=hero.attributes.men_bonus %}
     </dl>
   </div>
+  {% if hero.attribute_points %}
+    <div class="points-callout">
+      <p>{% icon 'sparkle' %}{% blocktranslate count n=hero.attribute_points %}{{ n }} punto de atributo por repartir{% plural %}{{ n }} puntos de atributo por repartir{% endblocktranslate %}</p>
+      <a class="btn btn--gold btn--sm" href="{% url 'game:hero_attributes' pk=hero.campaign_id %}">{% translate 'Repartir' %}</a>
+    </div>
+  {% endif %}
 
   <div class="resources">
     {% with hp=hero.hp|pct:hero.max_hp %}

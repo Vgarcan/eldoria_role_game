@@ -13,10 +13,19 @@ su efecto mecánico.
 
 | Qué | Archivo |
 |---|---|
+| Todos los números del reglamento (`Ruleset`) | `engine/ruleset.py` |
 | Tablas de datos (habilidades, equipo, razas, clases) | `engine/catalog.py` |
-| Atributos, PV, maná, CA, perfiles de ataque | `engine/character.py` |
-| Tiradas, ataque, ronda, experiencia y nivel | `engine/rules.py` |
+| Atributos, PV, maná, equipo puesto (`Loadout`), CA y ataque | `engine/character.py` |
+| Tiradas, ataque, iniciativa, experiencia y nivel | `engine/rules.py` |
+| Rondas de combate: orden de iniciativa y enemigos que actúan | `engine/combat.py` |
+| Acciones del jugador: atacar, pruebas, huir, descansar, estabilizarse y su tiempo | `engine/actions.py` |
 | Estado de entrada / resultados de salida | `engine/state.py`, `engine/results.py` |
+
+Todos los números salen de `Ruleset` (`AE_RULESET` es el de *Aventuras Épicas*): dados,
+crítico, daño mínimo, PX por nivel, dado de PV, cada cuántos niveles hay atributo o acción
+extra, umbrales de muerte, dificultades (normal, de huida y de estabilizarse) y el tiempo
+que cuesta cada acción. Un reglamento distinto se crea con `Ruleset(...)` y se valida al
+construirlo.
 
 ## Resumen de reglas
 
@@ -25,7 +34,11 @@ su efecto mecánico.
 - PV iniciales = valor de FUE + 1d6. A 0 o menos: inconsciente y moribundo. Muerte a −10.
 - Habilidad/salvación/iniciativa: 2d10 + bonos ≥ dificultad (10 / 15 / 20).
 - Ataque: 2d10 + bono ≥ CA. Suma natural de 19 o 20: crítico, impacta siempre, daño máximo.
-- CA = 10 + bono DES + armadura + escudo.
+  Un impacto hace como mínimo 1 de daño.
+- CA = 10 + bono DES + armadura + escudo. CA, ataque y daño los calcula el motor a partir
+  de los atributos, el nivel, la clase y el equipo puesto (`combat_profile`).
+- Iniciativa: 2d10 + bono DES (monstruos: 2d10 + su bono). Se tira al empezar el combate y
+  se mantiene hasta que acaba. Cada ronda actúan todos los que están en pie, de mayor a menor.
 - Maná = MEN + bono MEN × nivel. Coste de hechizo = nivel × 2 + 1 (favorito −1).
   Nivel máximo de hechizo = nivel / 2 hacia arriba. CD = 10 + nivel + bono MEN.
 - Subida de nivel con 10 × nivel PX (máximo nivel 20): +1d6 + bono FUE a PV, +4 puntos de
@@ -46,7 +59,8 @@ Cada una está marcada con `AMBIGUO` en el código. Hay que confirmarlas o cambi
 6. **Crítico:** se evalúa sobre la suma natural de los 2d10 (sin bonos). No se tiran dados
    de daño: se aplica el daño máximo (incluidos modificadores fijos).
 7. **Pícaro/explorador, «+2 de daño en múltiplos de 5»:** se interpreta como acumulativo
-   (+2 por cada 5 niveles).
+   (+2 por cada 5 niveles). El del pícaro solo cuenta cuerpo a cuerpo y el del explorador
+   siempre: así está transcrito del manual y no hay fuente que diga otra cosa (M13).
 8. **CA de toque:** ignora armadura y también escudo.
 9. **Muerte de monstruos:** el manual solo define la muerte de personajes (−10). Se usa 0
    para monstruos mediante `Combatant.dies_at`.
@@ -59,28 +73,59 @@ Cada una está marcada con `AMBIGUO` en el código. Hay que confirmarlas o cambi
 14. **Reparto de atributos (decisión de diseño):** el manual permite asignar las tres tiradas
     «a gusto». Al crear el héroe el servidor tira y reparte automáticamente, el mayor al
     atributo principal de la clase (`ClassDef.attribute_order`). Pendiente: reasignación manual.
+    Los puntos de atributo de los niveles 3, 6, 9… se reparten en la pantalla «Atributos»
+    (+1 por punto). Cambian todo lo que se calcula con el atributo (ataque, CA, habilidades
+    y maná máximo), pero no los PV máximos: los iniciales salen de la FUE al crear el héroe
+    y cada nivel suma su propia tirada; no se recalculan hacia atrás (regla propia).
 15. **Puntos de habilidad iniciales:** se conceden 4 en el nivel 1 (el manual solo dice +4 por
     nivel). Quedan sin repartir hasta que exista la pantalla de habilidades.
 16. **Maná:** solo mago y clérigo tienen; el resto tiene 0.
 17. **Equipo inicial (provisional):** cada clase nace con un kit fijo y legal
     (`STARTER_KITS`) en vez de los «packs» del manual, aún no volcados. El kit de guerrero
     (malla + escudo mediano) da CA 18 con DES +1, igual que el «Pack Guerrero 1».
-18. **Arma a dos manos + escudo:** no se permite combinarlos.
+18. **Arma a dos manos + escudo:** no se permite combinarlos (`Loadout` lo rechaza).
 19. **Tope de nivel por habilidad:** el manual no lo fija; no hay tope. El bono total de una
     habilidad = nivel + bono del atributo + bono de clase.
 20. **PX por monstruo (provisional):** el manual no los da. El lobo (estadísticas del bestiario:
     13 PV, CA 14, +3, 1d6+1) otorga 3 PX (`engine/bestiary.py`).
-21. **Combate simplificado:** una acción por bando y solo el objetivo contraataca; no hay
-    iniciativa ni acciones extra todavía (las funciones existen en `engine/rules.py`).
+21. **Combate por rondas:** con enemigos en pie, atacar, hacer una prueba o intentar huir
+    gasta la ronda del héroe; en esa ronda actúan todos por orden de iniciativa y cada
+    enemigo en pie ataca al héroe. Conversar o pedir una aclaración no gastan la ronda. Con
+    acciones extra (nivel 5, 10…), si el objetivo cae, los ataques restantes van al primer
+    enemigo en pie. Quien se une a un combate ya empezado tira su iniciativa al principio de
+    la ronda siguiente. El combate acaba cuando no queda ningún enemigo en pie.
 22. **Héroe moribundo (0 a −9 PV), regla propia:** su única acción es intentar estabilizarse:
     prueba de Sanación/Hierbas (2d10 + nivel + bono MEN + bono de clase) contra 10. Éxito:
-    recobra el sentido con 1 PV. Fallo: pierde 1 PV. A −10 muere. Mientras está caído, los
-    enemigos no actúan (no hay paso del tiempo todavía). No se consulta al modelo.
-23. **Dificultad de las pruebas:** la propone el intérprete, pero solo se aceptan 10, 15 o 20.
+    recobra el sentido con 1 PV. Fallo: pierde 1 PV. A −10 muere. Si cae a mitad de ronda,
+    los enemigos que aún no han actuado ya no actúan, y mientras está caído tampoco. No se
+    consulta al modelo. Si cae en la misma ronda en que sube de nivel, suben sus PV máximos
+    pero no recobra el sentido.
+23. **Dificultad de las pruebas (S7), regla propia:** la decide el motor: normal (15) por
+    defecto. El intérprete solo puede subirla a difícil (20) cuando la tarea lo es
+    claramente; si propone «fácil» (10), por ejemplo porque el jugador lo dice, se queda en 15.
 24. **Descanso, regla propia provisional:** sin enemigos a la vista, recupera todos los PV y
-    el maná. No se permite si ya está al máximo. Su coste real (tiempo, acciones diarias)
-    llegará con el sistema de jornada.
+    el maná. No se permite si ya está al máximo. Su coste en acciones diarias llegará con el
+    sistema de jornada.
 25. **Clases y razas alternativas** (Bárbaro, Inmortal, Golem, Semiorco) no se han incluido.
+26. **Armas ligeras (M13):** las clases que pueden usar DES con armas ligeras (guerrero,
+    pícaro, explorador) usan el mejor de FUE y DES; a igualdad, FUE. Si usan DES, la FUE no
+    suma al daño. Antes un guerrero con FUE 16 / DES 8 y daga atacaba con +1 en vez de +5.
+27. **Armas a dos manos (M13):** el ×2 de FUE al daño solo se aplica a un bono positivo; una
+    penalización de FUE cuenta una sola vez.
+28. **Daño mínimo (M13):** un impacto hace como mínimo 1 de daño (`Ruleset.min_damage`),
+    aunque las penalizaciones lo dejen en 0 o menos. Es la regla del SRD del que deriva el
+    manual.
+29. **Iniciativa (regla propia donde el manual calla):** a igual total actúa antes el héroe y,
+    entre enemigos, el que apareció antes. Los monstruos tienen +0 de iniciativa mientras el
+    bestiario no diga otra cosa (`MonsterDef.initiative_bonus`).
+30. **Huir, regla propia:** solo con enemigos en pie. Prueba de Atletismo (2d10 + nivel +
+    bono DES) contra 15 antes de que nadie actúe. Éxito: escapa sin daño y los enemigos se
+    quedan atrás (salen de la escena sin dar PX). Fallo: pierde la ronda y todos los enemigos
+    en pie le atacan.
+31. **Tiempo de juego (provisional, hasta diseñar la jornada):** una ronda de combate (atacar,
+    probar o huir en combate, estabilizarse) son 6 segundos; una prueba fuera de combate, 10
+    minutos; el descanso, 8 horas; conversar y aclarar, nada. La aventura empieza el día 1 a
+    las 8:00 y la escena muestra el día y la hora.
 
 ## Obligaciones OGL 1.0a (revisar antes de publicar)
 

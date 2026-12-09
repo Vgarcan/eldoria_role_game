@@ -26,7 +26,11 @@
         {% for foe in foes %}
           <button class="chip chip--danger" type="button" data-fill="{% blocktranslate with name=foe|foe_label|lower ref=foe.ref %}Ataco a {{ name }} ({{ ref }}){% endblocktranslate %}">{% icon 'sword' %}{% blocktranslate with name=foe|foe_label|lower %}Atacar a {{ name }}{% endblocktranslate %}</button>
         {% endfor %}
-        <button class="chip" type="button" data-fill="{% translate 'Descanso un rato para recuperar fuerzas' %}">{% icon 'campfire' %}{% translate 'Descansar' %}</button>
+        {% if foes %}
+          <button class="chip" type="button" data-fill="{% translate 'Intento huir del combate' %}">{% icon 'arrow-left' %}{% translate 'Huir' %}</button>
+        {% else %}
+          <button class="chip" type="button" data-fill="{% translate 'Descanso un rato para recuperar fuerzas' %}">{% icon 'campfire' %}{% translate 'Descansar' %}</button>
+        {% endif %}
       </div>
       <div class="composer__row">
         <div class="composer__field">

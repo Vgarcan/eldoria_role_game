@@ -58,7 +58,7 @@ Regla de oro del proyecto: **el motor decide, la IA solo propone y cuenta.**
 | `game/` | Partidas: modelos, formularios, vistas, servicio de turnos, admin, comandos de gestión y sus pruebas |
 | `game/services.py` | **Corazón de la aplicación**: `submit_turn`, `narrate_turn`, `spawn_foe` |
 | `game/scenes.py` | Imágenes de cada escenario (escena del chat, mapa, exterior) según `Campaign.scenario` |
-| `game/templatetags/game_ui.py` | Filtros de presentación: porcentajes de barras, segmentos de atributo, blasón de clase, nombres de habilidad, nombre numerado de cada enemigo (`foe_label`) |
+| `game/templatetags/game_ui.py` | Filtros de presentación: porcentajes de barras, segmentos de atributo, blasón de clase, nombres de habilidad, nombre numerado de cada enemigo (`foe_label`, `numbered`) y reloj de juego (`game_clock`, con la hora de inicio en `START_OF_ADVENTURE`) |
 | `engine/` | Reglas del juego (ver tabla siguiente) |
 | `narrator/` | Maestro de Juego: contrato (`base.py`), versión falsa (`fake.py`), adaptador Ollama (`ollama.py`), frases de hechos (`facts.py`), banco de pruebas (`benchmark_cases.py`) |
 | `static/css/` | CSS por responsabilidad: `base/`, `layout/`, `components/`, `pages/` (detalle en la sección 13) |
@@ -76,11 +76,13 @@ Regla de oro del proyecto: **el motor decide, la IA solo propone y cuenta.**
 |---|---|
 | `dice.py` | Dados: `DiceSpec` («2d10+3»), `DiceRoll` (tirada real), `RandomDice`, `FixedDice` (pruebas) |
 | `catalog.py` | Datos del reglamento: habilidades, armas, armaduras, escudos, razas, clases, kits iniciales |
-| `character.py` | Fórmulas de personaje: bonos, PV, maná, CA, ataque/daño, habilidades, equipo |
-| `rules.py` | `Ruleset` (números del reglamento), pruebas, ataque, ronda de combate, PX y niveles |
-| `actions.py` | Esquema de intenciones (`validate_intent`) y resolución de una acción (`resolve_intent`) |
-| `state.py` / `results.py` | Estado de entrada (`Combatant`, `HeroState`, `FoeState`) y resultados de salida |
-| `bestiary.py` | Monstruos (de momento, el lobo) |
+| `ruleset.py` | `Ruleset`: todos los números del reglamento (dados, crítico, daño mínimo, PX, niveles, umbrales de muerte, dificultades, duración de cada acción). `AE_RULESET` es el de *Aventuras Épicas* |
+| `character.py` | Fórmulas de personaje: bonos, PV, maná, CA, ataque/daño, habilidades, reparto de puntos de atributo, equipo puesto (`Loadout`) y perfil de combate (`combat_profile`) |
+| `rules.py` | Pruebas, ataque, iniciativa, PX y niveles |
+| `combat.py` | Ronda de combate: tira la iniciativa que falte, ordena a los participantes y hace actuar a todos los enemigos en pie |
+| `actions.py` | Esquema de intenciones (`validate_intent`, que también fija la dificultad) y resolución de una acción (`resolve_intent`): atacar, pruebas, huir, descansar, estabilizarse, y el tiempo que pasa |
+| `state.py` / `results.py` | Estado de entrada (`HeroState` con atributos, equipo, PV e iniciativa; `FoeState`; `Combatant`, que el motor deriva) y resultados de salida |
+| `bestiary.py` | Monstruos (de momento, el lobo), con su bono de iniciativa |
 
 **Rutas web**
 
@@ -96,6 +98,7 @@ Regla de oro del proyecto: **el motor decide, la IA solo propone y cuenta.**
 | `/partidas/<id>/` | `game:campaign_detail` | Pantalla de juego: Chat, Mundo, Héroe, Bolsa y Diario (`#chat`, `#mundo`… abre cada pestaña en móvil) |
 | `/partidas/<id>/turno/` | `game:turn_submit` | (POST) Enviar una acción |
 | `/partidas/<id>/habilidades/` | `game:hero_skills` | Repartir puntos de habilidad |
+| `/partidas/<id>/atributos/` | `game:hero_attributes` | Repartir puntos de atributo |
 | `/admin/` | Admin de Django | Gestión interna |
 
 ## 3. Puesta en marcha desde cero
@@ -165,21 +168,23 @@ Tu `.env` actual: `DJANGO_DEBUG=True`, Maestro de Juego Ollama con `qwen3.5:9b` 
 1. Elegir idioma en la cabecera si hace falta (ES / EN), registrarse, confirmar el email e iniciar sesión. La cuenta se crea con el idioma con el que se veía la web.
 2. Crear una partida. Elige nombre, raza y clase, y el atributo racial si su raza lo pide (humano, elfo, semielfo). El servidor tira los atributos (4d6 sin el menor, el mayor al atributo principal de la clase), los PV (FUE + 1d6) y da el kit de equipo de la clase.
 3. Jugar en la pantalla de partida, con cinco secciones (en móvil, pestañas en la barra inferior; en pantallas de 1200 px o más, tres columnas: Héroe y Bolsa, Chat, Mundo y Diario):
-   - **Chat:** escena con el nombre del lugar y el turno encima (se puede plegar y la preferencia se recuerda), conversación con el Maestro de Juego, tiradas con los dados reales y cuadro de acción con ideas rápidas.
-   - **Héroe:** atributos y bonos, PX, PV, maná (solo magos y clérigos), CA, ataque, daño, equipo y habilidades.
+   - **Chat:** escena con el nombre del lugar, el turno y el día y la hora de juego encima (se puede plegar y la preferencia se recuerda), conversación con el Maestro de Juego, tiradas con los dados reales y cuadro de acción con ideas rápidas («Huir» en combate, «Descansar» fuera de él).
+   - **Héroe:** atributos y bonos, PX, PV, maná (solo magos y clérigos), CA, ataque, daño, equipo y habilidades, con un aviso cuando hay puntos de atributo o de habilidad por repartir.
    - **Mundo:** enemigos a la vista y mapa del escenario. En combate, los enemigos van primero y numerados («Lobo 1», «Lobo 2») con un botón de ataque para cada uno.
    - **Bolsa:** vacía de momento (el inventario llega en la etapa 4).
    - **Diario:** turnos jugados, enemigos derrotados y crónica de hechos notables.
-4. Repartir los 4 puntos de habilidad iniciales en `/partidas/<id>/habilidades/`.
+4. Repartir los 4 puntos de habilidad iniciales en `/partidas/<id>/habilidades/` y, al llegar a los niveles 3, 6, 9…, los puntos de atributo en `/partidas/<id>/atributos/` (+1 por punto; cambian ataque, CA, habilidades y maná, pero no los PV máximos).
 5. Escribir acciones libres:
-   - **Prueba de habilidad**, por ejemplo «busco huellas»: el motor tira 2d10 + bono contra 10, 15 o 20.
-   - **Atacar** a un enemigo visible: una ronda de combate en la que, si el enemigo sigue en pie, contraataca.
+   - **Prueba de habilidad**, por ejemplo «busco huellas»: el motor tira 2d10 + bono contra 15, o contra 20 si el Maestro de Juego ve la tarea claramente difícil. El modelo nunca puede bajarla.
+   - **Atacar** a un enemigo visible: una ronda de combate. Al empezar el combate se tira la iniciativa (2d10 + DES) y se mantiene hasta el final; en cada ronda actúan todos por orden y cada enemigo en pie ataca al héroe. Con varios enemigos iguales se distinguen por su número («Lobo 2»).
+   - **Huir** de un combate: Atletismo contra 15. Si sale bien, escapa sin daño y los enemigos desaparecen de la escena sin dar PX; si falla, pierde la ronda y le atacan todos.
    - **Descansar** sin enemigos a la vista: recupera todos los PV y el maná.
-   - **Conversar**: no tiene efecto mecánico.
+   - **Conversar**: no tiene efecto mecánico ni gasta tiempo, tampoco en combate.
    - Si la acción es ambigua o imposible, el Maestro de Juego hace una **pregunta de aclaración**.
     Si una acción se rechaza (o falla el envío), el texto vuelve al cuadro de acción para corregirlo.
    Los turnos se envían sin recargar la página: la respuesta aparece en el chat y se actualizan los demás paneles. Sin JS, o si falla el envío, se usa el formulario normal.
 6. Si cae a 0 PV o menos, solo puede «Intentar estabilizarse»: prueba de Sanación/Hierbas contra 10. Con éxito vuelve con 1 PV; si falla pierde 1 PV. A −10 muere.
+   Cada acción hace pasar su tiempo de juego (provisional): una ronda de combate, 6 s; una prueba fuera de combate, 10 min; descansar, 8 h; conversar o aclarar, nada. La partida empieza el día 1 a las 8:00.
 
 7. Jugar en español o en inglés (sección 14). El idioma del perfil manda en la web y en el Maestro de Juego: se puede escribir en cualquiera de los dos y siempre responde en el elegido.
 8. Ver su **perfil** (`/perfil/`, desde su nombre en la cabecera): retrato, KPI (aventuras, turnos, enemigos derrotados, nivel más alto, pruebas superadas, acierto en combate, veces al borde de la muerte, clase favorita) y aventuras recientes. En **Ajustes** cambia la foto y el idioma.
@@ -193,8 +198,8 @@ Todo ocurre en `game/services.py → submit_turn`:
 1. **Validación del texto:** no puede estar vacío ni superar 500 caracteres.
 2. **Reclamar la petición:** se crea un `Turn` en estado `received`, único por partida e identificador de petición (`request_id`). Si la misma petición llega dos veces se devuelve el turno ya existente, sin repetir efectos. El mismo identificador con otro texto da error.
 3. **Comprobaciones previas, sin gastar el modelo:** se rechaza el turno si la `revision` ya no es la que veía el jugador, si el héroe ha muerto o si la partida ya tiene otro turno en curso («Ya hay una acción en curso…»). Antes, los turnos `received` de más de 5 minutos (`STUCK_AFTER`) se dan por interrumpidos y se rechazan, para que ninguno bloquee la partida; también se hace al abrirla.
-4. **Interpretar**, sin bloquear la base de datos. El Maestro de Juego propone una intención (`converse`, `skill_check`, `attack`, `rest`, `clarify`) y el motor la valida al construirla (`validate_intent`). Si la respuesta es inutilizable, se convierte en una aclaración. Si el Maestro de Juego **no está disponible** (Ollama apagado, sin red, error HTTP), el turno se rechaza con «El Maestro de Juego no está disponible ahora mismo…» y el texto vuelve al cuadro de acción. Si el héroe está moribundo no se interpreta nada: la acción es siempre `stabilize`.
-5. **Resolver**, en una transacción corta con la partida y el héroe bloqueados. Si la `revision` cambió mientras tanto, el turno se **rechaza** (`rejected`). Si no, el motor resuelve con dados reales (las acciones van por una tabla explícita; una desconocida es un error, nunca un ataque) y se guardan enemigos, eventos y **solo los campos del héroe que cambian**, para no pisar un reparto de habilidades simultáneo. La `revision` sube solo si cambió el estado. El turno pasa a `pending_narration`. Si algo falla dentro (un error del motor o cualquier excepción), se deshace todo y el turno se rechaza sin efectos.
+4. **Interpretar**, sin bloquear la base de datos. El Maestro de Juego propone una intención (`converse`, `skill_check`, `attack`, `flee`, `rest`, `clarify`) y el motor la valida al construirla (`validate_intent`), que además fija la dificultad de las pruebas (15, o 20 si el modelo la sube). Si la respuesta es inutilizable, se convierte en una aclaración. Si el Maestro de Juego **no está disponible** (Ollama apagado, sin red, error HTTP), el turno se rechaza con «El Maestro de Juego no está disponible ahora mismo…» y el texto vuelve al cuadro de acción. Si el héroe está moribundo no se interpreta nada: la acción es siempre `stabilize`.
+5. **Resolver**, en una transacción corta con la partida y el héroe bloqueados. Si la `revision` cambió mientras tanto, el turno se **rechaza** (`rejected`). Si no, el motor resuelve con dados reales (las acciones van por una tabla explícita; una desconocida es un error, nunca un ataque) y se guardan enemigos, eventos y **solo los campos del héroe que cambian**, para no pisar un reparto de habilidades simultáneo. También se guarda la iniciativa del héroe y de cada enemigo mientras dura el combate (vuelve a vacía cuando acaba). Los enemigos derrotados y los que se quedan atrás al huir pasan a inactivos. El tiempo de la acción se suma a `Campaign.elapsed_seconds`. La `revision` sube solo si cambió el estado. El turno pasa a `pending_narration`. Si algo falla dentro (un error del motor o cualquier excepción), se deshace todo y el turno se rechaza sin efectos.
 6. **Narrar**, ya fuera de la transacción. Si el narrador falla, el turno se queda en `pending_narration`, con el resultado mecánico ya confirmado y visible, y el chat ofrece **«Reintentar narración»** (`retry_narration`, vista `turn_narrate`). Las aclaraciones no pasan por el modelo: se muestran tal cual.
 
 Estados de `Turn`: `received` → `rejected`, o bien `received` → `pending_narration` → `complete`. Ningún turno se queda en `received`: o se rechaza o caduca a los 5 minutos.
@@ -203,7 +208,7 @@ Estados de `Turn`: `received` → `rejected`, o bien `received` → `pending_nar
 
 | | Falso (`narrator/fake.py`) | Ollama (`narrator/ollama.py`) |
 |---|---|---|
-| Interpreta | Palabras clave en español e inglés («ataco», «attack», «busco», «search», «descanso», «rest»…); si el texto nombra la referencia de un enemigo (`lobo_2`), ataca a ese | Modelo con salida JSON forzada por esquema |
+| Interpreta | Palabras clave en español e inglés («ataco», «attack», «busco», «search», «huyo», «flee», «descanso», «rest»…); si el texto nombra la referencia de un enemigo (`lobo_2`), ataca a ese | Modelo con salida JSON forzada por esquema |
 | Narra | Frases fijas con los hechos, en el idioma de la partida | Modelo, a partir de la lista de hechos confirmados, en el idioma de la partida |
 | Necesita servidor | No | Sí |
 | Uso | Pruebas y desarrollo sin IA | Juego real |
@@ -216,7 +221,7 @@ Estados de `Turn`: `received` → `rejected`, o bien `received` → `pending_nar
 curl http://<servidor>:11434/api/tags      # lista los modelos instalados
 ```
 
-**Elegir o cambiar de modelo:** antes de cambiar `OLLAMA_MODEL`, pasa el banco de pruebas, que son 18 acciones fijas: válidas, ambiguas, imposibles e intentos de inyección.
+**Elegir o cambiar de modelo:** antes de cambiar `OLLAMA_MODEL`, pasa el banco de pruebas, que son 21 acciones fijas (válidas, ambiguas, imposibles, huidas, una dificultad inventada e intentos de inyección) y 5 narraciones.
 
 ```bash
 PYTHONIOENCODING=utf8 .venv/Scripts/python.exe manage.py benchmark_gm qwen3.5:9b --url http://<servidor>:11434
@@ -224,9 +229,9 @@ PYTHONIOENCODING=utf8 .venv/Scripts/python.exe manage.py benchmark_gm qwen3.5:9b
 # solo interpretación:      ... --no-narrate
 ```
 
-Resultado de la última comparación (9-dic-2026), con `qwen3.5:9b` como elegido: 18/18 intenciones correctas, unos 1,1 s por interpretación y unos 1,5 s por narración. El banco de pruebas está solo en español; en inglés se probó a mano (sección 14).
+Resultado de la última comparación (9-dic-2026, prompts `v6`), con `qwen3.5:9b` como elegido: 20/21 intenciones correctas en la primera pasada y 63/63 al repetir cada caso tres veces, unos 0,8-1 s por interpretación y unos 1,7 s por narración. El fallo suelto fue «ataque sin enemigos»: propuso un ataque sin objetivo, que el juego convierte en una aclaración. En narración, 3 de 5 incluyen todas las cifras; las otras dos las escriben con letras («tres», «doce»), sin contradecir los hechos (pendiente de la Etapa 6). El banco de pruebas está solo en español; en inglés se probó a mano (sección 14).
 
-**Prompts:** viven en `narrator/ollama.py`: `INTERPRET_SYSTEM` y `NARRATE_SYSTEM` en español, `INTERPRET_SYSTEM_EN` y `NARRATE_SYSTEM_EN` en inglés, y las etiquetas de los mensajes en `PROMPTS`. Se elige según `language` del contexto, que es el idioma del perfil del jugador. Los prompts piden entender la acción en cualquier idioma y responder (narración y aclaraciones) siempre en el del jugador. Versión actual: `v5`. Si los cambias, cambia los dos idiomas, sube `PROMPT_VERSION` y vuelve a pasar el banco de pruebas.
+**Prompts:** viven en `narrator/ollama.py`: `INTERPRET_SYSTEM` y `NARRATE_SYSTEM` en español, `INTERPRET_SYSTEM_EN` y `NARRATE_SYSTEM_EN` en inglés, y las etiquetas de los mensajes en `PROMPTS`. Se elige según `language` del contexto, que es el idioma del perfil del jugador. Los prompts piden entender la acción en cualquier idioma y responder (narración y aclaraciones) siempre en el del jugador. Versión actual: `v6` (acción `flee` y dificultad 15 o 20). Si los cambias, cambia los dos idiomas, sube `PROMPT_VERSION` y vuelve a pasar el banco de pruebas.
 
 **Frases de hechos:** `narrator/facts.py` las tiene en los dos idiomas (`_TEXTS`). Los nombres de enemigos y habilidades llegan ya traducidos desde `game/services.py`.
 
@@ -240,13 +245,14 @@ Después de cualquier cambio, pasa las pruebas (sección 9). Si cambias una regl
 
 | Quiero… | Dónde | Ojo con |
 |---|---|---|
-| Cambiar un número del reglamento (PX por nivel, crítico, nivel máximo…) | `engine/rules.py` → `Ruleset` | Hay valores repetidos fuera del `Ruleset`; consulta la auditoría |
+| Cambiar un número del reglamento (PX por nivel, crítico, daño mínimo, dificultad de huir…) | `engine/ruleset.py` → `Ruleset` | Es la única fuente: `Ruleset` valida sus valores al crearse. Pruebas en `engine/tests/test_combat.py` |
+| Cambiar cuánto dura cada acción o la hora de inicio | `engine/ruleset.py` (`round_seconds`, `skill_check_seconds`, `rest_seconds`) y `game/templatetags/game_ui.py` (`START_OF_ADVENTURE`) | Provisional hasta diseñar la jornada |
 | Cambiar una fórmula (CA, maná, daño…) | `engine/character.py` | Pruebas en `engine/tests/test_character.py` |
-| Añadir un monstruo | `engine/bestiary.py` → `MONSTERS` | Después: `tools/i18n.py update`, traduce su nombre en el `.po` y `compile`; luego `manage.py spawn_foe <partida> <clave>` |
+| Añadir un monstruo | `engine/bestiary.py` → `MONSTERS` (con su `initiative_bonus` si lo tiene) | Después: `tools/i18n.py update`, traduce su nombre en el `.po` y `compile`; luego `manage.py spawn_foe <partida> <clave>` |
 | Añadir un arma, armadura o escudo | `engine/catalog.py` | Los desplegables del modelo `Hero` salen del catálogo: ejecuta `makemigrations`. Traduce el nombre (sección 14) |
 | Añadir una habilidad | `engine/catalog.py` → `SKILLS` | El esquema de Ollama se actualiza solo; añade palabras clave en los dos idiomas en `narrator/fake.py`, un caso en `narrator/benchmark_cases.py` y traduce el nombre (sección 14) |
 | Cambiar el kit inicial de una clase | `engine/catalog.py` → `STARTER_KITS` | Solo afecta a héroes nuevos |
-| Añadir una acción nueva (p. ej. huir) | `engine/actions.py` (esquema y resolución), `narrator/` (prompts y frases de hecho en los dos idiomas, versión falsa), plantilla `_turn_events.html` | Cada `ActionError` lleva un código; su texto traducido va en `ACTION_ERROR_TEXTS` (`game/services.py`). Sube `PROMPT_VERSION` y pasa el banco de pruebas |
+| Añadir una acción nueva (p. ej. lanzar un hechizo) | `engine/actions.py` (esquema y resolución), `narrator/` (prompts y frases de hecho en los dos idiomas, versión falsa), plantilla `_turn_events.html` | Cada `ActionError` lleva un código; su texto traducido va en `ACTION_ERROR_TEXTS` (`game/services.py`). Sube `PROMPT_VERSION` y pasa el banco de pruebas |
 | Cambiar el texto de las pantallas | `game/templates/game/…` y `main/templates/main/…` | Todo texto va dentro de `{% translate %}` o `{% blocktranslate %}`; después, `tools/i18n.py update`, traducir y `compile` (sección 14) |
 | Añadir un texto que use el JS | `main/js_strings.py` y `t('clave')` de `static/js/core/i18n.js` | Nunca escribas textos visibles directamente en el JS |
 | Añadir un KPI al perfil | `accounts/stats.py` (`PlayerStats` y `player_stats`) y `accounts/templates/accounts/profile.html` | Se calculan con los eventos de los turnos; pruebas en `accounts/test_profile.py` |
@@ -262,7 +268,7 @@ Después de cualquier cambio, pasa las pruebas (sección 9). Si cambias una regl
 ## 9. Pruebas
 
 ```bash
-# Todo (motor + Django + narrador): 314 pruebas, unos 12 s
+# Todo (motor + Django + narrador): 390 pruebas, unos 10-20 s
 PYTHONIOENCODING=utf8 .venv/Scripts/python.exe manage.py test
 
 # Solo el motor, sin Django
@@ -273,6 +279,7 @@ PYTHONIOENCODING=utf8 .venv/Scripts/python.exe -m unittest discover -s engine/te
 |---|---|
 | `engine/tests/test_*.py` | Dados, catálogo, fórmulas, reglas, acciones e independencia del motor (analiza el código, no busca texto) |
 | `engine/tests/test_hardening.py` | Etapa 1 del motor: intenciones validadas, acciones desconocidas, maná al subir de nivel, muerte de monstruos, PV hasta −10, PX coherentes, datos inmutables |
+| `engine/tests/test_combat.py` | Etapa 2 del motor: iniciativa y orden, todos los enemigos actúan, fin del combate, acciones extra, huida, el combate contra dos lobos con huida, tiempo de cada acción, dificultad (S7), M13, `Ruleset`, `Loadout` y puntos de atributo |
 | `accounts/tests.py` | Usuario, páginas de allauth con nuestro diseño, flujo de registro, verificación y login |
 | `accounts/test_profile.py` | KPI del perfil, aislamiento entre jugadores, ajustes de idioma y foto (recorte, WebP sin metadatos, formatos y tamaños rechazados, borrado de la anterior) |
 | `main/tests.py` | Portada, estáticos referenciados, página 404 y etiqueta de iconos |
@@ -280,8 +287,9 @@ PYTHONIOENCODING=utf8 .venv/Scripts/python.exe -m unittest discover -s engine/te
 | `game/tests.py` | Modelos y restricciones, aislamiento entre usuarios, creación de héroe, equipo, habilidades |
 | `game/test_turns.py` | Servicio de turnos: idempotencia, revisión obsoleta, fallos del modelo, narración pendiente, moribundo, descanso, vistas, trazas |
 | `game/test_hardening.py` | Etapa 1 del servicio: comprobaciones sin llamar al modelo, un turno en curso, turnos atascados, error interno, Maestro de Juego caído, reparto de habilidades simultáneo, «Reintentar narración», errores 500 (revisión, habilidades, alta en el admin), `spawn_foe`, SQLite y `LOGGING` |
+| `game/test_combat.py` | Etapa 2 en la aplicación: iniciativa y huida guardadas, reloj de juego, botón «Huir», tiradas con enemigos numerados, turnos antiguos sin referencias y pantalla de atributos |
 | `game/test_ui.py` | Pantalla de juego: cinco pestañas, borrador conservado, rechazos sin duplicar, crónica, escenarios, escena plegable, enemigos numerados y primero en combate, filtros de presentación |
-| `narrator/tests.py` | Maestro de Juego falso y adaptador Ollama con respuestas simuladas, en español y en inglés |
+| `narrator/tests.py` | Maestro de Juego falso y adaptador Ollama con respuestas simuladas, en español y en inglés, incluidas iniciativa y huida |
 
 Las pruebas usan una base de datos temporal y **nunca** llaman a Ollama. El banco de pruebas contra el modelo real es aparte (`benchmark_gm`).
 
@@ -306,7 +314,7 @@ Las pruebas usan una base de datos temporal y **nunca** llaman a Ollama. El banc
 ## 11. Base de datos y migraciones
 
 - **Desarrollo:** `db.sqlite3`, fuera de Git. Tiene 1 superusuario y ninguna partida (9-dic-2026).
-- **Migraciones de `game`:** `0001` inicial, `0002` héroe según el reglamento, `0003` equipo, `0004` enemigos y turnos, `0005` trazas de IA, `0006` idioma de la partida, `0007` lo quita: el idioma pasa al perfil (cada usuario hereda el de su partida más reciente).
+- **Migraciones de `game`:** `0001` inicial, `0002` héroe según el reglamento, `0003` equipo, `0004` enemigos y turnos, `0005` trazas de IA, `0006` idioma de la partida, `0007` lo quita: el idioma pasa al perfil (cada usuario hereda el de su partida más reciente), `0008` combate por rondas y reloj (iniciativa del héroe y de cada enemigo, bono de iniciativa y tiempo de juego de la partida).
 - **Migraciones de `accounts`:** `0001` inicial, `0002` idioma y foto del usuario.
 - **Empezar de cero en desarrollo:** borra `db.sqlite3`, ejecuta `migrate` y `createsuperuser`.
 - **Comprobar que no faltan migraciones:** `manage.py makemigrations --check --dry-run`.
@@ -324,7 +332,9 @@ Las pruebas usan una base de datos temporal y **nunca** llaman a Ollama. El banc
 | Un turno dice «el Maestro de Juego no ha podido narrarlo» | El narrador falló tras confirmar el resultado, que es válido. Pulsa «Reintentar narración» cuando Ollama vuelva |
 | «Ya hay una acción en curso en esta partida» | Otra pestaña o un doble envío está procesando un turno. Espera a que termine. Si se colgó, caduca solo a los 5 minutos |
 | «Algo falló al resolver tu acción…» | Error interno al resolver: el turno se deshizo sin efectos. El detalle está en la consola de `runserver` (logger `game.services`) |
-| «Esos puntos ya estaban repartidos» | Se envió el reparto de habilidades dos veces (o desde dos pestañas). El primero vale; el segundo no cambia nada |
+| «Esos puntos ya estaban repartidos» | Se envió el reparto de habilidades o de atributos dos veces (o desde dos pestañas). El primero vale; el segundo no cambia nada |
+| «No hay ningún combate del que huir» | Se intentó huir sin enemigos en pie. Es un rechazo normal: no gasta tiempo ni cambia nada |
+| `no such column: game_hero.initiative` (o `elapsed_seconds`) | Falta aplicar la migración `game 0008`: `manage.py migrate` |
 | «El estado de la partida cambió mientras actuabas» | Se envió una acción desde una página desactualizada (otra pestaña, doble envío). Recarga y repite |
 | Se necesita un enemigo para probar combate | `manage.py spawn_foe <id_partida> lobo` |
 | En el móvil solo se ve una sección de la partida | Es lo previsto: se cambia con la barra inferior. Sin JS se ven todas seguidas |

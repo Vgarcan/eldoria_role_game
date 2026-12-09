@@ -11,4 +11,5 @@ urlpatterns = [
     path('<int:pk>/turno/', views.turn_submit, name='turn_submit'),
     path('<int:pk>/turno/<int:turn_pk>/narrar/', views.turn_narrate, name='turn_narrate'),
     path('<int:pk>/habilidades/', views.hero_skills, name='hero_skills'),
+    path('<int:pk>/atributos/', views.hero_attributes, name='hero_attributes'),
 ]

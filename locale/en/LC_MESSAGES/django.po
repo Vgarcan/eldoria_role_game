@@ -159,7 +159,7 @@ msgstr "JPG, PNG, WebP or GIF up to 5 MB. It is cropped to a square and saved wi
 msgid "Cambia la web y el Maestro de Juego. Puedes escribir tus acciones en cualquiera de los dos idiomas: te entenderá igual, pero siempre responderá en el que elijas aquí. Lo ya narrado no se traduce."
 msgstr "Changes the website and the Game Master. You can write your actions in either language: it will understand you all the same, but it will always reply in the one you choose here. What has already been narrated is not translated."
 
-#: accounts/templates/accounts/profile_settings.html:60 game/templates/game/campaign_form.html:55 game/templates/game/hero_skills.html:35
+#: accounts/templates/accounts/profile_settings.html:60 game/templates/game/campaign_form.html:55 game/templates/game/hero_attributes.html:37 game/templates/game/hero_skills.html:35
 msgid "Cancelar"
 msgstr "Cancel"
 
@@ -183,7 +183,7 @@ msgstr "My adventures"
 msgid "La aventura y el héroe"
 msgstr "The adventure and the hero"
 
-#: game/templates/game/campaign_form.html:36 game/forms.py:49
+#: game/templates/game/campaign_form.html:36 game/forms.py:50
 msgid "Raza"
 msgstr "Race"
 
@@ -191,7 +191,7 @@ msgstr "Race"
 msgid "Cada raza modifica tus atributos. El trasfondo lo escribirás tú."
 msgstr "Each race modifies your attributes. You will write the backstory yourself."
 
-#: game/templates/game/campaign_form.html:48 game/forms.py:49
+#: game/templates/game/campaign_form.html:48 game/forms.py:50
 msgid "Clase"
 msgstr "Class"
 
@@ -223,21 +223,37 @@ msgstr "Your first page is blank"
 msgid "Aún no tienes ninguna aventura. ¡Crea tu héroe y empieza!"
 msgstr "You have no adventures yet. Create your hero and begin!"
 
-#: game/templates/game/hero_skills.html:4 game/templates/game/hero_skills.html:18
-msgid "Habilidades de %(name)s"
-msgstr "%(name)s's skills"
+#: game/templates/game/hero_attributes.html:4 game/templates/game/hero_attributes.html:18
+msgid "Atributos de %(name)s"
+msgstr "%(name)s's attributes"
 
-#: game/templates/game/hero_skills.html:20
+#: game/templates/game/hero_attributes.html:20 game/templates/game/hero_skills.html:20
 msgid "Volver a la partida"
 msgstr "Back to the adventure"
 
-#: game/templates/game/hero_skills.html:27
+#: game/templates/game/hero_attributes.html:23
+msgid "Valor"
+msgstr "Value"
+
+#: game/templates/game/hero_attributes.html:27
+msgid "Cada punto sube un atributo en 1. Cambia el ataque, la armadura, las habilidades y el maná; la salud máxima no."
+msgstr "Each point raises an attribute by 1. It changes attack, armor, skills and mana, but not maximum health."
+
+#: game/templates/game/hero_attributes.html:29 game/templates/game/hero_skills.html:27
 msgid "Puntos por repartir"
 msgstr "Points to spend"
 
-#: game/templates/game/hero_skills.html:36
+#: game/templates/game/hero_attributes.html:38 game/templates/game/hero_skills.html:36
 msgid "Repartir puntos"
 msgstr "Spend points"
+
+#: game/templates/game/hero_attributes.html:45
+msgid "No tienes puntos de atributo por repartir."
+msgstr "You have no attribute points to spend."
+
+#: game/templates/game/hero_skills.html:4 game/templates/game/hero_skills.html:18
+msgid "Habilidades de %(name)s"
+msgstr "%(name)s's skills"
 
 #: game/templates/game/hero_skills.html:43
 msgid "No tienes puntos de habilidad por repartir."
@@ -319,11 +335,15 @@ msgstr "Illustration of %(place)s"
 msgid "Turno %(n)s"
 msgstr "Turn %(n)s"
 
-#: game/templates/game/partials/_chat_panel.html:16 main/js_strings.py:12
+#: game/templates/game/partials/_chat_panel.html:14
+msgid "Día %(day)s, %(time)s"
+msgstr "Day %(day)s, %(time)s"
+
+#: game/templates/game/partials/_chat_panel.html:17 main/js_strings.py:12
 msgid "Plegar la escena"
 msgstr "Collapse the scene"
 
-#: game/templates/game/partials/_chat_panel.html:29
+#: game/templates/game/partials/_chat_panel.html:30
 msgid "Bienvenido a la aventura. Aún no has hecho nada. Escribe qué quieres hacer."
 msgstr "Welcome to the adventure. You have not done anything yet. Write what you want to do."
 
@@ -375,23 +395,31 @@ msgstr "I attack %(name)s (%(ref)s)"
 msgid "Atacar a %(name)s"
 msgstr "Attack %(name)s"
 
-#: game/templates/game/partials/_composer.html:29
+#: game/templates/game/partials/_composer.html:30
+msgid "Intento huir del combate"
+msgstr "I try to flee the fight"
+
+#: game/templates/game/partials/_composer.html:30 game/templates/game/partials/_turn_events.html:21
+msgid "Huir"
+msgstr "Flee"
+
+#: game/templates/game/partials/_composer.html:32
 msgid "Descanso un rato para recuperar fuerzas"
 msgstr "I rest for a while to recover my strength"
 
-#: game/templates/game/partials/_composer.html:29
+#: game/templates/game/partials/_composer.html:32
 msgid "Descansar"
 msgstr "Rest"
 
-#: game/templates/game/partials/_composer.html:33
+#: game/templates/game/partials/_composer.html:37
 msgid "¿Qué haces?"
 msgstr "What do you do?"
 
-#: game/templates/game/partials/_composer.html:35
+#: game/templates/game/partials/_composer.html:39
 msgid "¿Qué haces? Escribe tu acción…"
 msgstr "What do you do? Write your action…"
 
-#: game/templates/game/partials/_composer.html:38
+#: game/templates/game/partials/_composer.html:42
 msgid "Actuar"
 msgstr "Act"
 
@@ -439,71 +467,77 @@ msgstr "Dexterity"
 msgid "Mente"
 msgstr "Mind"
 
-#: game/templates/game/partials/_hero_panel.html:29 game/templates/game/partials/_hero_panel.html:30
+#: game/templates/game/partials/_hero_panel.html:27
+msgid "%(n)s punto de atributo por repartir"
+msgid_plural "%(n)s puntos de atributo por repartir"
+msgstr[0] "%(n)s attribute point to spend"
+msgstr[1] "%(n)s attribute points to spend"
+
+#: game/templates/game/partials/_hero_panel.html:28 game/templates/game/partials/_hero_panel.html:91
+msgid "Repartir"
+msgstr "Spend"
+
+#: game/templates/game/partials/_hero_panel.html:35 game/templates/game/partials/_hero_panel.html:36
 msgid "Salud"
 msgstr "Health"
 
-#: game/templates/game/partials/_hero_panel.html:36 game/templates/game/partials/_hero_panel.html:37
+#: game/templates/game/partials/_hero_panel.html:42 game/templates/game/partials/_hero_panel.html:43
 msgid "Maná"
 msgstr "Mana"
 
-#: game/templates/game/partials/_hero_panel.html:44
+#: game/templates/game/partials/_hero_panel.html:50
 msgid "Armadura"
 msgstr "Armor"
 
-#: game/templates/game/partials/_hero_panel.html:45
+#: game/templates/game/partials/_hero_panel.html:51
 msgid "Ataque"
 msgstr "Attack"
 
-#: game/templates/game/partials/_hero_panel.html:46
+#: game/templates/game/partials/_hero_panel.html:52
 msgid "Daño"
 msgstr "Damage"
 
-#: game/templates/game/partials/_hero_panel.html:50
+#: game/templates/game/partials/_hero_panel.html:56
 msgid "Equipo"
 msgstr "Gear"
 
-#: game/templates/game/partials/_hero_panel.html:50
+#: game/templates/game/partials/_hero_panel.html:56
 msgid "(equipado)"
 msgstr "(equipped)"
 
-#: game/templates/game/partials/_hero_panel.html:56
+#: game/templates/game/partials/_hero_panel.html:62
 msgid "Arma · Daño %(damage)s"
 msgstr "Weapon · Damage %(damage)s"
 
-#: game/templates/game/partials/_hero_panel.html:61
+#: game/templates/game/partials/_hero_panel.html:67
 msgid "Armadura de %(armor)s"
 msgstr "%(armor)s armor"
 
-#: game/templates/game/partials/_hero_panel.html:61
+#: game/templates/game/partials/_hero_panel.html:67
 msgid "Protección"
 msgstr "Protection"
 
-#: game/templates/game/partials/_hero_panel.html:67
+#: game/templates/game/partials/_hero_panel.html:73
 msgid "Escudo %(shield)s"
 msgstr "%(shield)s shield"
 
-#: game/templates/game/partials/_hero_panel.html:67
+#: game/templates/game/partials/_hero_panel.html:73
 msgid "Defensa"
 msgstr "Defense"
 
-#: game/templates/game/partials/_hero_panel.html:74
+#: game/templates/game/partials/_hero_panel.html:80
 msgid "Habilidades"
 msgstr "Skills"
 
-#: game/templates/game/partials/_hero_panel.html:80
+#: game/templates/game/partials/_hero_panel.html:86
 msgid "Aún no has entrenado ninguna habilidad."
 msgstr "You have not trained any skills yet."
 
-#: game/templates/game/partials/_hero_panel.html:84
+#: game/templates/game/partials/_hero_panel.html:90
 msgid "%(n)s punto por repartir"
 msgid_plural "%(n)s puntos por repartir"
 msgstr[0] "%(n)s point to spend"
 msgstr[1] "%(n)s points to spend"
-
-#: game/templates/game/partials/_hero_panel.html:85
-msgid "Repartir"
-msgstr "Spend"
 
 #: game/templates/game/partials/_journal_panel.html:8
 msgid "Turnos"
@@ -617,15 +651,15 @@ msgstr "Rules outcome"
 msgid "Prueba de %(skill)s"
 msgstr "%(skill)s check"
 
-#: game/templates/game/partials/_turn_events.html:6 game/templates/game/partials/_turn_events.html:19 main/templates/main/landing.html:96
+#: game/templates/game/partials/_turn_events.html:6 game/templates/game/partials/_turn_events.html:26 main/templates/main/landing.html:96
 msgid "Éxito"
 msgstr "Success"
 
-#: game/templates/game/partials/_turn_events.html:6 game/templates/game/partials/_turn_events.html:11 game/templates/game/partials/_turn_events.html:24
+#: game/templates/game/partials/_turn_events.html:6 game/templates/game/partials/_turn_events.html:11 game/templates/game/partials/_turn_events.html:21 game/templates/game/partials/_turn_events.html:31
 msgid "Fallo"
 msgstr "Failure"
 
-#: game/templates/game/partials/_turn_events.html:7
+#: game/templates/game/partials/_turn_events.html:7 game/templates/game/partials/_turn_events.html:22
 msgid "contra %(n)s"
 msgstr "vs %(n)s"
 
@@ -649,47 +683,55 @@ msgstr "vs AC %(ac)s"
 msgid "%(damage)s de daño"
 msgstr "%(damage)s damage"
 
-#: game/templates/game/partials/_turn_events.html:19
+#: game/templates/game/partials/_turn_events.html:18
+msgid "Iniciativa"
+msgstr "Initiative"
+
+#: game/templates/game/partials/_turn_events.html:21
+msgid "Escapas"
+msgstr "You escape"
+
+#: game/templates/game/partials/_turn_events.html:26
 msgid "Estabilizarse"
 msgstr "Stabilize"
 
-#: game/templates/game/partials/_turn_events.html:20
+#: game/templates/game/partials/_turn_events.html:27
 msgid "contra %(n)s · recobra el sentido con %(hp)s de salud"
 msgstr "vs %(n)s · regains consciousness with %(hp)s health"
 
-#: game/templates/game/partials/_turn_events.html:24
+#: game/templates/game/partials/_turn_events.html:31
 msgid "Sigue moribundo"
 msgstr "Still dying"
 
-#: game/templates/game/partials/_turn_events.html:25
+#: game/templates/game/partials/_turn_events.html:32
 msgid "contra %(n)s · pierde 1 de salud (%(hp)s)"
 msgstr "vs %(n)s · loses 1 health (%(hp)s)"
 
-#: game/templates/game/partials/_turn_events.html:28
+#: game/templates/game/partials/_turn_events.html:35
 msgid "%(target)s derrotado"
 msgstr "%(target)s defeated"
 
-#: game/templates/game/partials/_turn_events.html:30
+#: game/templates/game/partials/_turn_events.html:37
 msgid "+%(amount)s PX"
 msgstr "+%(amount)s XP"
 
-#: game/templates/game/partials/_turn_events.html:32
+#: game/templates/game/partials/_turn_events.html:39
 msgid "¡Nivel %(level)s!"
 msgstr "Level %(level)s!"
 
-#: game/templates/game/partials/_turn_events.html:32
+#: game/templates/game/partials/_turn_events.html:39
 msgid "+%(hp)s salud máxima"
 msgstr "+%(hp)s max health"
 
-#: game/templates/game/partials/_turn_events.html:34
+#: game/templates/game/partials/_turn_events.html:41
 msgid "Descanso: +%(hp)s salud, +%(mp)s maná"
 msgstr "Rest: +%(hp)s health, +%(mp)s mana"
 
-#: game/templates/game/partials/_turn_events.html:36
+#: game/templates/game/partials/_turn_events.html:43
 msgid "%(target)s cae inconsciente"
 msgstr "%(target)s falls unconscious"
 
-#: game/templates/game/partials/_turn_events.html:38
+#: game/templates/game/partials/_turn_events.html:45
 msgid "%(target)s ha muerto"
 msgstr "%(target)s has died"
 
@@ -925,51 +967,51 @@ msgstr "Remove photo"
 msgid "Ajustes guardados."
 msgstr "Settings saved."
 
-#: game/forms.py:23
+#: game/forms.py:24
 msgid "Esta raza no elige atributos: deja los campos en blanco."
 msgstr "This race does not choose attributes: leave the fields blank."
 
-#: game/forms.py:19
+#: game/forms.py:20
 msgid "El humano elige dos atributos distintos."
 msgstr "A human chooses two different attributes."
 
-#: game/forms.py:20
+#: game/forms.py:21
 msgid "El elfo elige Mente o Destreza."
 msgstr "An elf chooses Mind or Dexterity."
 
-#: game/forms.py:21
+#: game/forms.py:22
 msgid "El semielfo elige un atributo distinto de Destreza."
 msgstr "A half-elf chooses an attribute other than Dexterity."
 
-#: game/forms.py:15
+#: game/forms.py:16
 msgid "Elige un atributo"
 msgstr "Choose an attribute"
 
-#: game/forms.py:33
+#: game/forms.py:34
 msgid "Nombre de la aventura"
 msgstr "Adventure name"
 
-#: game/forms.py:35
+#: game/forms.py:36
 msgid "Atributo racial"
 msgstr "Racial attribute"
 
-#: game/forms.py:36
+#: game/forms.py:37
 msgid "Humano: dos atributos distintos (+1 a cada uno). Elfo: Mente o Destreza (+2). Semielfo: un atributo distinto de Destreza (+1; además +1 a Destreza). Enano, mediano y gnomo: déjalo en blanco."
 msgstr "Human: two different attributes (+1 to each). Elf: Mind or Dexterity (+2). Half-elf: an attribute other than Dexterity (+1; plus +1 to Dexterity). Dwarf, halfling and gnome: leave it blank."
 
-#: game/forms.py:41
+#: game/forms.py:42
 msgid "Segundo atributo racial (solo humano)"
 msgstr "Second racial attribute (human only)"
 
-#: game/forms.py:49
+#: game/forms.py:50
 msgid "Nombre del héroe"
 msgstr "Hero name"
 
-#: game/forms.py:120
+#: game/forms.py:121 game/forms.py:164
 msgid "Reparte al menos un punto."
 msgstr "Spend at least one point."
 
-#: game/forms.py:116
+#: game/forms.py:117 game/forms.py:160
 msgid "Has repartido más puntos de los que tienes (%(available)d)."
 msgstr "You spent more points than you have (%(available)d)."
 
@@ -1030,18 +1072,22 @@ msgid "%(target)s ya está fuera de combate."
 msgstr "%(target)s is already out of the fight."
 
 #: game/services.py:56
+msgid "No hay ningún combate del que huir."
+msgstr "There is no fight to flee from."
+
+#: game/services.py:57
 msgid "Esa acción todavía no se puede hacer en el juego."
 msgstr "That action is not available in the game yet."
 
-#: game/services.py:282
+#: game/services.py:298
 msgid "Escribe qué quieres hacer."
 msgstr "Write what you want to do."
 
-#: game/services.py:284
+#: game/services.py:300
 msgid "La acción no puede superar %(max)d caracteres."
 msgstr "The action cannot be longer than %(max)d characters."
 
-#: game/services.py:291
+#: game/services.py:307
 msgid "Este identificador de petición ya se usó con otra acción."
 msgstr "This request identifier was already used for another action."
 
@@ -1081,13 +1127,17 @@ msgstr "Invalid request. Reload the page and try again."
 msgid "El Maestro de Juego sigue sin poder narrar. Inténtalo de nuevo en un momento."
 msgstr "The Game Master still cannot narrate. Try again in a moment."
 
-#: game/views.py:135
+#: game/views.py:135 game/views.py:155
 msgid "Esos puntos ya estaban repartidos."
 msgstr "Those points had already been spent."
 
 #: game/views.py:137
 msgid "Puntos de habilidad repartidos."
 msgstr "Skill points spent."
+
+#: game/views.py:157
+msgid "Puntos de atributo repartidos."
+msgstr "Attribute points spent."
 
 #: main/js_strings.py:11
 msgid "Las reglas deciden y el Maestro de Juego escribe"

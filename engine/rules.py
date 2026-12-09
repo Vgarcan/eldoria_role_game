@@ -1,49 +1,15 @@
 """Resolución de acciones según «Aventuras Épicas» (OGL 1.0a).
 
-Los números viven en `Ruleset`; cambiar una regla es cambiar el `Ruleset`.
-Los puntos ambiguos del manual están marcados «AMBIGUO» (ver
-docs/reglas_aventuras_epicas.md).
+Los números viven en `Ruleset` (engine/ruleset.py); cambiar una regla es cambiar el
+`Ruleset`. Los puntos ambiguos del manual están marcados «AMBIGUO» (ver
+docs/reglas_aventuras_epicas.md). El combate por rondas está en engine/combat.py.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from enum import IntEnum
-
 from .dice import DiceRoll, DiceRoller, DiceSpec
-from .results import AttackResult, CheckResult, CombatRoundResult, LevelUp, ProgressResult
+from .results import AttackResult, CheckResult, LevelUp, ProgressResult
+from .ruleset import AE_RULESET, Difficulty, Ruleset  # noqa: F401 - se importan también desde aquí
 from .state import Combatant, HeroProgress
-
-
-class Difficulty(IntEnum):
-    """Dificultades de habilidad elegidas por el máster."""
-
-    EASY = 10
-    MEDIUM = 15
-    HARD = 20
-
-
-@dataclass(frozen=True)
-class Ruleset:
-    check_dice: DiceSpec = DiceSpec(2, 10)   # habilidades, salvaciones e iniciativa
-    attack_dice: DiceSpec = DiceSpec(2, 10)
-    crit_min: int = 19                       # suma natural de los dados >= 19
-    xp_per_level: int = 10                   # PX para subir = 10 × nivel actual
-    max_level: int = 20
-    attribute_point_every: int = 3
-    skill_points_per_level: int = 4
-    extra_action_every: int = 5
-
-    def __post_init__(self):
-        for name in ('xp_per_level', 'max_level', 'attribute_point_every', 'skill_points_per_level',
-                     'extra_action_every'):
-            if not isinstance(getattr(self, name), int) or getattr(self, name) < 1:
-                raise ValueError(f'{name} debe ser un entero >= 1')
-        natural_max = self.attack_dice.count * self.attack_dice.sides
-        if not self.attack_dice.count <= self.crit_min <= natural_max:
-            raise ValueError(f'crit_min debe estar entre {self.attack_dice.count} y {natural_max}')
-
-
-AE_RULESET = Ruleset()
 
 
 def resolve_check(
@@ -75,7 +41,9 @@ def resolve_attack(
 ) -> AttackResult:
     """2d10 + bono >= CA impacta. Suma natural 19-20: crítico automático, daño máximo.
 
-    Quien está fuera de combate (PV <= 0) no ataca; un objetivo muerto no puede ser atacado.
+    Un impacto hace como mínimo `rules.min_damage` (1), aunque las penalizaciones dejen el
+    daño en 0 o menos (M13, como en el SRD del que deriva el manual). Quien está fuera de
+    combate (PV <= 0) no ataca; un objetivo muerto no puede ser atacado.
     """
     if attacker.is_down:
         raise ValueError(f'{attacker.name} está fuera de combate y no puede atacar')
@@ -90,10 +58,10 @@ def resolve_attack(
     damage_roll = None
     damage = 0
     if critical:
-        damage = max(0, attacker.damage.maximum)
+        damage = max(rules.min_damage, attacker.damage.maximum)
     elif hit:
         damage_roll = dice.roll(attacker.damage)
-        damage = max(0, damage_roll.total)
+        damage = max(rules.min_damage, damage_roll.total)
 
     return AttackResult(
         attacker=attacker.name,
@@ -106,24 +74,6 @@ def resolve_attack(
         target_before=target,
         target_after=target.with_hp(target.hp - damage),  # with_hp no baja del umbral de muerte
     )
-
-
-def resolve_combat_round(
-    dice: DiceRoller, player: Combatant, enemy: Combatant, rules: Ruleset = AE_RULESET,
-) -> CombatRoundResult:
-    """Ronda: ataca el jugador; si el enemigo sigue en pie, contraataca.
-
-    Simplificación del motor mínimo: una acción por bando; la iniciativa y las acciones
-    extra se añadirán con el sistema de turnos.
-    """
-    player_attack = resolve_attack(dice, player, enemy, rules)
-    enemy_after = player_attack.target_after
-
-    if enemy_after.is_down:
-        return CombatRoundResult(player_attack, None, player, enemy_after)
-
-    enemy_attack = resolve_attack(dice, enemy_after, player, rules)
-    return CombatRoundResult(player_attack, enemy_attack, enemy_attack.target_after, enemy_after)
 
 
 def xp_to_next_level(level: int, rules: Ruleset = AE_RULESET) -> int:
@@ -139,7 +89,7 @@ def grant_xp(
     amount: int,
     *,
     fue_bonus: int,
-    hp_die: int = 6,
+    hp_die: int | None = None,
     rules: Ruleset = AE_RULESET,
 ) -> ProgressResult:
     """Suma PX y aplica las subidas de nivel que correspondan.
@@ -156,6 +106,7 @@ def grant_xp(
     if hero.level < rules.max_level and hero.xp >= xp_to_next_level(hero.level, rules):
         raise ValueError('Progreso incoherente: los PX ya alcanzaban el siguiente nivel')
 
+    hp_die = hp_die or rules.hp_die
     level, xp, hp, max_hp = hero.level, hero.xp, hero.hp, hero.max_hp
     level_ups = []
     gained = amount if level < rules.max_level else 0  # en el nivel máximo no se acumulan

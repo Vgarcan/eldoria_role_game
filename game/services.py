@@ -53,6 +53,7 @@ ACTION_ERROR_TEXTS = {
     'not_down': gettext_lazy('%(hero)s no está moribundo.'),
     'no_target': gettext_lazy('No hay ningún objetivo «%(target)s» a la vista.'),
     'target_down': gettext_lazy('%(target)s ya está fuera de combate.'),
+    'no_combat': gettext_lazy('No hay ningún combate del que huir.'),
     'unknown_action': gettext_lazy('Esa acción todavía no se puede hacer en el juego.'),
 }
 
@@ -79,15 +80,25 @@ def localized(campaign: Campaign, name: str) -> str:
         return translation.gettext(name)
 
 
+def foe_label(campaign: Campaign, name: str, ref: str | None) -> str:
+    """Nombre de un enemigo en el idioma del jugador, con su número si lo tiene: «Lobo 2»."""
+    label = localized(campaign, name)
+    suffix = (ref or '').rpartition('_')[2]
+    return f'{label} {suffix}' if suffix.isdigit() else label
+
+
 def _localized_events(campaign: Campaign, events) -> tuple[dict, ...]:
-    """Eventos con los nombres de enemigos traducidos (el del héroe no se toca)."""
+    """Eventos con los nombres de enemigos traducidos y numerados (el del héroe no se toca)."""
     hero_name = campaign.hero.name
     result = []
     for event in events:
         event = dict(event)
         for key in ('attacker', 'target'):
             if key in event and event[key] != hero_name:
-                event[key] = localized(campaign, event[key])
+                event[key] = foe_label(campaign, event[key], event.get(f'{key}_ref', event.get('ref')))
+        if event.get('type') == 'initiative':
+            event['order'] = [dict(actor, name=foe_label(campaign, actor['name'], actor['ref']))
+                              if actor.get('ref') else actor for actor in event['order']]
         result.append(event)
     return tuple(result)
 
@@ -176,7 +187,8 @@ def _resolve(turn: Turn, intent: Intent, dice: DiceRoller) -> Turn:
         if outcome.state_changed:
             hero.level, hero.xp = outcome.hero.level, outcome.hero.xp
             hero.hp, hero.max_hp = outcome.hero.hp, outcome.hero.max_hp  # el motor ya limita a la muerte
-            changed = ['level', 'xp', 'hp', 'max_hp']
+            hero.initiative = outcome.hero_initiative
+            changed = ['level', 'xp', 'hp', 'max_hp', 'initiative']
             if outcome.max_mp is not None:
                 hero.max_mp = outcome.max_mp
                 changed.append('max_mp')
@@ -188,13 +200,17 @@ def _resolve(turn: Turn, intent: Intent, dice: DiceRoller) -> Turn:
                 hero.attribute_points += sum(lu.attribute_points for lu in outcome.level_ups)
                 changed += ['skill_points', 'attribute_points']
             hero.save(update_fields=changed)  # solo lo que cambia: no pisa las habilidades
-            after = {f.ref: f.combatant for f in outcome.foes}
+            after = {f.ref: f for f in outcome.foes}
             for foe in foes:
-                foe.hp = after[foe.ref].hp
-                foe.active = foe.ref not in outcome.defeated
-                foe.save(update_fields=['hp', 'active'])
+                foe.hp = after[foe.ref].combatant.hp
+                # Derrotados y los que se quedan atrás al huir salen de la escena.
+                foe.active = foe.ref not in outcome.defeated and foe.ref not in outcome.fled
+                in_combat = foe.active and outcome.hero_initiative is not None
+                foe.initiative = after[foe.ref].initiative if in_combat else None
+                foe.save(update_fields=['hp', 'active', 'initiative'])
             campaign.revision += 1
-            campaign.save(update_fields=['revision', 'updated_at'])
+            campaign.elapsed_seconds += outcome.elapsed_seconds
+            campaign.save(update_fields=['revision', 'elapsed_seconds', 'updated_at'])
 
         turn.intent = intent.as_dict()
         turn.events = list(outcome.events)
@@ -332,7 +348,7 @@ def spawn_foe(campaign: Campaign, monster_key: str) -> Foe:
             campaign=locked, ref=f'{monster_key}_{number}', monster=monster_key, name=monster.name,
             hp=monster.hp, max_hp=monster.hp, armor_class=monster.armor_class,
             attack_bonus=monster.attack_bonus, damage=str(monster.damage),
-            xp_reward=monster.xp_reward,
+            xp_reward=monster.xp_reward, initiative_bonus=monster.initiative_bonus,
         )
         locked.revision += 1
         locked.save(update_fields=['revision', 'updated_at'])

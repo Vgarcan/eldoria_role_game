@@ -117,10 +117,16 @@ class AttackProfileTests(unittest.TestCase):
         p = attack_profile(Attributes(16, 10, 10), 1, 'guerrero', WEAPONS['mandoble'])
         self.assertEqual(p.damage, DiceSpec(1, 12, 3 * 2 + 1))
 
-    def test_guerrero_daga_usa_des_sin_fue(self):
-        p = attack_profile(Attributes(16, 14, 10), 1, 'guerrero', WEAPONS['daga'])
-        self.assertEqual(p.attack_bonus, 2 + 1 + 1)
-        self.assertEqual(p.damage, DiceSpec(1, 6, 1))
+    def test_guerrero_daga_usa_des_si_es_mejor_que_fue(self):
+        p = attack_profile(Attributes(12, 16, 10), 1, 'guerrero', WEAPONS['daga'])
+        self.assertEqual(p.attack_bonus, 3 + 1 + 1)      # DES +3, nivel, especial
+        self.assertEqual(p.damage, DiceSpec(1, 6, 1))    # sin FUE al daño
+
+    def test_guerrero_daga_con_mas_fue_usa_fue(self):
+        # M13: con FUE 16 / DES 8 antes atacaba con DES (+1); ahora con FUE, como un mago.
+        p = attack_profile(Attributes(16, 8, 10), 1, 'guerrero', WEAPONS['daga'])
+        self.assertEqual(p.attack_bonus, 3 + 1 + 1)
+        self.assertEqual(p.damage, DiceSpec(1, 6, 3 + 1))
 
     def test_mago_daga_usa_fue(self):
         p = attack_profile(Attributes(14, 16, 10), 1, 'mago', WEAPONS['daga'])

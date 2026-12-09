@@ -3,7 +3,7 @@ import unittest
 from engine.dice import DiceSpec, FixedDice
 from engine.rules import (
     AE_RULESET, Difficulty, actions_per_turn, grant_xp, resolve_attack, resolve_check,
-    resolve_combat_round, roll_initiative, xp_to_next_level,
+    roll_initiative, xp_to_next_level,
 )
 from engine.state import Combatant, HeroProgress
 
@@ -99,26 +99,6 @@ class AttackTests(unittest.TestCase):
     def test_no_se_ataca_a_un_muerto(self):
         with self.assertRaises(ValueError):
             resolve_attack(FixedDice([1, 1]), hero(), wolf(hp=0))
-
-
-class CombatRoundTests(unittest.TestCase):
-    def test_victoria_sin_represalia(self):
-        r = resolve_combat_round(FixedDice([10, 10]), hero(), wolf(hp=5))
-        self.assertIsNone(r.enemy_attack)
-        self.assertEqual(r.outcome, 'victory')
-
-    def test_el_enemigo_contraataca(self):
-        # héroe falla (10+3=13 < 14); lobo impacta (16+3=19 >= 15) y hace 1d6+1 = 3+1
-        dice = FixedDice([4, 6, 8, 8, 3])
-        r = resolve_combat_round(dice, hero(), wolf())
-        self.assertFalse(r.player_attack.hit)
-        self.assertTrue(r.enemy_attack.hit)
-        self.assertEqual(r.player_after.hp, 20 - 4)
-        self.assertEqual(r.outcome, 'ongoing')
-
-    def test_derrota(self):
-        r = resolve_combat_round(FixedDice([1, 1, 10, 10]), hero(hp=2), wolf())
-        self.assertEqual(r.outcome, 'defeat')
 
 
 class ProgressTests(unittest.TestCase):

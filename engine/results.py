@@ -48,24 +48,6 @@ class AttackResult:
 
 
 @dataclass(frozen=True)
-class CombatRoundResult:
-    """Una ronda: ataque del jugador y, si el enemigo sigue en pie, su represalia."""
-
-    player_attack: AttackResult
-    enemy_attack: AttackResult | None
-    player_after: Combatant
-    enemy_after: Combatant
-
-    @property
-    def outcome(self) -> str:
-        if self.enemy_after.is_down:
-            return 'victory'
-        if self.player_after.is_down:
-            return 'defeat'
-        return 'ongoing'
-
-
-@dataclass(frozen=True)
 class LevelUp:
     new_level: int
     hp_roll: DiceRoll

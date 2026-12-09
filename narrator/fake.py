@@ -13,6 +13,7 @@ from .facts import event_lines
 
 _ATTACK = ('ataco', 'atacar', 'atac', 'golpe', 'lucho', 'pelear', 'peleo', 'mato', 'matar', 'disparo',
            'attack', 'hit', 'strike', 'fight', 'kill', 'shoot', 'stab', 'slash')
+_FLEE = ('huyo', 'huir', 'huimos', 'escapo', 'escapar', 'retirada', 'retiro', 'flee', 'escape', 'retreat')
 _REST = ('descanso', 'descansar', 'duermo', 'dormir', 'acampo', 'acampar', 'reposo', 'reposar',
          'rest', 'sleep', 'camp')
 _SKILL_WORDS = {
@@ -57,6 +58,9 @@ class FakeGameMaster:
         words = _words(text)
         if not words:
             return {'action': 'clarify', 'clarification': t['what']}
+
+        if words & set(_FLEE) or 'run away' in _norm(text):
+            return {'action': 'flee'}  # si no hay combate, el motor lo rechaza
 
         if words & set(_ATTACK):
             if not context.foes:

@@ -2,17 +2,18 @@ from django import forms
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
-from engine.catalog import SKILLS, STARTER_KITS
+from engine.catalog import ATTRIBUTE_KEYS, SKILLS, STARTER_KITS
 from engine.character import (
-    Attributes, apply_race, assign_attributes, initial_hp, hero_max_mana, roll_attribute_set,
-    spend_skill_points,
+    Attributes, apply_race, assign_attributes, initial_hp, hero_max_mana, recalculated_mana, roll_attribute_set,
+    spend_attribute_points, spend_skill_points,
 )
 from engine.dice import RandomDice
 from engine.rules import AE_RULESET
 
 from .models import Campaign, Hero
 
-ATTRIBUTE_CHOICES = [('', _('Elige un atributo')), ('fue', _('Fuerza')), ('des', _('Destreza')), ('men', _('Mente'))]
+ATTRIBUTE_NAMES = {'fue': _('Fuerza'), 'des': _('Destreza'), 'men': _('Mente')}
+ATTRIBUTE_CHOICES = [('', _('Elige un atributo')), *ATTRIBUTE_NAMES.items()]
 
 # Error claro por raza (el motor da un mensaje técnico, pensado para desarrolladores).
 RACE_CHOICE_ERRORS = {
@@ -134,4 +135,49 @@ class SkillPointsForm(forms.Form):
         hero.skills = new_levels
         hero.skill_points -= spent
         hero.save(update_fields=['skills', 'skill_points'])
+        return hero
+
+class AttributePointsForm(forms.Form):
+    """Reparte los puntos de atributo: +1 a Fuerza, Destreza o Mente por punto."""
+
+    def __init__(self, *args, hero, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.hero = hero
+        for key in ATTRIBUTE_KEYS:
+            self.fields[key] = forms.IntegerField(
+                label=ATTRIBUTE_NAMES[key], min_value=0, max_value=hero.attribute_points, required=False, initial=0,
+            )
+
+    def increases(self):
+        return {key: self.cleaned_data.get(key) or 0 for key in ATTRIBUTE_KEYS}
+
+    def clean(self):
+        data = super().clean()
+        try:
+            _attrs, spent = spend_attribute_points(self.hero.attributes, self.increases(), self.hero.attribute_points)
+        except ValueError as error:
+            raise forms.ValidationError(
+                _('Has repartido más puntos de los que tienes (%(available)d).'),
+                params={'available': self.hero.attribute_points},
+            ) from error
+        if not spent:
+            raise forms.ValidationError(_('Reparte al menos un punto.'))
+        return data
+
+    @transaction.atomic
+    def save(self):
+        """Sube los atributos. Devuelve None si ya no quedan puntos (doble envío del formulario).
+
+        Lo que depende de los atributos (ataque, CA, habilidades) lo recalcula el motor al
+        leerlos; solo el maná se guarda, así que se recalcula aquí con la regla del motor.
+        """
+        hero = Hero.objects.select_for_update().get(pk=self.hero.pk)
+        try:
+            attrs, spent = spend_attribute_points(hero.attributes, self.increases(), hero.attribute_points)
+        except ValueError:
+            return None
+        hero.strength, hero.dexterity, hero.mind = attrs.fue, attrs.des, attrs.men
+        hero.attribute_points -= spent
+        hero.mp, hero.max_mp = recalculated_mana(hero.hero_class, attrs, hero.level, hero.mp, hero.max_mp)
+        hero.save(update_fields=['strength', 'dexterity', 'mind', 'attribute_points', 'mp', 'max_mp'])
         return hero

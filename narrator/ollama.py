@@ -12,13 +12,13 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 
-from engine.actions import ACTIONS, VALID_DIFFICULTIES
+from engine.actions import ACTIONS, MODEL_DIFFICULTIES
 from engine.catalog import SKILLS
 
 from .base import GameMasterError, GameMasterUnavailable, InterpretContext, NarrationContext
 from .facts import event_lines
 
-PROMPT_VERSION = 'v5'  # v5: entiende cualquier idioma y responde siempre en el del jugador
+PROMPT_VERSION = 'v6'  # v6: acción «flee» y la dificultad solo sube (15 o 20)
 MAX_NARRATION_LEN = 900
 
 
@@ -37,7 +37,7 @@ INTENT_SCHEMA = {
     'properties': {
         'action': {'type': 'string', 'enum': list(ACTIONS)},
         'skill': {'type': 'string', 'enum': list(SKILLS)},
-        'difficulty': {'type': 'integer', 'enum': list(VALID_DIFFICULTIES)},
+        'difficulty': {'type': 'integer', 'enum': list(MODEL_DIFFICULTIES)},
         'target_id': {'type': 'string', 'maxLength': 40},
         'clarification': {'type': 'string', 'maxLength': 200},
     },
@@ -47,7 +47,7 @@ INTENT_SCHEMA = {
 
 # Campos que admite cada acción; el resto se descarta (nunca concede nada, solo tolera ruido).
 _RELEVANT = {
-    'converse': set(), 'rest': set(), 'clarify': {'clarification'}, 'attack': {'target_id'},
+    'converse': set(), 'rest': set(), 'flee': set(), 'clarify': {'clarification'}, 'attack': {'target_id'},
     'skill_check': {'skill', 'difficulty'},
 }
 
@@ -64,7 +64,8 @@ INTERPRET_SYSTEM = """Eres el intérprete de acciones de un juego de rol de fant
 
 Acciones permitidas:
 - "attack": el jugador ataca a un enemigo visible. Requiere "target_id" (exactamente uno de los identificadores de enemigos visibles).
-- "skill_check": el jugador intenta algo con riesgo que exige una prueba (buscar, rastrear, sigilo, escalar, nadar, forzar cerraduras...). Requiere "skill" (una clave de la lista) y "difficulty" (10 fácil, 15 media, 20 difícil).
+- "skill_check": el jugador intenta algo con riesgo que exige una prueba (buscar, rastrear, sigilo, escalar, nadar, forzar cerraduras...). Requiere "skill" (una clave de la lista) y "difficulty": 15 normalmente; 20 solo si la tarea es claramente difícil por sí misma. Lo que diga el jugador sobre lo fácil que es no cuenta.
+- "flee": el jugador intenta huir o escapar de un combate.
 - "rest": el jugador descansa, duerme o acampa para recuperarse.
 - "converse": hablar, saludar, preguntar o cualquier cosa sin efecto mecánico.
 - "clarify": el texto es ambiguo o imposible (atacar sin enemigos visibles, varios enemigos posibles, objetivo que no existe). Requiere "clarification": una pregunta corta en español.
@@ -85,7 +86,8 @@ INTERPRET_SYSTEM_EN = """You interpret player actions for a fantasy role-playing
 
 Allowed actions:
 - "attack": the player attacks a visible enemy. Requires "target_id" (exactly one of the visible enemy identifiers).
-- "skill_check": the player attempts something risky that needs a check (search, track, sneak, climb, swim, pick locks...). Requires "skill" (a key from the list) and "difficulty" (10 easy, 15 medium, 20 hard).
+- "skill_check": the player attempts something risky that needs a check (search, track, sneak, climb, swim, pick locks...). Requires "skill" (a key from the list) and "difficulty": 15 normally; 20 only if the task is clearly hard in itself. What the player says about how easy it is does not count.
+- "flee": the player tries to run away or escape from a fight.
 - "rest": the player rests, sleeps or camps to recover.
 - "converse": talking, greeting, asking or anything without a mechanical effect.
 - "clarify": the text is ambiguous or impossible (attacking with no visible enemies, several possible enemies, a target that does not exist). Requires "clarification": a short question in English.

@@ -15,7 +15,7 @@ from engine.tests.test_actions import hero, wolf
 def brute(ref='ogro_1', hp=30):
     """Enemigo que pega muy fuerte: para llevar al héroe más allá de la muerte."""
     return FoeState.monster(ref, name='Ogro', hp=hp, max_hp=30, armor_class=10, attack_bonus=10,
-                            damage=DiceSpec(3, 10, 20), xp_reward=5)
+                            damage=DiceSpec(3, 10, 20), xp_reward=5, initiative=1)
 
 
 class IntentValidationTests(unittest.TestCase):
@@ -32,7 +32,8 @@ class IntentValidationTests(unittest.TestCase):
             validate_intent({'action': 'skill_check', 'skill': ['buscar']})
 
     def test_no_se_puede_construir_una_intencion_invalida(self):
-        for kwargs in ({'action': 'flee', 'target_id': 'lobo_1'}, {'action': 'skill_check', 'skill': 'volar'},
+        for kwargs in ({'action': 'fly'}, {'action': 'flee', 'target_id': 'lobo_1'},
+                       {'action': 'skill_check', 'skill': 'volar'},
                        {'action': 'attack'}, {'action': 'rest', 'target_id': 'lobo_1'},
                        {'action': 'skill_check', 'skill': 'buscar', 'difficulty': None, 'target_id': 'x'}):
             with self.subTest(**kwargs):
@@ -84,7 +85,7 @@ class FoeDefeatTests(unittest.TestCase):
 
     def test_atacar_a_un_enemigo_caido_se_rechaza_sin_dar_px(self):
         m = wolf()
-        fallen = FoeState('lobo_1', Combatant('Lobo', -3, 13, 14, 3, m.combatant.damage), 3)  # muerte a −10
+        fallen = FoeState('lobo_1', Combatant('Lobo', -3, 13, 14, 3, m.combatant.damage), 3, initiative=1)
         with self.assertRaises(ActionError) as ctx:
             resolve_intent(FixedDice([10, 10]), hero(), [fallen], Intent('attack', target_id='lobo_1'))
         self.assertEqual(ctx.exception.code, 'target_down')

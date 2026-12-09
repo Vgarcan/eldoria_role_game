@@ -47,6 +47,8 @@ def make_game(user, **hero_kw):
 
 ATTACK = {'action': 'attack', 'target_id': 'lobo_1'}
 # Héroe de prueba: FUE 14, DES 12, guerrero nivel 1 → CA 18 (10+1+5+2), ataque +4.
+# Al empezar un combate se tira la iniciativa: héroe 10+10+1 = 21, lobo 1+1 = 2 → el héroe va primero.
+HERO_FIRST = [10, 10, 1, 1]
 
 
 class TurnServiceTests(TestCase):
@@ -88,8 +90,8 @@ class TurnServiceTests(TestCase):
         spawn_foe(self.campaign, 'lobo')
         self.assertEqual(self.campaign.revision, 1)
         # héroe falla [1,1]; lobo falla [1,1]
-        turn = self.submit('ataco al lobo', dice=FixedDice([1, 1, 1, 1]))
-        self.assertEqual([e['type'] for e in turn.events], ['attack', 'attack'])
+        turn = self.submit('ataco al lobo', dice=FixedDice(HERO_FIRST + [1, 1, 1, 1]))
+        self.assertEqual([e['type'] for e in turn.events], ['initiative', 'attack', 'attack'])
         self.campaign.refresh_from_db()
         self.assertEqual(self.campaign.revision, 2)
         self.assertEqual(turn.revision_after, 2)
@@ -101,7 +103,7 @@ class TurnServiceTests(TestCase):
         foe.save()
         self.campaign.refresh_from_db()
         # crítico del héroe (suma 19) acaba con el lobo; luego PX 3 (sin subir de nivel)
-        turn = self.submit('ataco', dice=FixedDice([9, 10]))
+        turn = self.submit('ataco', dice=FixedDice(HERO_FIRST + [9, 10]))
         foe.refresh_from_db()
         hero = Hero.objects.get()
         self.assertFalse(foe.active)
@@ -114,7 +116,7 @@ class TurnServiceTests(TestCase):
         spawn_foe(self.campaign, 'lobo')
         Foe.objects.update(hp=1)
         self.campaign.refresh_from_db()
-        self.submit('ataco', dice=FixedDice([9, 10, 4]))
+        self.submit('ataco', dice=FixedDice(HERO_FIRST + [9, 10, 4]))
         hero = Hero.objects.get()
         self.assertEqual((hero.level, hero.xp), (2, 2))
         self.assertEqual(hero.skill_points, 4)
@@ -125,7 +127,7 @@ class TurnServiceTests(TestCase):
         spawn_foe(self.campaign, 'lobo')
         self.campaign.refresh_from_db()
         # el héroe falla [1,1]; el lobo hace crítico [10,10] = 7 de daño
-        self.submit('ataco', dice=FixedDice([1, 1, 10, 10]))
+        self.submit('ataco', dice=FixedDice(HERO_FIRST + [1, 1, 10, 10]))
         hero = Hero.objects.get()
         self.assertEqual(hero.hp, -4)
         self.assertTrue(hero.is_down and not hero.is_dead)
@@ -180,7 +182,7 @@ class TurnServiceTests(TestCase):
         Foe.objects.update(damage='1d6+30')
         self.campaign.refresh_from_db()
         # héroe falla [1,1]; lobo impacta [1,10]... 2d10=[10,5]+3=18 >= CA 18, daño 1d6=6 +30
-        self.submit('ataco', dice=FixedDice([1, 1, 10, 5, 6]))
+        self.submit('ataco', dice=FixedDice(HERO_FIRST + [1, 1, 10, 5, 6]))
         self.assertEqual(Hero.objects.get().hp, -10)
 
     # ------------------------------------------------------ validación y rechazo
@@ -208,7 +210,7 @@ class TurnServiceTests(TestCase):
     def test_reenviar_la_misma_peticion_no_repite_efectos(self):
         spawn_foe(self.campaign, 'lobo')
         rid = uuid.uuid4()
-        dice = FixedDice([1, 1, 1, 1])
+        dice = FixedDice(HERO_FIRST + [1, 1, 1, 1])
         first = self.submit('ataco', request_id=rid, dice=dice, revision=1)
         second = self.submit('ataco', request_id=rid, dice=FixedDice([]), revision=1)
         self.assertEqual(first.pk, second.pk)
@@ -249,9 +251,9 @@ class TurnServiceTests(TestCase):
     def test_si_el_narrador_falla_el_resultado_queda_confirmado_y_se_reintenta(self):
         spawn_foe(self.campaign, 'lobo')
         gm = ScriptedGM(ATTACK, narrate_error=TimeoutError('ollama caído'))
-        turn = self.submit('ataco', gm=gm, dice=FixedDice([1, 1, 1, 1]), revision=1)
+        turn = self.submit('ataco', gm=gm, dice=FixedDice(HERO_FIRST + [1, 1, 1, 1]), revision=1)
         self.assertEqual(turn.status, Turn.Status.PENDING_NARRATION)
-        self.assertEqual(len(turn.events), 2)  # el resultado mecánico está confirmado
+        self.assertEqual(len(turn.events), 3)  # el resultado mecánico está confirmado
         self.campaign.refresh_from_db()
         self.assertEqual(self.campaign.revision, 2)
 

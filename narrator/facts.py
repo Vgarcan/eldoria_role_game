@@ -22,6 +22,9 @@ _TEXTS = {
         'rest': '{who} descansa y recupera {hp_restored} de salud y {mp_restored} de maná.',
         'hero_down': '{target} cae inconsciente y moribundo.',
         'hero_dead': '{target} ha muerto.',
+        'initiative': 'Se tira la iniciativa. Orden de combate: {order}.',
+        'flee_ok': '{who} intenta huir ({roll} contra {difficulty}) y logra escapar.',
+        'flee_fail': '{who} intenta huir ({roll} contra {difficulty}), pero no lo consigue.',
     },
     'en': {
         'check': '{who} tries ({roll} against {difficulty}) and {result}.',
@@ -39,6 +42,9 @@ _TEXTS = {
         'rest': '{who} rests and recovers {hp_restored} health and {mp_restored} mana.',
         'hero_down': '{target} falls unconscious and is dying.',
         'hero_dead': '{target} has died.',
+        'initiative': 'Initiative is rolled. Turn order: {order}.',
+        'flee_ok': '{who} tries to flee ({roll} against {difficulty}) and gets away.',
+        'flee_fail': '{who} tries to flee ({roll} against {difficulty}) but fails.',
     },
 }
 
@@ -70,6 +76,11 @@ def event_line(who: str, e: dict, language: str = 'es') -> str:
         return t['rest'].format(who=who, hp_restored=e['hp_restored'], mp_restored=e['mp_restored'])
     if kind in ('hero_down', 'hero_dead'):
         return t[kind].format(target=e['target'])
+    if kind == 'initiative':
+        return t['initiative'].format(order=', '.join(f"{a['name']} ({a['total']})" for a in e['order']))
+    if kind == 'flee':
+        return t['flee_ok' if e['success'] else 'flee_fail'].format(
+            who=who, roll=e['roll']['text'], difficulty=e['difficulty'])
     return ''
 
 

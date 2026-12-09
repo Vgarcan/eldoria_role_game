@@ -4,7 +4,7 @@ from django.db import models
 from django.db.models import F, Q
 
 from engine.catalog import ARMORS, CLASSES, RACES, SHIELDS, WEAPONS
-from engine.character import Attributes, attack_profile, equipped_armor_class
+from engine.character import Attributes, Loadout, combat_profile
 from engine.rules import AE_RULESET, xp_to_next_level
 from engine.dice import DiceSpec
 from engine.state import HERO_DIES_AT, Combatant, FoeState, HeroState
@@ -29,6 +29,8 @@ class Campaign(models.Model):
     title = models.CharField('título', max_length=80)
     scenario = models.CharField('escenario', max_length=50, default='villa_del_roble')
     revision = models.PositiveIntegerField(default=0)
+    # Tiempo de juego transcurrido desde el inicio, en segundos (lo suma cada resultado del motor).
+    elapsed_seconds = models.PositiveBigIntegerField('tiempo de juego (s)', default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -74,6 +76,8 @@ class Hero(models.Model):
     skills = models.JSONField('habilidades', default=dict, blank=True)  # clave -> nivel
     skill_points = models.PositiveSmallIntegerField('puntos de habilidad', default=0)
     attribute_points = models.PositiveSmallIntegerField('puntos de atributo', default=0)
+    # Iniciativa en el combate en curso; vacía fuera de combate (la gestiona el motor).
+    initiative = models.SmallIntegerField('iniciativa', null=True, blank=True)
 
     class Meta:
         constraints = [
@@ -115,32 +119,37 @@ class Hero(models.Model):
         return xp_to_next_level(self.level)
 
     @property
-    def armor_class(self) -> int:
-        return equipped_armor_class(self.attributes, self.armor or None, self.shield or None)
+    def loadout(self) -> Loadout:
+        return Loadout(armor=self.armor or None, shield=self.shield or None, weapon=self.weapon or None)
 
     @property
     def weapon_def(self):
-        return WEAPONS[self.weapon or 'pelea']
+        return self.loadout.weapon_def
+
+    @property
+    def combat(self):
+        """CA, ataque y daño con el equipo actual. Los calcula el motor (M11)."""
+        return combat_profile(self.hero_class, self.attributes, self.level, self.loadout)
+
+    @property
+    def armor_class(self) -> int:
+        return self.combat.armor_class
 
     @property
     def attack(self):
-        """Bono de ataque y daño del arma equipada (motor)."""
-        return attack_profile(self.attributes, self.level, self.hero_class, self.weapon_def)
+        """Bono de ataque y daño del arma equipada."""
+        return self.combat.attack
 
     def to_state(self) -> HeroState:
         return HeroState(
             name=self.name, class_key=self.hero_class, level=self.level, xp=self.xp,
-            attrs=self.attributes, skills=dict(self.skills), combatant=self.to_combatant(),
-            mp=self.mp, max_mp=self.max_mp,
+            attrs=self.attributes, skills=dict(self.skills), hp=self.hp, max_hp=self.max_hp,
+            loadout=self.loadout, mp=self.mp, max_mp=self.max_mp, initiative=self.initiative,
         )
 
     def to_combatant(self) -> Combatant:
-        """Estado de combate que consume el motor."""
-        profile = self.attack
-        return Combatant(
-            name=self.name, hp=self.hp, max_hp=self.max_hp, armor_class=self.armor_class,
-            attack_bonus=profile.attack_bonus, damage=profile.damage, dies_at=HERO_DIES_AT,
-        )
+        """El héroe como participante de combate (CA y ataque del motor)."""
+        return self.to_state().combatant
 
 
 class Foe(models.Model):
@@ -156,6 +165,9 @@ class Foe(models.Model):
     attack_bonus = models.SmallIntegerField('bono de ataque')
     damage = models.CharField('daño', max_length=20)  # notación de dados, p. ej. «1d6+1»
     xp_reward = models.PositiveSmallIntegerField('PX de recompensa', default=0)
+    initiative_bonus = models.SmallIntegerField('bono de iniciativa', default=0)
+    # Iniciativa en el combate en curso; vacía hasta que la tira (la gestiona el motor).
+    initiative = models.SmallIntegerField('iniciativa', null=True, blank=True)
     active = models.BooleanField('activo', default=True)
 
     class Meta:
@@ -172,6 +184,7 @@ class Foe(models.Model):
         return FoeState.monster(
             self.ref, name=self.name, hp=self.hp, max_hp=self.max_hp, armor_class=self.armor_class,
             attack_bonus=self.attack_bonus, damage=DiceSpec.parse(self.damage), xp_reward=self.xp_reward,
+            initiative_bonus=self.initiative_bonus, initiative=self.initiative,
         )
 
 

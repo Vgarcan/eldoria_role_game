@@ -128,7 +128,7 @@ class TurnHardeningTests(TestCase):
         Hero.objects.filter(campaign=self.campaign).update(hero_class='mago', mind=16, mp=10, max_mp=19, xp=9)
         spawn_foe(self.campaign, 'lobo')
         Foe.objects.filter(campaign=self.campaign).update(hp=1)
-        self.submit('ataco', gm=ScriptedGM({'action': 'attack', 'target_id': 'lobo_1'}), dice=FixedDice([10, 9, 3]))
+        self.submit('ataco', gm=ScriptedGM({'action': 'attack', 'target_id': 'lobo_1'}), dice=FixedDice([10, 10, 1, 1, 10, 9, 3]))  # iniciativa: el héroe va primero
         hero = Hero.objects.get(campaign=self.campaign)
         self.assertEqual((hero.level, hero.max_mp, hero.mp), (2, 22, 13))
 

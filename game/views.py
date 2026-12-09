@@ -11,7 +11,7 @@ from django.views.decorators.http import require_POST
 from engine.catalog import SKILLS
 from engine.character import skill_bonus
 
-from .forms import NewCampaignForm, SkillPointsForm
+from .forms import ATTRIBUTE_NAMES, AttributePointsForm, NewCampaignForm, SkillPointsForm
 from .models import Campaign, Turn
 from .scenes import scene_for
 from .services import TurnConflict, TurnError, expire_stuck_turns, retry_narration, submit_turn
@@ -140,5 +140,27 @@ def hero_skills(request, pk):
     for row in rows:
         row['field'] = form[row['key']]
     return render(request, 'game/hero_skills.html', {
+        'campaign': campaign, 'hero': hero, 'form': form, 'rows': rows,
+    })
+
+
+@login_required
+def hero_attributes(request, pk):
+    """Reparte los puntos de atributo que da subir de nivel (niveles múltiplos de 3)."""
+    campaign = get_object_or_404(_own_campaigns(request.user), pk=pk)
+    hero = campaign.hero
+    form = AttributePointsForm(request.POST or None, hero=hero)
+    if request.method == 'POST' and form.is_valid():
+        if form.save() is None:  # doble envío: el primero ya gastó los puntos
+            messages.info(request, _('Esos puntos ya estaban repartidos.'))
+        else:
+            messages.success(request, _('Puntos de atributo repartidos.'))
+        return redirect('game:campaign_detail', pk=campaign.pk)
+    rows = [
+        {'key': key, 'name': ATTRIBUTE_NAMES[key], 'attribute': ATTRIBUTE_ABBR[key],
+         'level': hero.attributes.value(key), 'bonus': hero.attributes.bonus(key), 'field': form[key]}
+        for key in ('fue', 'des', 'men')
+    ]
+    return render(request, 'game/hero_attributes.html', {
         'campaign': campaign, 'hero': hero, 'form': form, 'rows': rows,
     })

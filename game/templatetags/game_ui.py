@@ -131,3 +131,22 @@ def name_t(name, hero):
     if not name or name == getattr(hero, 'name', None):
         return name
     return _(name)
+
+
+@register.filter
+def numbered(label, ref):
+    """Añade el número de la referencia a un nombre ya traducido: («Lobo», «lobo_2») → «Lobo 2»."""
+    suffix = (ref or '').rpartition('_')[2]
+    return f'{label} {suffix}' if suffix.isdigit() else label
+
+
+# PROVISIONAL hasta diseñar la jornada: la aventura empieza el día 1 a las 8:00.
+START_OF_ADVENTURE = 8 * 60 * 60
+
+
+@register.filter
+def game_clock(elapsed_seconds):
+    """Día y hora de juego a partir del tiempo transcurrido: {'day': 1, 'time': '08:10'}."""
+    total = START_OF_ADVENTURE + int(elapsed_seconds or 0)
+    day, rest = divmod(total, 24 * 60 * 60)
+    return {'day': day + 1, 'time': f'{rest // 3600:02d}:{rest % 3600 // 60:02d}'}

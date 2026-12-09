@@ -8,11 +8,18 @@
       </li>
     {% elif e.type == 'attack' %}
       <li class="roll {% if e.critical %}roll--crit{% elif e.attacker == hero.name %}{% if e.hit %}roll--success{% else %}roll--fail{% endif %}{% elif e.hit %}roll--fail{% else %}roll--defeat{% endif %}">
-        <div class="roll__head">{% if e.attacker == hero.name %}{% icon hero.hero_class|crest %}{% else %}{% icon 'paw' %}{% endif %}<span class="roll__title">{% blocktranslate with attacker=e.attacker|name_t:hero target=e.target|name_t:hero %}{{ attacker }} ataca a {{ target }}{% endblocktranslate %}</span><span class="roll__outcome">{% if e.critical %}{% translate '¡Crítico!' %}{% elif e.hit %}{% translate 'Impacto' %}{% else %}{% translate 'Fallo' %}{% endif %}</span></div>
+        <div class="roll__head">{% if e.attacker == hero.name %}{% icon hero.hero_class|crest %}{% else %}{% icon 'paw' %}{% endif %}<span class="roll__title">{% with aref=e.attacker_ref tref=e.target_ref %}{% blocktranslate with attacker=e.attacker|name_t:hero|numbered:aref target=e.target|name_t:hero|numbered:tref %}{{ attacker }} ataca a {{ target }}{% endblocktranslate %}{% endwith %}</span><span class="roll__outcome">{% if e.critical %}{% translate '¡Crítico!' %}{% elif e.hit %}{% translate 'Impacto' %}{% else %}{% translate 'Fallo' %}{% endif %}</span></div>
         <div class="roll__line">
           {% include 'game/partials/_dice.html' with roll=e.roll %}<span class="roll__vs">{% blocktranslate with ac=e.target_ac %}contra CA {{ ac }}{% endblocktranslate %}</span>
           {% if e.hit %}<span class="roll__damage"{% if e.damage_roll %} title="{{ e.damage_roll.text }}"{% endif %}>{% icon 'heart' %}{% blocktranslate with damage=e.damage %}{{ damage }} de daño{% endblocktranslate %}</span>{% if e.damage_roll %}<span class="visually-hidden">({{ e.damage_roll.text }})</span>{% endif %}{% endif %}
         </div>
+      </li>
+    {% elif e.type == 'initiative' %}
+      <li class="roll roll--fact roll--initiative">{% icon 'bolt' %}<span><strong>{% translate 'Iniciativa' %}</strong> {% for a in e.order %}{{ a.name|name_t:hero|numbered:a.ref }} ({{ a.total }}){% if not forloop.last %} · {% endif %}{% endfor %}</span></li>
+    {% elif e.type == 'flee' %}
+      <li class="roll {% if e.success %}roll--success{% else %}roll--fail{% endif %}">
+        <div class="roll__head">{% icon 'arrow-left' %}<span class="roll__title">{% translate 'Huir' %}</span><span class="roll__outcome">{% if e.success %}{% translate 'Escapas' %}{% else %}{% translate 'Fallo' %}{% endif %}</span></div>
+        <div class="roll__line">{% include 'game/partials/_dice.html' with roll=e.roll %}<span class="roll__vs">{% blocktranslate with n=e.difficulty %}contra {{ n }}{% endblocktranslate %}</span></div>
       </li>
     {% elif e.type == 'stabilized' %}
       <li class="roll roll--success">
@@ -25,7 +32,7 @@
         <div class="roll__line">{% include 'game/partials/_dice.html' with roll=e.roll %}<span class="roll__vs">{% blocktranslate with n=e.difficulty hp=e.hp_after %}contra {{ n }} · pierde 1 de salud ({{ hp }}){% endblocktranslate %}</span></div>
       </li>
     {% elif e.type == 'foe_defeated' %}
-      <li class="roll roll--fact roll--defeat">{% icon 'skull' %}<span>{% blocktranslate with target=e.target|name_t:hero %}{{ target }} derrotado{% endblocktranslate %}</span></li>
+      <li class="roll roll--fact roll--defeat">{% icon 'skull' %}<span>{% with ref=e.ref %}{% blocktranslate with target=e.target|name_t:hero|numbered:ref %}{{ target }} derrotado{% endblocktranslate %}{% endwith %}</span></li>
     {% elif e.type == 'xp' %}
       <li class="roll roll--fact roll--xp">{% icon 'star' %}<span>{% blocktranslate with amount=e.amount %}+{{ amount }} PX{% endblocktranslate %}</span></li>
     {% elif e.type == 'level_up' %}

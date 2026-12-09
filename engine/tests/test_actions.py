@@ -1,28 +1,34 @@
 import unittest
 
-from engine.actions import (
-    ActionError, Intent, IntentError, STABILIZE_DC, resolve_intent, validate_intent,
-)
+from engine.actions import ActionError, Intent, IntentError, resolve_intent, validate_intent
 from engine.bestiary import MONSTERS
-from engine.character import Attributes
-from engine.dice import DiceSpec, FixedDice
-from engine.state import Combatant, FoeState, HeroState
+from engine.character import Attributes, Loadout
+from engine.dice import FixedDice
+from engine.rules import AE_RULESET
+from engine.state import FoeState, HeroState
+
+# Con FUE 14 y DES 12, un guerrero de nivel 1 con este equipo tiene CA 15, ataque +4 y daño 1d8+3.
+LOADOUT = Loadout('cuero', 'pequeno', 'hacha_1_mano')
 
 
 def hero(hp=20, mp=0, max_mp=0, **kw):
+    """Héroe de prueba. Por defecto el combate ya ha empezado y va primero en la iniciativa,
+    para que cada prueba solo lleve los dados de su ronda (initiative=None: combate nuevo)."""
     attrs = Attributes(14, 12, 10)  # FUE +2, DES +1, MEN 0
     base = dict(
         name='Aria', class_key='guerrero', level=1, xp=0, attrs=attrs, skills={'sigilo': 2},
-        combatant=Combatant('Aria', hp, 20, 15, 4, DiceSpec(1, 8, 3)), mp=mp, max_mp=max_mp,
+        hp=hp, max_hp=20, loadout=LOADOUT, mp=mp, max_mp=max_mp, initiative=20,
     )
     base.update(kw)
     return HeroState(**base)
 
 
-def wolf(ref='lobo_1', hp=13):
+def wolf(ref='lobo_1', hp=13, initiative=1):
+    """Lobo del bestiario. Por defecto ya tiene iniciativa (más baja que la del héroe)."""
     m = MONSTERS['lobo']
-    return FoeState(ref, Combatant(m.name, hp, m.hp, m.armor_class, m.attack_bonus, m.damage, dies_at=0),
-                    m.xp_reward)
+    return FoeState.monster(ref, name=m.name, hp=hp, max_hp=m.hp, armor_class=m.armor_class,
+                            attack_bonus=m.attack_bonus, damage=m.damage, xp_reward=m.xp_reward,
+                            initiative=initiative)
 
 
 class IntentSchemaTests(unittest.TestCase):
@@ -74,7 +80,8 @@ class ResolveTests(unittest.TestCase):
         out = resolve_intent(FixedDice([5, 6]), hero(), [], Intent('skill_check', skill='sigilo', difficulty=15))
         ev = out.events[0]
         self.assertEqual((ev['bonus'], ev['roll']['total'], ev['success'], ev['margin']), (3, 14, False, -1))
-        self.assertFalse(out.state_changed)
+        self.assertTrue(out.state_changed)  # pasa el tiempo
+        self.assertEqual(out.elapsed_seconds, AE_RULESET.skill_check_seconds)
 
     def test_ataque_con_impacto_y_contraataque(self):
         # héroe: 2d10=7+4... [6,5]=11+4=15>=14 impacta, daño 1d8=4+3=7 -> lobo 6
@@ -105,10 +112,7 @@ class ResolveTests(unittest.TestCase):
         self.assertEqual(out.events[-1]['type'], 'hero_down')
 
     def test_con_1_pv_un_critico_del_lobo_lo_deja_caido_pero_vivo(self):
-        h = hero()
-        h = HeroState(h.name, h.class_key, h.level, h.xp, h.attrs, h.skills,
-                      Combatant('Aria', 1, 20, 15, 4, DiceSpec(1, 8, 3)))
-        out = resolve_intent(FixedDice([1, 1, 10, 10]), h, [wolf()], Intent('attack', target_id='lobo_1'))
+        out = resolve_intent(FixedDice([1, 1, 10, 10]), hero(hp=1), [wolf()], Intent('attack', target_id='lobo_1'))
         self.assertEqual(out.hero.hp, -6)  # 1 - (6+1) de daño máximo
         self.assertEqual(out.events[-1]['type'], 'hero_down')  # no llega a -10
 
@@ -139,7 +143,7 @@ class ResolveTests(unittest.TestCase):
         self.assertEqual(out.hero.hp, 1)
         self.assertTrue(out.state_changed)
         ev = out.events[0]
-        self.assertEqual((ev['type'], ev['difficulty'], ev['roll']['total']), ('stabilized', STABILIZE_DC, 10))
+        self.assertEqual((ev['type'], ev['difficulty'], ev['roll']['total']), ('stabilized', AE_RULESET.stabilize_dc, 10))
 
     def test_estabilizar_usa_el_bono_de_sanacion(self):
         # nivel de Sanación 3: 2d10 = 3+4 = 7 + 3 = 10 -> éxito
@@ -174,7 +178,8 @@ class ResolveTests(unittest.TestCase):
 
     def test_los_otros_enemigos_no_cambian(self):
         a, b = wolf('lobo_1'), wolf('lobo_2')
-        out = resolve_intent(FixedDice([1, 1, 1, 1]), hero(), [a, b], Intent('attack', target_id='lobo_1'))
+        # Todos fallan: el héroe y los dos lobos (que ahora también atacan).
+        out = resolve_intent(FixedDice([1, 1] * 3), hero(), [a, b], Intent('attack', target_id='lobo_1'))
         self.assertEqual(out.foes[1], b)
 
     def test_los_eventos_son_serializables(self):
