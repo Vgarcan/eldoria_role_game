@@ -24,6 +24,7 @@ from game.services import (
     submit_turn,
 )
 from game.test_turns import ScriptedGM, make_game
+from main.test_deploy import settings_with
 from narrator.base import GameMasterError, GameMasterUnavailable
 from narrator.fake import FakeGameMaster
 
@@ -246,7 +247,9 @@ class SettingsTests(TestCase):
     """S4, S6."""
 
     def test_sqlite_espera_en_vez_de_fallar_con_dos_escrituras(self):
-        options = settings.DATABASES['default']['OPTIONS']
+        # Los settings reales sin DATABASE_URL, cargados en otro proceso: la batería puede estar
+        # corriendo con PostgreSQL (TEST_DATABASE_URL), y lo que se comprueba es la rama de SQLite.
+        options = settings_with({'DATABASE_URL': ''})['db']['OPTIONS']
         self.assertEqual(options['transaction_mode'], 'IMMEDIATE')
         self.assertGreaterEqual(options['timeout'], 10)
 

@@ -65,13 +65,13 @@ No se dispone de los POC nativos de escritorio ni del reglamento previo. Conserv
 | Backend | Python + Django | **Django 6.1.4** sobre **Python 3.14** (la propuesta era 5.2 LTS y 3.12/3.13; pendiente de confirmar, ver roadmap) |
 | IA | Ollama | Ollama en la red local, modelo `qwen3.5:9b`, elegido con `manage.py benchmark_gm` |
 | Autenticación | django-allauth | django-allauth 65.23.1: login por email y verificación obligatoria |
-| Base de datos | PostgreSQL + psycopg | **SQLite** en desarrollo; PostgreSQL pendiente (necesario para verificar concurrencia) |
+| Base de datos | PostgreSQL + psycopg | **SQLite** en desarrollo; PostgreSQL con `DATABASE_URL` en producción y en la CI, donde pasan las pruebas de concurrencia |
 | Frontend | Django Templates, Bootstrap, HTML, CSS y JS | Plantillas de Django, **CSS propio** modular (sin Bootstrap) y JS en módulos pequeños |
 | Validación IA | Pydantic | **Esquema propio** en `engine/actions.py` y esquema JSON enviado a Ollama (sin Pydantic) |
 | Configuración | python-dotenv y variables de entorno | python-dotenv con `.env` |
 | HTTP | Cliente Python de Ollama o httpx | **`urllib` de la biblioteca estándar** (sin dependencias) |
-| Pruebas | pytest + pytest-django; Playwright para flujos UI | **`unittest` y el runner de Django** (390 pruebas); sin E2E todavía |
-| Calidad y CI | Ruff, GitHub Actions | Pendiente; el proyecto **aún no está en git** |
+| Pruebas | pytest + pytest-django; Playwright para flujos UI | **`unittest` y el runner de Django** (477 pruebas; 7 solo con PostgreSQL); sin E2E todavía |
+| Calidad y CI | Ruff, GitHub Actions | Ruff y CI en GitHub Actions (etapa 7 del roadmap) |
 | Despliegue | Docker Compose, servidor ASGI y Nginx/HTTPS | Pendiente (etapa 7 del roadmap) |
 
 Baseline propuesta: Django 5.2 LTS (último parche compatible) y Python 3.12 o 3.13. Confirmar compatibilidad del conjunto, fijar versiones y generar lockfile al iniciar la implementación. No imponer un modelo concreto de Ollama: comparar latencia, calidad narrativa en español, JSON válido y memoria requerida.
@@ -244,7 +244,7 @@ El plan detallado y actualizado, por etapas y con casillas, está en **[docs/roa
 | Fase | Entregable | Criterio de salida | Estado (9-dic-2026) |
 |---|---|---|---|
 | 0. Recuperación | Archivo de visión, POC y referencias | Originales preservados y alcance conocido; buscar desktop y reglas previas | Hecha |
-| 1. Base técnica | Django, settings, usuario, allauth, PostgreSQL, CI y dominio inicial | Migraciones limpias, pruebas de acceso y aislamiento | Casi hecha: git en GitHub, PostgreSQL configurable y CI (Etapa 7 del roadmap); falta ver pasar las pruebas de concurrencia con PostgreSQL y el dominio |
+| 1. Base técnica | Django, settings, usuario, allauth, PostgreSQL, CI y dominio inicial | Migraciones limpias, pruebas de acceso y aislamiento | Hecha: git en GitHub, PostgreSQL configurable y CI (Etapa 7 del roadmap); las pruebas de concurrencia pasan con PostgreSQL 16 en la CI |
 | 2. Motor mínimo | Dados, héroe, inventario, comercio, movimiento, combate y acciones | Pruebas deterministas; sin IA necesaria | En parte: combate por rondas con varios enemigos, iniciativa y huida hecho (Etapa 2 del roadmap); faltan inventario, comercio y movimiento |
 | 3. Aventura vertical | Villa, taberna, mercado, bosque, pistas y misión cerrable | Flujo completo con narrador falso y persistencia real | Sin empezar (necesita el trasfondo) |
 | 4. IA real | Adaptador Ollama, interpretación y narración, recuperación | JSON validado, resultado coherente y sin duplicados bajo fallos | Hecha (adelantada), con robustez (Etapa 6 del roadmap): plazo total, tope de llamadas, límite por jugador, narración en segundo plano y comprobación de hechos |

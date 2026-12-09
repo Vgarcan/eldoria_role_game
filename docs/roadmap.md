@@ -7,7 +7,7 @@ Plan de trabajo a partir de la [auditoría del 9 de diciembre de 2026](auditoria
 | Fase del README | Estado | Qué hay / qué falta |
 |---|---|---|
 | 0. Recuperación | Hecha | Visión, POC y referencias en `docs/` |
-| 1. Base técnica | Casi hecha | Django, settings por entorno (desarrollo, pruebas y producción), usuario propio, allauth y aislamiento probado. Git en GitHub, PostgreSQL configurable y CI con Ruff (9-dic). Falta ver pasar las pruebas de concurrencia con PostgreSQL |
+| 1. Base técnica | Hecha | Django, settings por entorno (desarrollo, pruebas y producción), usuario propio, allauth y aislamiento probado. Git en GitHub, PostgreSQL configurable y CI con Ruff; las pruebas de concurrencia pasan con PostgreSQL 16 en la CI (9-dic) |
 | 2. Motor mínimo | En parte | Hecho: dados, héroe, combate por rondas contra varios enemigos con iniciativa, huida, pruebas de habilidad, PX y niveles, reparto de atributos, moribundo, descanso y reloj de juego. Falta: inventario, comercio y movimiento |
 | 3. Aventura vertical | Sin empezar | No hay lugares, NPC, misiones ni encuentros |
 | 4. IA real | Hecha (adelantada) | Adaptador Ollama, `qwen3.5:9b` elegido con banco de pruebas en español e inglés, trazas. Robustez hecha (9-dic): plazo total, tope de llamadas, límite por jugador, narración en segundo plano y defensas S7/S12 |
@@ -22,7 +22,7 @@ Etapa 3  Bucle jugable en móvil      ← HECHA (9-dic), salvo revisión en móv
 Etapa 4  Aventura vertical: Villa del Roble   ← necesita tu trasfondo
 Etapa 5  Identidad visual del POC    ← HECHA (9-dic)
 Etapa 6  IA robusta                  ← HECHA (9-dic), salvo ampliar el banco con casos del mundo (llega con la etapa 4)
-Etapa 7  Producción                  ← casi hecha (9-dic): falta ver pasar PostgreSQL, la Sección 15 de la OGL y decidir dónde desplegar
+Etapa 7  Producción                  ← casi hecha (9-dic): falta la Sección 15 de la OGL y decidir dónde desplegar
 ```
 
 La etapa 2 iba antes que el mundo porque construirlo sobre los fallos de entonces los habría multiplicado. Por ejemplo, el combate solo admitía un enemigo.
@@ -155,10 +155,10 @@ La etapa 2 iba antes que el mundo porque construirlo sobre los fallos de entonce
 
 **Objetivo:** que el mismo código se pueda desplegar con seguridad y que cada cambio se compruebe solo. **Casi hecha el 9-dic:** lo que falta depende del manual de *Aventuras Épicas* y de dónde se despliegue.
 
-- [ ] PostgreSQL y pruebas de concurrencia reales (H4). Hecho: `DATABASE_URL` (psycopg 3) y `game/test_postgres.py`, que lanza peticiones simultáneas en hilos: dos turnos de la misma partida, el mismo turno dos veces, peticiones duplicadas, reparto de puntos desde dos pestañas, plazas del modelo, narración y aparición de enemigos. Corren en la CI con PostgreSQL 16 y en local con `TEST_DATABASE_URL`. Falta: **verlas pasar** (aún no se han ejecutado contra PostgreSQL: lo hará la primera ejecución de la CI).
+- [x] PostgreSQL y pruebas de concurrencia reales (H4): `DATABASE_URL` (psycopg 3) y `game/test_postgres.py`, que lanza peticiones simultáneas en hilos: dos turnos de la misma partida, el mismo turno dos veces, peticiones duplicadas, reparto de puntos desde dos pestañas, plazas del modelo, narración y aparición de enemigos. Corren en la CI con PostgreSQL 16 y en local con `TEST_DATABASE_URL`. Pasaron las siete en la primera ejecución de la CI (9-dic, PostgreSQL 16.16).
 - [x] Settings de producción por entorno (S8): SMTP, cookies seguras, HTTPS/HSTS, proxy, `CSRF_TRUSTED_ORIGINS` y caché compartida (`DJANGO_CACHE=db`). Con una configuración completa, `check --deploy` sale sin avisos. Comprobaciones propias para SQLite, caché local, remitente @localhost y licencia (`main/checks.py`). Los estáticos y `media/` los sirve el servidor web (guía operativa, sección 15).
 - [x] Settings de pruebas propios en vez de `'test' in sys.argv` (S14): `_core/settings_test.py`, que elige `manage.py test`.
-- [x] CI (H5): `.github/workflows/ci.yml` con Ruff, migraciones, traducciones, motor sin Django, batería con SQLite y con PostgreSQL, y `check --deploy --fail-level WARNING`. Ruff configurado en `ruff.toml`; el código ya pasa.
+- [x] CI (H5): `.github/workflows/ci.yml` con Ruff, migraciones, traducciones, motor sin Django, batería con SQLite y con PostgreSQL, y `check --deploy --fail-level WARNING`. Ruff configurado en `ruff.toml`; el código ya pasa. La primera ejecución destapó dos fallos de la propia CI, ya corregidos: una prueba que daba por hecho SQLite y una clave demasiado corta para `check --deploy`.
 - [ ] Cumplimiento OGL (H8). Hecho: `LICENSE-OGL.txt` con el texto literal, página `/licencia/` enlazada desde el pie y aviso `main.W004` mientras falte algo. Falta: copiar la Sección 15 del manual (y las de Microlite20 y Microlite74), la línea propia y aprobar qué es contenido abierto y qué Identidad de Producto (`docs/legal/ogl.md`).
 - [ ] Despliegue. Hecho: comprobación de salud `/salud/` y pasos en la guía operativa (sección 15). Falta, según dónde se despliegue: servidor de aplicaciones, servidor web con HTTPS y copias de seguridad probadas.
 - [ ] `media/` (fotos de perfil). Hecho: límite de 6 MB por petición (413 antes de leerla). Falta, con el despliegue: servirla desde el servidor web y sus copias de seguridad.

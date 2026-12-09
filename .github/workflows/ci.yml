@@ -108,4 +108,9 @@ jobs:
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt
       # Cualquier aviso hace fallar: una configuración de producción completa no debe tener ninguno.
-      - run: python manage.py check --deploy --fail-level WARNING
+      # Clave aleatoria de un solo uso: la global de arriba es corta y check --deploy la rechaza
+      # (security.W009), como debe rechazar cualquier clave débil en producción.
+      - name: check --deploy (con una clave aleatoria de un solo uso)
+        run: |
+          export DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(64))')"
+          python manage.py check --deploy --fail-level WARNING

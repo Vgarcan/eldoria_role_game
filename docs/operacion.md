@@ -334,7 +334,7 @@ PYTHONIOENCODING=utf8 .venv/Scripts/python.exe -m unittest discover -s engine/te
 
 Después añade a `.env` `TEST_DATABASE_URL=postgres://eldoria:elige-una-clave@localhost:5432/eldoria` y ejecuta `manage.py test` como siempre: Django crea y borra su propia base `test_eldoria`. La base de datos de desarrollo no cambia (esa la elige `DATABASE_URL`).
 
-**CI** (`.github/workflows/ci.yml`, en cada push a `main` y en cada pull request): Ruff; migraciones al día, traducciones completas, motor sin Django y batería con SQLite; batería con PostgreSQL 16, incluida la concurrencia; y `check --deploy --fail-level WARNING` con una configuración de producción completa. Nunca llama a Ollama.
+**CI** (`.github/workflows/ci.yml`, en cada push a `main` y en cada pull request): Ruff; migraciones al día, traducciones completas, motor sin Django y batería con SQLite; batería con PostgreSQL 16, incluida la concurrencia; y `check --deploy --fail-level WARNING` con una configuración de producción completa y una clave aleatoria de un solo uso. Nunca llama a Ollama. Como el trabajo de PostgreSQL pasa la misma batería, una prueba sobre la configuración de SQLite no debe leer `settings.DATABASES` (allí es PostgreSQL): que cargue los settings en otro proceso con `settings_with` de `main/test_deploy.py`.
 
 | Archivo | Cubre |
 |---|---|
@@ -393,6 +393,7 @@ Las pruebas usan una base de datos temporal y **nunca** llaman a Ollama. El banc
 | Una subida responde «Petición demasiado grande» (413) | Pasa de `DJANGO_MAX_REQUEST_BYTES` (6 MB). La foto de perfil admite 5 MB |
 | `/salud/` responde 503 | Mira la consola: dice si falla la base de datos o la caché. Con `DJANGO_CACHE=db`, ¿se ejecutó `createcachetable`? |
 | `check --deploy` muestra `main.W001`–`W004` o avisos `security.*` | Falta configuración de producción: sección 15. `main.W004` es la Sección 15 de la OGL a medias (`docs/legal/ogl.md`) |
+| `check --deploy` muestra `security.W009` | `DJANGO_SECRET_KEY` tiene menos de 50 caracteres o empieza por `django-insecure-`: genera otra con el comando de la sección 3 |
 | Las pruebas de `game/test_postgres.py` salen omitidas (`skipped`) | Es lo normal con SQLite. Para pasarlas, `TEST_DATABASE_URL` (sección 9) |
 | La web sale sin estilos | `DJANGO_DEBUG=False` y `runserver`: con DEBUG desactivado Django no sirve estáticos. En desarrollo usa `True` |
 | `UnicodeEncodeError` en la consola | La consola de Windows no usa UTF-8: antepón `PYTHONIOENCODING=utf8` al comando |
