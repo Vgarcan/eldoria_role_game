@@ -68,10 +68,11 @@ def model_slot(gm):
 def turn_limit_reason(owner_id: int) -> str | None:
     """Motivo para no aceptar otra acción de este jugador ahora (o None).
 
-    Cuenta las acciones de todas sus partidas, también las rechazadas: un envío en bucle se
-    frena aunque cada intento falle.
+    Cuenta las acciones de texto de todas sus partidas, también las rechazadas: un envío en bucle
+    se frena aunque cada intento falle. Las de los botones (moverse, comerciar) no cuentan: no
+    llaman al modelo.
     """
-    turns = Turn.objects.filter(campaign__owner_id=owner_id)
+    turns = Turn.objects.filter(campaign__owner_id=owner_id, source=Turn.Source.TEXT)
     now = timezone.now()
     per_minute, per_day = settings.GAME_TURNS_PER_MINUTE, settings.GAME_TURNS_PER_DAY
     if per_minute and turns.filter(created_at__gte=now - timedelta(minutes=1)).count() >= per_minute:

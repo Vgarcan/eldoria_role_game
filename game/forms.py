@@ -4,6 +4,7 @@ from django import forms
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
+from engine.actions import MAX_ID_LEN, MAX_QUANTITY, WORLD_ACTIONS, Intent, IntentError
 from engine.catalog import ATTRIBUTE_KEYS, SKILLS, STARTER_KITS
 from engine.character import (
     Attributes,
@@ -17,9 +18,13 @@ from engine.character import (
     spend_skill_points,
 )
 from engine.dice import RandomDice
+from engine.economy import starting_money
 from engine.rules import AE_RULESET
 
 from .models import Campaign, Hero
+from .world_state import give_starting_pack, start_place
+
+MAX_REVISION = 2**31 - 1  # rango de PositiveIntegerField en todas las bases de datos
 
 ATTRIBUTE_NAMES = {'fue': _('Fuerza'), 'des': _('Destreza'), 'men': _('Mente')}
 ATTRIBUTE_CHOICES = [('', _('Elige un atributo')), *ATTRIBUTE_NAMES.items()]
@@ -104,7 +109,12 @@ class NewCampaignForm(forms.ModelForm):
         hp = initial_hp(self.dice, attrs.fue)
         mana = hero_max_mana(data['hero_class'], attrs, 1)  # el motor decide quién tiene maná
 
+        money, _roll = starting_money(self.dice)  # las 2d10 mo del pack de inicio
+
         campaign = Campaign.objects.create(owner=self.owner, title=data['title'])
+        campaign.place = start_place(campaign.scenario)  # vacío si el escenario aún no tiene lugares
+        if campaign.place is not None:
+            campaign.save(update_fields=['place'])
         hero = super().save(commit=False)
         hero.campaign = campaign
         hero.strength, hero.dexterity, hero.mind = attrs.fue, attrs.des, attrs.men
@@ -114,7 +124,9 @@ class NewCampaignForm(forms.ModelForm):
         hero.mp = hero.max_mp = mana
         # AMBIGUO: se conceden 4 puntos de habilidad en el nivel 1 (el manual solo dice +4 por nivel).
         hero.skill_points = AE_RULESET.skill_points_per_level
+        hero.money = money
         hero.save()
+        give_starting_pack(hero)
         return campaign
 
 
@@ -205,3 +217,31 @@ class AttributePointsForm(forms.Form):
         hero.mp, hero.max_mp = recalculated_mana(hero.hero_class, attrs, hero.level, hero.mp, hero.max_mp)
         hero.save(update_fields=['strength', 'dexterity', 'mind', 'attribute_points', 'mp', 'max_mp'])
         return hero
+
+
+class WorldActionForm(forms.Form):
+    """Botón de la partida: moverse, comprar, vender, equiparse o quitarse algo.
+
+    Solo comprueba la forma; si la acción se puede hacer (hay camino, llega el dinero…) lo decide
+    el motor con el estado de la partida.
+    """
+
+    action = forms.ChoiceField(choices=[(a, a) for a in WORLD_ACTIONS])
+    place = forms.SlugField(max_length=MAX_ID_LEN, required=False)
+    item = forms.SlugField(max_length=MAX_ID_LEN, required=False)
+    shop = forms.SlugField(max_length=MAX_ID_LEN, required=False)
+    quantity = forms.IntegerField(min_value=1, max_value=MAX_QUANTITY, required=False)
+    revision = forms.IntegerField(min_value=0, max_value=MAX_REVISION)
+    request_id = forms.UUIDField()
+
+    def clean(self):
+        data = super().clean()
+        if self.errors:
+            return data
+        fields = {'place_id': data.get('place') or None, 'item_id': data.get('item') or None,
+                  'shop_id': data.get('shop') or None, 'quantity': data.get('quantity')}
+        try:  # el esquema de cada acción es el del motor: aquí no se repite
+            self.intent = Intent(data['action'], **{k: v for k, v in fields.items() if v is not None})
+        except IntentError as error:
+            raise forms.ValidationError(_('Petición no válida. Recarga la página e inténtalo de nuevo.')) from error
+        return data

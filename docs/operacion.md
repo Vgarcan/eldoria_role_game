@@ -38,14 +38,16 @@ Navegador ──► Vistas Django (game/views.py)
    - narra el resultado ya        - devuelve un resultado
      confirmado                     explícito
             │                         │
-            └──────────►  Base de datos (game/models.py)  ◄──┘
-                          Campaign, Hero, Foe, Turn, AIInvocation
+            └──────────►  Base de datos  ◄───────────────────┘
+                          game: Campaign, Hero, InventoryItem, Purchase, Foe, Turn, AIInvocation
+                          world (contenido): Place, Route, Asset, Item, Shop, ShopItem, Scenario
 ```
 
 Regla de oro del proyecto: **el motor decide, la IA solo propone y cuenta.**
 
 - El motor (`engine/`) es Python puro: no importa Django ni hace peticiones de red. Hay una prueba que lo vigila.
 - El modelo de IA nunca escribe en la base de datos ni fija PV, PX o recompensas. Su propuesta pasa un esquema estricto y, si no lo cumple, se convierte en una pregunta de aclaración sin efectos.
+- El **contenido del mundo** (app `world`: lugares, mapas, objetos, tiendas) es igual para todas las partidas y lo edita el administrador. Lo que cambia al jugar (lugar, dinero, inventario, compras) vive en `game`, separado por partida. Diseño completo en [docs/mundo.md](mundo.md).
 
 ## 2. Mapa del proyecto
 
@@ -61,8 +63,10 @@ Regla de oro del proyecto: **el motor decide, la IA solo propone y cuenta.**
 | `game/services.py` | **Corazón de la aplicación**: `submit_turn`, `narrate_turn`, `spawn_foe` |
 | `game/limits.py` | Límites de uso del Maestro de Juego: plazas para llamar al modelo (`model_slot`) y acciones por jugador (`turn_limit_reason`) |
 | `game/checks.py` | Comprobaciones de `manage.py check` sobre la configuración del Maestro de Juego (plazos, límites y conexión con Ollama) |
-| `game/scenes.py` | Imágenes de cada escenario (escena del chat, mapa, exterior) según `Campaign.scenario` |
-| `game/templatetags/game_ui.py` | Filtros de presentación: porcentajes de barras, segmentos de atributo, blasón de clase, nombres de habilidad, nombre numerado de cada enemigo (`foe_label`, `numbered`) y reloj de juego (`game_clock`, con la hora de inicio en `START_OF_ADVENTURE`) |
+| `game/scenes.py` | Imágenes fijas de cada escenario (escena del chat, mapa, exterior) según `Campaign.scenario`. Solo se usan con partidas sin lugar: si no, manda el lugar |
+| `game/world_state.py` | Puente entre la partida y el mundo: lugar de inicio (`start_place`, `ensure_place`), pack de inicio (`give_starting_pack`), lo que el motor ve del sitio (`surroundings`), existencias que quedan en la partida (`remaining_stock`) y cómo se guarda el resultado (`apply_world_outcome`) |
+| `game/templatetags/game_ui.py` | Filtros de presentación: porcentajes de barras, segmentos de atributo, blasón de clase, nombres de habilidad, nombre numerado de cada enemigo (`foe_label`, `numbered`), reloj de juego (`game_clock`, con la hora de inicio en `START_OF_ADVENTURE`), dinero (`coins`), duración de un camino (`travel_time`), tipos de lugar y de objeto, e imagen o icono de cada objeto (`item_art`, `item_icon`) |
+| `world/` | **Contenido del mundo** ([docs/mundo.md](mundo.md)): modelos (`models.py`: `Asset`, `Place`, `Route`, `Item`, `Shop`, `ShopItem`, `Scenario`), recortes del mapa (`maps.py`), admin con vista previa del mapa (`admin.py`) y el comando `seed_world_demo` |
 | `engine/` | Reglas del juego (ver tabla siguiente) |
 | `narrator/` | Maestro de Juego: contrato (`base.py`), versión falsa (`fake.py`), adaptador Ollama (`ollama.py`), frases de hechos (`facts.py`), banco de pruebas (`benchmark_cases.py`) |
 | `static/css/` | CSS por responsabilidad: `base/`, `layout/`, `components/`, `pages/` (detalle en la sección 13) |
@@ -72,7 +76,7 @@ Regla de oro del proyecto: **el motor decide, la IA solo propone y cuenta.**
 | `tools/i18n.py` | Extrae los textos traducibles, compila los catálogos y comprueba que no falte nada (sección 14) |
 | `locale/en/LC_MESSAGES/` | Traducción al inglés: `django.po` (se edita) y `django.mo` (compilado, también en Git) |
 | `locale/es/LC_MESSAGES/` | Textos de allauth y Django reescritos para tratar de «tú» (sección 14) |
-| `docs/` | Documentación: esta guía, reglas, auditoría, roadmap, POC original, referencias visuales y `legal/ogl.md` (cumplimiento de la OGL) |
+| `docs/` | Documentación: esta guía, el diseño del mundo (`mundo.md`), reglas, auditoría, roadmap, POC original, referencias visuales y `legal/ogl.md` (cumplimiento de la OGL) |
 | `LICENSE-OGL.txt` | Open Game License 1.0a y su Sección 15 (se muestra en `/licencia/`) |
 | `ruff.toml`, `requirements-dev.txt` | Configuración del linter y dependencias de desarrollo (Ruff) |
 | `.github/workflows/ci.yml` | CI en GitHub Actions (sección 9) |
@@ -82,13 +86,14 @@ Regla de oro del proyecto: **el motor decide, la IA solo propone y cuenta.**
 | Archivo | Contenido |
 |---|---|
 | `dice.py` | Dados: `DiceSpec` («2d10+3»), `DiceRoll` (tirada real), `RandomDice`, `FixedDice` (pruebas) |
-| `catalog.py` | Datos del reglamento: habilidades, armas, armaduras, escudos, razas, clases, kits iniciales |
+| `catalog.py` | Datos del reglamento: habilidades, armas, armaduras, escudos, razas, clases, lo que cada clase lleva puesto al empezar (`STARTER_KITS`) y los packs de inicio (`STARTER_PACKS`, `COMMON_PACK`) |
+| `economy.py` | Monedas (1 mo = 10 mp = 100 mc; todo se guarda en cobre), dinero inicial (2d10 mo) y precio de venta |
 | `ruleset.py` | `Ruleset`: todos los números del reglamento (dados, crítico, daño mínimo, PX, niveles, umbrales de muerte, dificultades, duración de cada acción). `AE_RULESET` es el de *Aventuras Épicas* |
 | `character.py` | Fórmulas de personaje: bonos, PV, maná, CA, ataque/daño, habilidades, reparto de puntos de atributo, equipo puesto (`Loadout`) y perfil de combate (`combat_profile`) |
 | `rules.py` | Pruebas, ataque, iniciativa, PX y niveles |
 | `combat.py` | Ronda de combate: tira la iniciativa que falte, ordena a los participantes y hace actuar a todos los enemigos en pie |
-| `actions.py` | Esquema de intenciones (`validate_intent`, que también fija la dificultad) y resolución de una acción (`resolve_intent`): atacar, pruebas, huir, descansar, estabilizarse, y el tiempo que pasa |
-| `state.py` / `results.py` | Estado de entrada (`HeroState` con atributos, equipo, PV e iniciativa; `FoeState`; `Combatant`, que el motor deriva) y resultados de salida |
+| `actions.py` | Esquema de intenciones (`validate_intent`, que también fija la dificultad) y resolución de una acción (`resolve_intent`): atacar, pruebas, huir, descansar, estabilizarse, moverse, comprar, vender, equiparse y quitarse algo, y el tiempo que pasa. Las acciones del mundo (`WORLD_ACTIONS`) solo las construye la aplicación desde los botones |
+| `state.py` / `results.py` | Estado de entrada (`HeroState` con atributos, equipo, PV, iniciativa, dinero y objetos; `FoeState`; `Combatant`, que el motor deriva; `Surroundings`, lo que hay en el sitio: caminos y lo que vende la tienda) y resultados de salida |
 | `bestiary.py` | Monstruos (de momento, el lobo), con su bono de iniciativa |
 
 **Rutas web**
@@ -105,6 +110,8 @@ Regla de oro del proyecto: **el motor decide, la IA solo propone y cuenta.**
 | `/partidas/<id>/` | `game:campaign_detail` | Pantalla de juego: Chat, Mundo, Héroe, Bolsa y Diario (`#chat`, `#mundo`… abre cada pestaña en móvil) |
 | `/partidas/<id>/turno/` | `game:turn_submit` | (POST) Enviar una acción |
 | `/partidas/<id>/turno/<turno>/narrar/` | `game:turn_narrate` | (POST) Narrar un turno ya resuelto: la página lo pide sola y también es el botón «Reintentar narración» |
+| `/partidas/<id>/accion/` | `game:world_action` | (POST) Acción de un botón del mundo: ir, comprar, vender, equiparse o quitarse algo. Vuelve a la página de la que venía (`next`, solo direcciones de este sitio) |
+| `/partidas/<id>/tienda/<tienda>/` | `game:shop` | Tienda: lo que vende, lo que compraría y el dinero del héroe. 404 si la tienda no está donde está el héroe |
 | `/partidas/<id>/habilidades/` | `game:hero_skills` | Repartir puntos de habilidad |
 | `/partidas/<id>/atributos/` | `game:hero_attributes` | Repartir puntos de atributo |
 | `/licencia/` | `main:license` | Texto de la OGL 1.0a (enlazado desde el pie) |
@@ -131,6 +138,7 @@ cp .env.example .env
 # 3. Base de datos y administrador
 .venv/Scripts/python.exe manage.py migrate
 .venv/Scripts/python.exe manage.py createsuperuser
+.venv/Scripts/python.exe manage.py seed_world_demo   # opcional: mundo de ejemplo (sección 10)
 
 # 4. Arrancar
 .venv/Scripts/python.exe manage.py runserver
@@ -175,7 +183,7 @@ Con `DJANGO_DEBUG=False`, `manage.py check` avisa (`game.W001`) si Ollama va por
 
 **Lo que fija `settings.py` (sin variable de entorno)**
 
-- **Orden de apps:** `main`, `accounts`, `game` van **antes** que allauth. Así nuestras plantillas sustituyen a las suyas.
+- **Orden de apps:** `main`, `accounts`, `world`, `game` van **antes** que allauth. Así nuestras plantillas sustituyen a las suyas.
 - **Usuario:** `AUTH_USER_MODEL = 'accounts.User'`. Login por email, verificación obligatoria. El registro pide email, nombre de usuario y contraseña dos veces.
 - **Redirecciones:** tras el login va a `/partidas/` y tras el logout a la portada.
 - **Base de datos:** sin `DATABASE_URL`, SQLite en `db.sqlite3`, en modo `IMMEDIATE` con 20 s de espera: si dos pestañas escriben a la vez, la segunda espera en vez de fallar con «database is locked». Con `DATABASE_URL=postgres://…`, PostgreSQL (sección 15).
@@ -185,7 +193,7 @@ Con `DJANGO_DEBUG=False`, `manage.py check` avisa (`game.W001`) si Ollama va por
 - **Seguridad HTTPS y tamaño de petición:** todo desactivado salvo con `DJANGO_HTTPS=True` (sección 15). Una petición de más de 6 MB se rechaza con 413 antes de leerla (`main.middleware.RequestSizeLimitMiddleware`).
 - **Idioma:** español e inglés (`LANGUAGES`). Los textos se escriben en español (`LANGUAGE_CODE = 'es'`). Manda el idioma del perfil; sin sesión, el selector o el navegador; si no, inglés (`LANGUAGE_FALLBACK = 'en'`). El middleware de idioma va **después** de `AuthenticationMiddleware` porque necesita al usuario. Detalle en la sección 14.
 - **Registro:** `ACCOUNT_ADAPTER = 'accounts.adapter.AccountAdapter'` guarda en el usuario el idioma con el que veía la web.
-- **Fotos de perfil:** se guardan en `media/avatars/` (`MEDIA_ROOT`, fuera de Git). En desarrollo las sirve `runserver` (solo con `DEBUG=True`); en producción tendrá que servirlas el servidor web.
+- **Archivos subidos:** las fotos de perfil en `media/avatars/` y las imágenes del mundo (mapas e ilustraciones) en `media/mundo/` (`MEDIA_ROOT`, fuera de Git). En desarrollo las sirve `runserver` (solo con `DEBUG=True`); en producción tendrá que servirlas el servidor web.
 - **Hora:** UTC.
 - **Estáticos:** `static/` en desarrollo; `collectstatic` los copia a `staticfiles/` para desplegar.
 - **Pruebas:** `manage.py test` usa su propio módulo, `_core/settings_test.py` (lo elige `manage.py`; S14). Parte de los normales y cambia solo esto: Maestro de Juego falso y una URL de Ollama que no resuelve, para que **las pruebas nunca llamen a Ollama** aunque `.env` lo configure; hasher de contraseñas rápido; sin clave de Ollama ni límites de acciones (las pruebas que los usan los activan con `override_settings`); SQLite salvo con `TEST_DATABASE_URL`; caché local; idioma por defecto español (`LANGUAGE_FALLBACK = 'es'`, porque las pruebas no envían cabecera de idioma; `main/test_i18n.py` prueba el inglés); y la consola calla. Si no hay `DJANGO_SECRET_KEY`, usa una de pruebas.
@@ -193,13 +201,14 @@ Con `DJANGO_DEBUG=False`, `manage.py check` avisa (`game.W001`) si Ollama va por
 ## 5. Qué puede hacer hoy un jugador
 
 1. Elegir idioma en la cabecera si hace falta (ES / EN), registrarse, confirmar el email e iniciar sesión. La cuenta se crea con el idioma con el que se veía la web.
-2. Crear una partida. Elige nombre (solo letras, espacios, guiones y apóstrofos, hasta 40), raza y clase, y el atributo racial si su raza lo pide (humano, elfo, semielfo). El servidor tira los atributos (4d6 sin el menor, el mayor al atributo principal de la clase), los PV (FUE + 1d6) y da el kit de equipo de la clase.
+2. Crear una partida. Elige nombre (solo letras, espacios, guiones y apóstrofos, hasta 40), raza y clase, y el atributo racial si su raza lo pide (humano, elfo, semielfo). El servidor tira los atributos (4d6 sin el menor, el mayor al atributo principal de la clase), los PV (FUE + 1d6) y el dinero (2d10 mo), y da el pack de inicio de la clase con su equipo puesto. La partida empieza en el lugar de inicio de su escenario, si existe (sección 10, `seed_world_demo`).
 3. Jugar en la pantalla de partida, con cinco secciones (en móvil, pestañas en la barra inferior; en pantallas de 1200 px o más, tres columnas: Héroe y Bolsa, Chat, Mundo y Diario):
-   - **Chat:** escena con el nombre del lugar, el turno y el día y la hora de juego encima (se puede plegar y la preferencia se recuerda), conversación con el Maestro de Juego, tiradas con los dados reales y cuadro de acción con ideas rápidas («Huir» en combate, «Descansar» fuera de él).
+   - **Chat:** escena con el nombre y la ilustración del lugar donde está el héroe, el turno y el día y la hora de juego encima (se puede plegar y la preferencia se recuerda), conversación con el Maestro de Juego, tiradas con los dados reales y cuadro de acción con ideas rápidas («Huir» en combate, «Descansar» fuera de él).
    - **Héroe:** atributos y bonos, PX, PV, maná (solo magos y clérigos), CA, ataque, daño, equipo y habilidades, con un aviso cuando hay puntos de atributo o de habilidad por repartir.
-   - **Mundo:** enemigos a la vista y mapa del escenario. En combate, los enemigos van primero y numerados («Lobo 1», «Lobo 2») con un botón de ataque para cada uno.
-   - **Bolsa:** vacía de momento (el inventario llega en la etapa 4).
+   - **Mundo:** el lugar actual con su mapa (entero, o el recorte de su zona en el mapa de fuera) y su descripción, los **caminos** con su duración y un botón «Ir», las **tiendas** del lugar con el botón «Entrar», y los enemigos a la vista. En combate, los enemigos van primero y numerados («Lobo 1», «Lobo 2») con un botón de ataque para cada uno, y los botones «Ir» se desactivan.
+   - **Bolsa:** el dinero y lo que lleva, con un botón para equiparse o quitarse cada arma, armadura o escudo.
    - **Diario:** turnos jugados, enemigos derrotados y crónica de hechos notables.
+   - **Tienda** (página propia): lo que queda a la venta en esta partida, con cantidad y «Comprar» (desactivado si no llega el dinero o no quedan), y, si la tienda compra, lo que le pagaría por cada cosa que lleva, con «Vender».
 4. Repartir los 4 puntos de habilidad iniciales en `/partidas/<id>/habilidades/` y, al llegar a los niveles 3, 6, 9…, los puntos de atributo en `/partidas/<id>/atributos/` (+1 por punto; cambian ataque, CA, habilidades y maná, pero no los PV máximos).
 5. Escribir acciones libres:
    - **Prueba de habilidad**, por ejemplo «busco huellas»: el motor tira 2d10 + bono contra 15, o contra 20 si el Maestro de Juego ve la tarea claramente difícil. El modelo nunca puede bajarla.
@@ -217,7 +226,14 @@ Con `DJANGO_DEBUG=False`, `manage.py check` avisa (`game.W001`) si Ollama va por
 7. Jugar en español o en inglés (sección 14). El idioma del perfil manda en la web y en el Maestro de Juego: se puede escribir en cualquiera de los dos y siempre responde en el elegido.
 8. Ver su **perfil** (`/perfil/`, desde su nombre en la cabecera): retrato, KPI (aventuras, turnos, enemigos derrotados, nivel más alto, pruebas superadas, acierto en combate, veces al borde de la muerte, clase favorita) y aventuras recientes. En **Ajustes** cambia la foto y el idioma.
 
-**Todavía no hay mundo.** No hay lugares, NPC ni misiones, y los enemigos no aparecen solos: para probar combates se añaden a mano con `spawn_foe` (sección 10).
+9. **Moverse, comerciar y cambiarse de equipo** con los botones de Mundo, Bolsa y la tienda. Sin enemigos en pie:
+   - **Ir** a un lugar cuesta el tiempo del camino.
+   - **Comprar o vender** cuesta 5 minutos de juego; el comerciante paga la mitad del valor.
+   - **Equiparse o quitarse algo** cuesta 1 minuto, con las armaduras y escudos que permite su clase.
+
+   Cada botón crea un turno que se ve en el chat («Ir a…», «Comprar Cuerda (10 m) ×2») con su resultado, sin pasar por el modelo. Escribir «voy a la posada» todavía no mueve al héroe: el Maestro de Juego no puede proponer estas acciones (roadmap, Etapa 4b).
+
+**El mundo es todavía de ejemplo.** Hay lugares, caminos, objetos y tiendas, pero no NPC ni misiones, y los enemigos no aparecen solos: para probar combates se añaden a mano con `spawn_foe` (sección 10).
 
 ## 6. Cómo funciona un turno por dentro
 
@@ -241,6 +257,20 @@ Todo ocurre en `game/services.py → submit_turn`:
 Estados de `Turn`: `received` → `rejected`, o bien `received` → `pending_narration` → `complete`. Ningún turno se queda en `received`: o se rechaza o caduca a los 5 minutos.
 
 Con la narración pendiente, `Turn.narration_state` dice qué muestra el chat: `queued` (aún no se ha pedido: la página la pide sola), `running` (alguien la está pidiendo: la página espera) o `failed` (falló: botón «Reintentar narración»).
+
+**Acciones del mundo (botones).** Ir, comprar, vender, equiparse y quitarse algo no pasan por `submit_turn`, sino por `submit_action` (vista `world_action`):
+
+1. El formulario (`WorldActionForm`) construye la intención (`move`, `buy`, `sell`, `equip`, `unequip`) a partir de claves: el lugar, el objeto, la tienda y la cantidad. Solo se aceptan esas cinco acciones (`WORLD_ACTIONS`).
+2. El turno se guarda con `source = action` y con un texto como «Ir a Bosque cercano» o «Comprar Cuerda (10 m) ×2» (`action_label`). Ese texto es el que se ve en el chat como lo que hace el jugador.
+3. Las garantías son las mismas que las de un turno escrito:
+   - Idempotencia por `request_id`: un doble clic no compra dos veces.
+   - Revisión vigente.
+   - Comprobaciones previas.
+   - Una sola transacción con la partida y el héroe bloqueados.
+4. Antes de resolver, `surroundings` le da al motor solo lo que hay en el sitio: los caminos que salen del lugar, o lo que vende **esa** tienda si está aquí, con las existencias que le quedan en esta partida. `apply_world_outcome` guarda el dinero, el equipo puesto, el inventario, el lugar y las compras.
+5. No se llama al modelo. La narración son las frases de hechos («Aria compra Cuerda (10 m) ×2 por 2 mo.») y, al llegar a un lugar, su descripción. El turno queda completo al momento. No ocupa plazas del modelo y no cuenta para el límite de acciones por jugador (`game/limits.py` solo cuenta `source = text`).
+
+El intérprete no puede proponer estas acciones: `validate_intent` las rechaza (S7). Si un día se pueden escribir, el intérprete tendrá que elegir entre los lugares y objetos visibles, como hace con los enemigos.
 
 ## 7. El Maestro de Juego (falso y Ollama)
 
@@ -296,9 +326,16 @@ Después de cualquier cambio, pasa las pruebas (sección 9). Si cambias una regl
 | Cambiar cuánto dura cada acción o la hora de inicio | `engine/ruleset.py` (`round_seconds`, `skill_check_seconds`, `rest_seconds`) y `game/templatetags/game_ui.py` (`START_OF_ADVENTURE`) | Provisional hasta diseñar la jornada |
 | Cambiar una fórmula (CA, maná, daño…) | `engine/character.py` | Pruebas en `engine/tests/test_character.py` |
 | Añadir un monstruo | `engine/bestiary.py` → `MONSTERS` (con su `initiative_bonus` si lo tiene) | Después: `tools/i18n.py update`, traduce su nombre en el `.po` y `compile`; luego `manage.py spawn_foe <partida> <clave>` |
-| Añadir un arma, armadura o escudo | `engine/catalog.py` | Los desplegables del modelo `Hero` salen del catálogo: ejecuta `makemigrations`. Traduce el nombre (sección 14) |
+| Añadir un tipo de arma, armadura o escudo **del reglamento** (una mecánica nueva) | `engine/catalog.py` | Los desplegables de `Hero` y de `world.Item` salen del catálogo: ejecuta `makemigrations`. Traduce el nombre (sección 14). Después, créale un objeto en el admin para que se pueda tener |
+| Añadir un objeto (una «Espada élfica», una poción, una gema) | Admin → Mundo → Objetos | Sin código. Si es arma, armadura o escudo, elige su base del manual. Nombre en los dos idiomas, valor en mc |
+| Cambiar un precio | Admin → Mundo → Objetos (valor) o Tiendas → artículo (precio en esa tienda) | El precio de la tienda manda; vacío, el valor del objeto. Lo que paga al comprar es el 50 % del **valor** |
+| Crear un lugar, registrarlo en un mapa o unir dos con un camino | Admin → Mundo → Lugares (caminos en la misma ficha) | Paso a paso en [docs/mundo.md §10](mundo.md#10-receta-construir-la-península). La clave (`slug`) no se cambia si ya hay partidas allí |
+| Crear una tienda | Admin → Mundo → Tiendas | En un lugar concreto; «compra objetos» decide si se puede vender en ella. Existencias vacías: sin límite |
+| Cambiar dónde empieza un escenario | Admin → Mundo → Escenarios | Las partidas ya empezadas no se mueven |
+| Cambiar cuánto paga un comerciante, el dinero inicial o el tope por compra | `engine/ruleset.py` (`sell_percent`, `starting_gold`, `max_quantity`) | Pruebas en `engine/tests/test_world_actions.py` |
+| Cambiar cuánto tarda comerciar o equiparse | `engine/ruleset.py` (`trade_seconds`, `equip_seconds`) | Moverse tarda lo que diga el camino o `entry_minutes` del lugar |
 | Añadir una habilidad | `engine/catalog.py` → `SKILLS` | El esquema de Ollama se actualiza solo; añade palabras clave en los dos idiomas en `narrator/fake.py`, un caso en `narrator/benchmark_cases.py` y traduce el nombre (sección 14) |
-| Cambiar el kit inicial de una clase | `engine/catalog.py` → `STARTER_KITS` | Solo afecta a héroes nuevos |
+| Cambiar lo que lleva una clase al empezar | `engine/catalog.py` → `STARTER_PACKS` y `COMMON_PACK` (qué lleva) y `STARTER_KITS` (qué lleva puesto, que debe salir de su pack) | Solo afecta a héroes nuevos. Los objetos se nombran por su clave del catálogo; una prueba comprueba que existen (`world/tests.py`) |
 | Añadir una acción nueva (p. ej. lanzar un hechizo) | `engine/actions.py` (esquema y resolución), `narrator/` (prompts y frases de hecho en los dos idiomas, versión falsa), plantilla `_turn_events.html` | Cada `ActionError` lleva un código; su texto traducido va en `ACTION_ERROR_TEXTS` (`game/services.py`). Sube `PROMPT_VERSION` y pasa el banco de pruebas |
 | Cambiar el texto de las pantallas | `game/templates/game/…` y `main/templates/main/…` | Todo texto va dentro de `{% translate %}` o `{% blocktranslate %}`; después, `tools/i18n.py update`, traducir y `compile` (sección 14) |
 | Añadir un texto que use el JS | `main/js_strings.py` y `t('clave')` de `static/js/core/i18n.js` | Nunca escribas textos visibles directamente en el JS |
@@ -308,7 +345,8 @@ Después de cualquier cambio, pasa las pruebas (sección 9). Si cambias una regl
 | Cambiar colores, tipografías o texturas | `static/css/base/variables.css` | Es la única fuente de tokens; el resto de CSS los usa |
 | Cambiar estilos de una pieza | `static/css/<capa>/<pieza>.css` (sección 13) | Cada página carga solo su CSS en `{% block css %}` |
 | Añadir o cambiar un icono | `main/templates/main/partials/_icons.html` | Se usa con `{% load ui %}{% icon 'nombre' %}`; trazo de 24×24 |
-| Cambiar las imágenes de un escenario | `game/scenes.py` y `static/imgs/scenes/` | Un escenario desconocido usa el inicial |
+| Cambiar la imagen o el mapa de un lugar | Admin → Mundo → Imágenes (subir) y Lugares (asignar) | Un lugar sin ilustración usa la del lugar de fuera |
+| Cambiar las imágenes fijas de un escenario (partidas sin lugar) | `game/scenes.py` y `static/imgs/scenes/` | Un escenario desconocido usa el inicial |
 | Cambiar el paisaje de la cabecera | `tools/gen_landscape.py` | Regenera los dos SVG (ver la cabecera del script) |
 | Cambiar cómo se ve un resultado del motor | `game/partials/_turn_events.html` y `_dice.html` | Estilos en `components/rolls.css` |
 | Cambiar el aspecto del login y registro | `accounts/templates/allauth/…` | El layout envuelve las páginas en `.auth-card` sobre el cielo nocturno |
@@ -316,7 +354,7 @@ Después de cualquier cambio, pasa las pruebas (sección 9). Si cambias una regl
 ## 9. Pruebas
 
 ```bash
-# Todo (motor + Django + narrador): 477 pruebas, unos 10-20 s (7 se omiten sin PostgreSQL)
+# Todo (motor + Django + narrador): 552 pruebas, unos 15-20 s (7 se omiten sin PostgreSQL)
 PYTHONIOENCODING=utf8 .venv/Scripts/python.exe manage.py test
 
 # Solo el motor, sin Django
@@ -341,6 +379,8 @@ Después añade a `.env` `TEST_DATABASE_URL=postgres://eldoria:elige-una-clave@l
 | `engine/tests/test_*.py` | Dados, catálogo, fórmulas, reglas, acciones e independencia del motor (analiza el código, no busca texto) |
 | `engine/tests/test_hardening.py` | Etapa 1 del motor: intenciones validadas, acciones desconocidas, maná al subir de nivel, muerte de monstruos, PV hasta −10, PX coherentes, datos inmutables |
 | `engine/tests/test_combat.py` | Etapa 2 del motor: iniciativa y orden, todos los enemigos actúan, fin del combate, acciones extra, huida, el combate contra dos lobos con huida, tiempo de cada acción, dificultad (S7), M13, `Ruleset`, `Loadout` y puntos de atributo |
+| `engine/tests/test_world_actions.py` | Etapa 4a del motor: monedas, dinero inicial y precio de venta, packs, objetos del héroe, campos de cada acción del mundo, que el intérprete no las pueda proponer, moverse, comprar, vender (también lo que no se lleva puesto), equiparse y quitarse algo, y sus rechazos (sin camino, sin dinero, sin existencias, clase, dos manos con escudo, en combate, moribundo) |
+| `world/tests.py` | Lugares (salidas, ancestros, ciclos, contenedores, zona dentro del mapa, también en la base de datos, ilustración heredada, idiomas), recortes del mapa, catálogo inicial con todo lo de los packs y mundo de ejemplo que se puede crear dos veces |
 | `accounts/tests.py` | Usuario, páginas de allauth con nuestro diseño, flujo de registro, verificación y login |
 | `accounts/test_profile.py` | KPI del perfil, aislamiento entre jugadores, ajustes de idioma y foto (recorte, WebP sin metadatos, formatos y tamaños rechazados, borrado de la anterior) |
 | `main/tests.py` | Portada, estáticos referenciados, página 404 y etiqueta de iconos |
@@ -353,6 +393,7 @@ Después añade a `.env` `TEST_DATABASE_URL=postgres://eldoria:elige-una-clave@l
 | `game/test_robust_ai.py` | Etapa 6: plazas del modelo (ocupadas, caducadas, liberadas tras un fallo), límite de acciones por minuto y por día, narración en segundo plano (en cola, en curso, reserva caducada, intentos, reserva perdida), objetivo ambiguo con dos lobos, vistas de la narración pendiente, nombre del héroe y comprobaciones de `manage.py check` |
 | `game/test_postgres.py` | Etapa 7, solo con PostgreSQL: dos turnos a la vez en una partida (solo aplica uno), el mismo turno resuelto dos veces, la misma petición dos veces, reparto de puntos desde dos pestañas, plazas del modelo con cinco llamadas, la misma narración pedida dos veces y enemigos que aparecen a la vez |
 | `game/test_ui.py` | Pantalla de juego: cinco pestañas, borrador conservado, rechazos sin duplicar, crónica, escenarios, escena plegable, enemigos numerados y primero en combate, filtros de presentación |
+| `game/test_world.py` | Etapa 4a en la aplicación: lugar y pack de inicio, partidas sin escenario, moverse, comprar y vender (existencias por partida, doble clic, revisión vieja, límite de acciones), equiparse, el intérprete no mueve al héroe, vistas (Mundo, Bolsa, tienda solo donde está, escena del lugar, `next` solo de este sitio, partida de otro), inglés, partidas antiguas y admin (inventario y compras de solo lectura) |
 | `narrator/tests.py` | Maestro de Juego falso y adaptador Ollama con respuestas simuladas, en español y en inglés, incluidas iniciativa y huida. Etapa 6: esquema completo, texto y nombre como datos JSON, plazo total (también con respuestas a gotas y en el reintento), respuesta enorme, cabecera `Authorization` y comprobación de cifras de la narración |
 
 Las pruebas usan una base de datos temporal y **nunca** llaman a Ollama. El banco de pruebas contra el modelo real es aparte (`benchmark_gm`). Los textos de las pruebas son ficticios: no uses nunca datos reales de personas.
@@ -361,8 +402,10 @@ Las pruebas usan una base de datos temporal y **nunca** llaman a Ollama. El banc
 
 **Admin** (`/admin/`, con el superusuario):
 
-- **Partidas:** cada una con su héroe y sus enemigos en línea, editables.
-- **Turnos:** solo lectura, con texto, estado, revisiones, intención, eventos y narración.
+- **Partidas:** cada una con su lugar actual, su héroe y sus enemigos en línea, editables.
+- **Objetos del inventario y compras:** solo lectura, para consultar qué lleva cada héroe y qué ha comprado cada partida. Se cambian jugando: editados a mano podrían dejar al héroe con dos armaduras puestas, y el motor rechazaría su siguiente turno.
+- **Turnos:** solo lectura, con origen (texto escrito o botón), texto, estado, revisiones, intención, eventos y narración.
+- **Mundo** ([docs/mundo.md](mundo.md)): imágenes, lugares (con sus caminos y la vista previa «así se ve en el juego»), caminos, objetos, tiendas (con sus artículos) y escenarios. Todo editable: es el contenido del juego.
 - **Invocaciones de IA:** solo lectura.
 - **Usuarios y emails:** allauth. El alta de usuario en el admin pide email (es único), además de nombre y contraseña. En la ficha están el idioma y la foto.
 
@@ -372,13 +415,15 @@ Las pruebas usan una base de datos temporal y **nunca** llaman a Ollama. El banc
 |---|---|
 | `manage.py spawn_foe <id_partida> lobo` | Añade un enemigo del bestiario a una partida. Herramienta de desarrollo mientras no hay encuentros |
 | `manage.py benchmark_gm <modelos…> --url <ollama>` | Compara modelos de Ollama con el banco de pruebas fijo |
+| `manage.py seed_world_demo` | Crea o actualiza el mundo de ejemplo: Villa del Roble con posada, almacén con tienda y bosque, y el escenario `villa_del_roble`. Se puede repetir. Las partidas de ese escenario que aún no tenían lugar empiezan en el pueblo al abrirlas ([docs/mundo.md §11](mundo.md#11-el-mundo-de-ejemplo)) |
 
 **Comandos estándar útiles:** `migrate`, `makemigrations`, `createsuperuser`, `check` (y `check --deploy` antes de desplegar), `showmigrations`, `collectstatic`, `createcachetable` (con `DJANGO_CACHE=db`), `shell`.
 
 ## 11. Base de datos y migraciones
 
 - **Desarrollo:** `db.sqlite3`, fuera de Git. Tiene 1 superusuario y ninguna partida (9-dic-2026).
-- **Migraciones de `game`:** `0001` inicial, `0002` héroe según el reglamento, `0003` equipo, `0004` enemigos y turnos, `0005` trazas de IA, `0006` idioma de la partida, `0007` lo quita: el idioma pasa al perfil (cada usuario hereda el de su partida más reciente), `0008` combate por rondas y reloj (iniciativa del héroe y de cada enemigo, bono de iniciativa y tiempo de juego de la partida), `0009` narración en segundo plano (`Turn.narration_started_at` y `narration_attempts`, índice por fecha de los turnos para el límite por jugador) y plazas del modelo (`ModelSlot`).
+- **Migraciones de `game`:** `0001` inicial, `0002` héroe según el reglamento, `0003` equipo, `0004` enemigos y turnos, `0005` trazas de IA, `0006` idioma de la partida, `0007` lo quita: el idioma pasa al perfil (cada usuario hereda el de su partida más reciente), `0008` combate por rondas y reloj (iniciativa del héroe y de cada enemigo, bono de iniciativa y tiempo de juego de la partida), `0009` narración en segundo plano (`Turn.narration_started_at` y `narration_attempts`, índice por fecha de los turnos para el límite por jugador) y plazas del modelo (`ModelSlot`), `0010` mundo en la partida (lugar actual, dinero, inventario, compras por tienda y origen de cada turno) y `0011` datos: los héroes que ya existían reciben su pack de inicio, con lo que llevaban puesto marcado, y 11 mo si no tenían dinero.
+- **Migraciones de `world`:** `0001` inicial (imágenes, lugares, caminos, objetos, tiendas, escenarios) y `0002` catálogo inicial de 31 objetos: armas, armaduras y escudos del manual y lo que traen los packs. `game 0010` depende de ella.
 - **Migraciones de `accounts`:** `0001` inicial, `0002` idioma y foto del usuario.
 - **Empezar de cero en desarrollo:** borra `db.sqlite3`, ejecuta `migrate` y `createsuperuser`.
 - **Comprobar que no faltan migraciones:** `manage.py makemigrations --check --dry-run`.
@@ -415,6 +460,16 @@ Las pruebas usan una base de datos temporal y **nunca** llaman a Ollama. El banc
 | «Esos puntos ya estaban repartidos» | Se envió el reparto de habilidades o de atributos dos veces (o desde dos pestañas). El primero vale; el segundo no cambia nada |
 | «No hay ningún combate del que huir» | Se intentó huir sin enemigos en pie. Es un rechazo normal: no gasta tiempo ni cambia nada |
 | `no such column: game_hero.initiative` (o `elapsed_seconds`) | Falta aplicar la migración `game 0008`: `manage.py migrate` |
+| `no such table: world_place` o `no such column: game_hero.money` | Faltan las migraciones de la Etapa 4a (`world 0001`–`0002`, `game 0010`–`0011`): `manage.py migrate` |
+| El panel Mundo enseña el mapa antiguo, sin caminos ni tiendas | La partida no tiene lugar: no existe un escenario con la clave de `Campaign.scenario`. Crea el escenario en el admin o ejecuta `seed_world_demo`; la partida pasa al lugar de inicio al abrirla |
+| «No puedes hacer eso con enemigos cerca» | Ir, comerciar y cambiarse de equipo no se pueden en combate. Es un rechazo normal: no gasta tiempo ni cambia nada |
+| «Comprar» sale desactivado en la tienda | No llega el dinero, ya no quedan existencias en esta partida o hay combate |
+| «Esa tienda no está donde estás» (404) | Se abrió la página de una tienda de otro lugar, por ejemplo con un enlace antiguo. Vuelve a la partida |
+| Un lugar no tiene mapa ni recorte | Ni él ni ningún lugar de fuera tiene zona registrada en un mapa. En el admin, la vista previa de su ficha lo dice ([docs/mundo.md §4](mundo.md#4-mapas-registrar-un-lugar-y-recortarlo)) |
+| «La zona tiene que caber entera en el mapa…» o «Para marcar la zona, el lugar de fuera tiene que tener mapa propio» en el admin | Las fracciones de la zona van de 0 a 1, y `x + ancho` y `y + alto` no pueden pasar de 1. El lugar de fuera necesita un mapa propio para registrar zonas en él |
+| La consola avisa «Faltan objetos del pack de inicio en el catálogo» | Se borró o renombró en el admin un objeto que usan los packs (`STARTER_PACKS`, `COMMON_PACK`). Los héroes nuevos nacen sin él: vuelve a crearlo con la misma clave |
+| No se puede borrar un objeto o un lugar en el admin | Un objeto está protegido mientras lo lleve algún héroe o lo venda alguna tienda. Un lugar, mientras haya una partida en él, sea el inicio de un escenario o tenga lugares dentro. Ojo: al borrar un lugar se borran también sus caminos y sus tiendas |
+| Las imágenes del mundo no se ven | Como las fotos de perfil: en desarrollo hace falta `DJANGO_DEBUG=True` para que `runserver` sirva `media/` |
 | «El estado de la partida cambió mientras actuabas» | Se envió una acción desde una página desactualizada (otra pestaña, doble envío). Recarga y repite |
 | Se necesita un enemigo para probar combate | `manage.py spawn_foe <id_partida> lobo` |
 | En el móvil solo se ve una sección de la partida | Es lo previsto: se cambia con la barra inferior. Sin JS se ven todas seguidas |
@@ -442,7 +497,8 @@ Estilo fantasía alineado con el POC (`docs/poc/`) y las referencias (`docs/refe
 | Cabecera | `main/partials/_header.html` | `_language_switch` (ES / EN), enlace al perfil con la foto |
 | Mis partidas | `game/campaign_list.html` | `_campaign_card` |
 | Crear héroe | `game/campaign_form.html` | `_choice_cards` (raza y clase como tarjetas) |
-| Partida | `game/campaign_detail.html` | `_chat_panel` (escena con título y turno encima, `_mini_hero`, `_status_banner`, `_turn`, `_turn_events`, `_dice`, `_gm_bubble`, `_composer`), `_hero_panel` (`_attr`), `_foes_panel` (primero en combate), `_world_panel`, `_bag_panel`, `_journal_panel`, `_bottom_nav`. La cabecera es más fina en esta página |
+| Partida | `game/campaign_detail.html` | `_chat_panel` (escena del lugar actual con título y turno encima, `_mini_hero`, `_status_banner`, `_turn`, `_turn_events`, `_dice`, `_gm_bubble`, `_composer`), `_hero_panel` (`_attr`), `_foes_panel` (primero en combate), `_world_panel` (lugar, `_place_map`, caminos con «Ir» y tiendas), `_bag_panel` (dinero e inventario con «Equipar»/«Quitar»), `_journal_panel`, `_bottom_nav`. Los botones del mundo llevan `_action_meta` (revisión, identificador de petición y adónde volver). La cabecera es más fina en esta página |
+| Tienda | `game/shop.html` | A la venta (cantidad y «Comprar») y «Te compraría» («Vender»), con `_item_art` (imagen del objeto o icono según su tipo) y `_action_meta` |
 | Habilidades | `game/hero_skills.html` | `_skill_table` (filas con botones +/−) |
 
 **CSS** (`static/css/`; `_styles.html` carga lo común y cada página añade lo suyo)
@@ -452,7 +508,7 @@ Estilo fantasía alineado con el POC (`docs/poc/`) y las referencias (`docs/refe
 | `base/` | `variables.css` (tokens y texturas de ruido SVG), `fonts.css`, `reset.css` (iconos, foco visible, movimiento reducido), `typography.css` (texto dorado `.gilded`), `textures.css` (superficies pergamino y noche) |
 | `layout/` | `container.css`, `header.css` (paisaje animado y menú), `footer.css`, `game-shell.css` (pestañas en móvil y tres columnas desde 75rem; el ancho de las columnas laterales es `--side`), `bottom-nav.css` |
 | `components/` | `ornaments.css` (esquinas doradas `.ornate`, títulos, separadores), `buttons.css`, `panels.css`, `forms.css`, `messages.css`, `badges.css`, `crest.css` (blasón de clase), `meters.css` (barras y atributos), `sky.css` (cielo nocturno), `chat.css`, `rolls.css` (tiradas y dados), `composer.css`, `status.css`, `choice-cards.css`, `steppers.css` |
-| `pages/` | `landing.css`, `auth.css`, `campaigns.css` (lista, creación y habilidades), `game.css` (paneles de la partida), `profile.css` (perfil, KPI y ajustes), `errors.css` |
+| `pages/` | `landing.css`, `auth.css`, `campaigns.css` (lista, creación y habilidades), `game.css` (paneles de la partida, mapa del lugar con sus zonas, bolsa, dinero y tienda; el mapa entero conserva su proporción y el recorte se ve apaisado), `profile.css` (perfil, KPI y ajustes), `errors.css` |
 
 **JS** (`static/js/`; `main.js` inicializa cada módulo y cada uno comprueba si su marcado existe)
 
@@ -472,7 +528,7 @@ Estilo fantasía alineado con el POC (`docs/poc/`) y las referencias (`docs/refe
 | `components/race-choices.js` | Muestra solo los atributos raciales que pide la raza elegida |
 | `components/embers.js`, `components/reveal.js` | Ascuas animadas en el cielo y aparición suave de bloques (se desactivan con movimiento reducido) |
 
-**Recursos:** las ilustraciones del POC son de baja resolución, así que se usan solo a su tamaño (escena, mapa, objetos, Maestro de Juego). Lo estructural es vectorial: paisaje SVG, iconos, blasones, esquinas y texturas generadas. Los blasones dependen de la clase (no hay retratos por héroe).
+**Recursos:** las ilustraciones del POC son de baja resolución, así que se usan solo a su tamaño (escena, mapa, objetos, Maestro de Juego). Lo estructural es vectorial: paisaje SVG, iconos, blasones, esquinas y texturas generadas. Los blasones dependen de la clase (no hay retratos por héroe). Las imágenes del mundo (mapas e ilustraciones de los lugares, imágenes de objetos) se suben en el admin y se sirven desde `media/mundo/`; el mundo de ejemplo usa copias de las del POC. El mapa de un lugar es un SVG con la imagen dentro: el recorte es su `viewBox` y las zonas son rectángulos encima.
 
 ## 14. Idiomas: español e inglés
 
@@ -503,6 +559,8 @@ La respuesta lleva `Content-Language` y `Vary: Accept-Language`, y `<html lang>`
 | Python de Django (vistas, formularios, servicios) | `gettext` / `gettext_lazy` | Catálogo |
 | Nombres del reglamento (razas, clases, armas, escudos, habilidades, monstruos) | Datos en español en `engine/` | En pantalla con el filtro `\|t`; el extractor los añade al catálogo. Los tamaños de escudo usan el contexto `escudo` (`\|t:'escudo'`), porque «Mediano» también es una raza |
 | Errores del motor | `ActionError(mensaje, código)` en `engine/actions.py` | El motor no conoce Django: `game/services.py` traduce por código con `ACTION_ERROR_TEXTS` |
+| Contenido del mundo (lugares, objetos, tiendas, escenarios) | Campos `name`/`name_en` y `description`/`description_en` de cada modelo de `world` | Se escriben en el admin, no en el catálogo. Sin inglés, se ve el español. En pantalla, `display_name`; para el Maestro de Juego, `name_in(idioma)` |
+| Dinero y duraciones en las frases de hechos | `narrator/facts.py` (`money_text`, `duration_text`) | mo/mp/mc en español y gp/sp/cp en inglés |
 | JS | `main/js_strings.py` | `{% ui_strings %}` los deja en la página y `t('clave')` los lee |
 | Maestro de Juego | `narrator/facts.py`, `narrator/fake.py`, `narrator/ollama.py` | Diccionarios propios por idioma, sin Django. El falso entiende palabras clave de los dos idiomas |
 
@@ -564,7 +622,7 @@ Todo se configura con variables de entorno: el mismo código sirve para desarrol
 3. `manage.py migrate`, `manage.py createcachetable` (con `DJANGO_CACHE=db`) y `manage.py collectstatic`.
 4. `manage.py check --deploy --fail-level WARNING`: no debe quedar ningún aviso que no hayas aceptado a sabiendas.
 5. **Servidor de aplicaciones (por decidir):** la aplicación es síncrona y sirve tanto WSGI (`_core.wsgi`) como ASGI (`_core.asgi`). Su plazo por petición tiene que ser mayor que `OLLAMA_QUEUE_WAIT + OLLAMA_TIMEOUT` (sección 4).
-6. **Servidor web delante (por decidir: nginx, Caddy…):** HTTPS, `/static/` desde `staticfiles/`, `/media/` desde `media/` (fotos de perfil; Django no los sirve con DEBUG desactivado) y un límite de cuerpo algo mayor que el de Django (por ejemplo, 8 MB). Con `DJANGO_BEHIND_PROXY=True`, que fije siempre `X-Forwarded-Proto`.
+6. **Servidor web delante (por decidir: nginx, Caddy…):** HTTPS, `/static/` desde `staticfiles/`, `/media/` desde `media/` (fotos de perfil e imágenes del mundo; Django no los sirve con DEBUG desactivado) y un límite de cuerpo algo mayor que el de Django (por ejemplo, 8 MB). Con `DJANGO_BEHIND_PROXY=True`, que fije siempre `X-Forwarded-Proto`.
 7. **Comprobación de salud:** `GET /salud/` → 200 si responden la base de datos y la caché, 503 si no (el detalle va al registro, no a la respuesta). No llama al modelo. Va exenta de la redirección a HTTPS para que el balanceador pueda preguntar por HTTP. Su `Host` debe estar en `DJANGO_ALLOWED_HOSTS`.
-8. **Copias de seguridad (por decidir dónde):** la base de datos con `pg_dump -Fc` y la carpeta `media/`. Una copia solo cuenta si se ha probado a restaurarla (`pg_restore` en una base vacía y `manage.py check`).
+8. **Copias de seguridad (por decidir dónde):** la base de datos con `pg_dump -Fc` y la carpeta `media/`, que guarda también los mapas e ilustraciones del mundo: sin ella, el contenido se queda sin imágenes. Una copia solo cuenta si se ha probado a restaurarla (`pg_restore` en una base vacía y `manage.py check`).
 9. **Licencia OGL:** `check --deploy` avisa (`main.W004`) mientras su Sección 15 esté incompleta: no publiques hasta resolverlo (`docs/legal/ogl.md`).

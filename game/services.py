@@ -6,6 +6,10 @@ corta con la partida bloqueada (revisión vigente, motor, efectos, evento, revis
 tras el commit, en la misma petición o en otra que pide la página. Un fallo del Maestro de
 Juego nunca revierte ni repite efectos ya confirmados, y ningún turno se queda atascado: o se
 resuelve, o se rechaza sin efectos, o queda con la narración por reintentar.
+
+Las acciones de los botones (moverse, comerciar, equiparse: `submit_action`) siguen el mismo
+camino sin el Maestro de Juego: la intención ya viene construida y el resultado se cuenta con
+los hechos confirmados y el texto del lugar.
 """
 from __future__ import annotations
 
@@ -22,15 +26,26 @@ from django.utils.module_loading import import_string
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
-from engine.actions import STABILIZE, EngineError, Intent, IntentError, resolve_intent, validate_intent
+from engine.actions import (
+    STABILIZE,
+    WORLD_ACTIONS,
+    EngineError,
+    Intent,
+    IntentError,
+    resolve_intent,
+    validate_intent,
+)
 from engine.bestiary import MONSTERS
 from engine.catalog import SKILLS
 from engine.dice import DiceRoller, RandomDice
 from engine.state import HERO_DIES_AT
 from narrator.base import GameMasterUnavailable, InterpretContext, NarrationContext, VisibleFoe
+from narrator.facts import event_lines, money_text
+from world.models import Place
 
 from .limits import ModelBusy, model_slot, turn_limit_reason
 from .models import AIInvocation, Campaign, Foe, Hero, Turn, narration_lease
+from .world_state import apply_world_outcome, item_names, place_names, surroundings
 
 logger = logging.getLogger(__name__)
 
@@ -62,7 +77,31 @@ ACTION_ERROR_TEXTS = {
     'target_down': gettext_lazy('%(target)s ya está fuera de combate.'),
     'no_combat': gettext_lazy('No hay ningún combate del que huir.'),
     'unknown_action': gettext_lazy('Esa acción todavía no se puede hacer en el juego.'),
+    'foes_near': gettext_lazy('No puedes hacer eso con enemigos cerca.'),
+    'no_exit': gettext_lazy('Desde aquí no se puede ir a %(place)s.'),
+    'not_for_sale': gettext_lazy('Aquí no venden %(item)s.'),
+    'out_of_stock': gettext_lazy('Solo quedan %(stock)s de %(item)s.'),
+    'not_enough_money': gettext_lazy('No te llega el dinero: cuesta %(cost)s y llevas %(money)s.'),
+    'no_buyer': gettext_lazy('Aquí nadie compra objetos.'),
+    'not_carried': gettext_lazy('No llevas %(item)s.'),
+    'not_enough_items': gettext_lazy('Solo llevas %(quantity)s de %(item)s.'),
+    'sell_equipped': gettext_lazy('Quítate %(item)s antes de venderlo.'),
+    'not_equippable': gettext_lazy('%(item)s no es algo que se pueda llevar puesto.'),
+    'already_equipped': gettext_lazy('Ya llevas puesto %(item)s.'),
+    'class_cannot_use': gettext_lazy('Tu clase (%(hero_class)s) no puede llevar %(item)s.'),
+    'two_handed_shield': gettext_lazy('Un arma a dos manos no se combina con escudo: quítate antes el escudo.'),
+    'not_equipped': gettext_lazy('No llevas puesto %(item)s.'),
 }
+
+# Lo que aparece como acción del jugador al pulsar un botón de la partida.
+ACTION_LABELS = {
+    'move': gettext_lazy('Ir a %(place)s'),
+    'buy': gettext_lazy('Comprar %(item)s%(times)s'),
+    'sell': gettext_lazy('Vender %(item)s%(times)s'),
+    'equip': gettext_lazy('Equipar %(item)s'),
+    'unequip': gettext_lazy('Quitarse %(item)s'),
+}
+ACTION_NOT_ALLOWED = gettext_lazy('Esa acción no se puede pedir desde un botón.')
 
 
 def campaign_language(campaign: Campaign) -> str:
@@ -95,11 +134,19 @@ def foe_label(campaign: Campaign, name: str, ref: str | None) -> str:
 
 
 def _localized_events(campaign: Campaign, events) -> tuple[dict, ...]:
-    """Eventos con los nombres de enemigos traducidos y numerados (el del héroe no se toca)."""
+    """Eventos con los nombres de enemigos traducidos y numerados (el del héroe no se toca), y los
+    de lugares y objetos en el idioma del jugador (`place_name`, `item_name`)."""
     hero_name = campaign.hero.name
+    language = campaign_language(campaign)
+    places = place_names((e['place'] for e in events if 'place' in e), language)
+    items = item_names((e['item'] for e in events if 'item' in e), language)
     result = []
     for event in events:
         event = dict(event)
+        if 'place' in event:
+            event['place_name'] = places.get(event['place'], event['place'])
+        if 'item' in event:
+            event['item_name'] = items.get(event['item'], event['item'])
         for key in ('attacker', 'target'):
             if key in event and event[key] != hero_name:
                 event[key] = foe_label(campaign, event[key], event.get(f'{key}_ref', event.get('ref')))
@@ -115,8 +162,18 @@ def action_error_text(campaign: Campaign, error: EngineError) -> str:
     if template is None:  # código nuevo sin traducir: mejor el mensaje del motor que nada
         return str(error)
     params = dict(error.params)
+    language = campaign_language(campaign)
     if 'target' in params:  # nombre del bestiario: en el idioma del jugador
         params['target'] = localized(campaign, params['target'])
+    if 'hero_class' in params:
+        params['hero_class'] = localized(campaign, params['hero_class']).lower()
+    if 'item' in params:
+        params['item'] = item_names([params['item']], language).get(params['item'], params['item'])
+    if 'place' in params:
+        params['place'] = place_names([params['place']], language).get(params['place'], params['place'])
+    for key in ('cost', 'money'):
+        if key in params:
+            params[key] = money_text(params[key], language)
     return in_language(campaign, template) % params
 
 
@@ -141,13 +198,14 @@ def _interpret_context(campaign: Campaign) -> InterpretContext:
                             language=campaign_language(campaign))
 
 
-def _claim(campaign: Campaign, request_id: uuid.UUID, text: str, expected_revision: int):
+def _claim(campaign: Campaign, request_id: uuid.UUID, text: str, expected_revision: int,
+           source: str = Turn.Source.TEXT):
     """Registra la petición. Devuelve (turno, creado). Una carrera duplicada no crea dos."""
     try:
         with transaction.atomic():
             turn = Turn.objects.create(
                 campaign=campaign, request_id=request_id, player_text=text,
-                revision_seen=expected_revision,
+                revision_seen=expected_revision, source=source,
             )
         return turn, True
     except IntegrityError:
@@ -185,11 +243,14 @@ def _resolve(turn: Turn, intent: Intent, dice: DiceRoller) -> Turn:
         if campaign.revision != turn.revision_seen:
             return _reject(turn, in_language(campaign, STALE_REASON), intent)
 
-        # El héroe también se bloquea: un reparto de habilidades simultáneo espera a este turno.
+        # El héroe también se bloquea: un reparto de habilidades simultáneo espera a este turno. Su
+        # inventario solo cambia aquí, con el héroe bloqueado.
         hero = Hero.objects.select_for_update().get(campaign=campaign)
+        inventory = {row.item.slug: row for row in hero.items.select_related('item')}
         foes = list(campaign.foes.select_for_update().filter(active=True).order_by('id'))
         try:
-            outcome = resolve_intent(dice, hero.to_state(), [f.to_state() for f in foes], intent)
+            outcome = resolve_intent(dice, hero.to_state(inventory.values()), [f.to_state() for f in foes], intent,
+                                     world=surroundings(campaign, intent))
         except EngineError as error:
             return _reject(turn, action_error_text(campaign, error), intent)
 
@@ -208,6 +269,7 @@ def _resolve(turn: Turn, intent: Intent, dice: DiceRoller) -> Turn:
                 hero.skill_points += sum(lu.skill_points for lu in outcome.level_ups)
                 hero.attribute_points += sum(lu.attribute_points for lu in outcome.level_ups)
                 changed += ['skill_points', 'attribute_points']
+            changed += apply_world_outcome(campaign, hero, inventory, outcome, intent)
             hero.save(update_fields=changed)  # solo lo que cambia: no pisa las habilidades
             after = {f.ref: f for f in outcome.foes}
             for foe in foes:
@@ -219,7 +281,7 @@ def _resolve(turn: Turn, intent: Intent, dice: DiceRoller) -> Turn:
                 foe.save(update_fields=['hp', 'active', 'initiative'])
             campaign.revision += 1
             campaign.elapsed_seconds += outcome.elapsed_seconds
-            campaign.save(update_fields=['revision', 'elapsed_seconds', 'updated_at'])
+            campaign.save(update_fields=['revision', 'elapsed_seconds', 'place', 'updated_at'])
 
         turn.intent = intent.as_dict()
         turn.events = list(outcome.events)
@@ -407,6 +469,64 @@ def submit_turn(
         return _reject(Turn.objects.get(pk=turn.pk), in_language(campaign, INTERNAL_ERROR), intent)
     if narrate or intent.action == 'clarify':
         return narrate_turn(turn, gm)
+    return turn
+
+
+def action_label(campaign: Campaign, intent: Intent) -> str:
+    """Cómo aparece en el chat la acción de un botón, en el idioma del jugador: «Ir a la Posada»."""
+    language = campaign_language(campaign)
+    params = {'times': f' ×{intent.quantity}' if (intent.quantity or 1) > 1 else ''}
+    if intent.place_id:
+        params['place'] = place_names([intent.place_id], language).get(intent.place_id, intent.place_id)
+    if intent.item_id:
+        params['item'] = item_names([intent.item_id], language).get(intent.item_id, intent.item_id)
+    return in_language(campaign, ACTION_LABELS[intent.action]) % params
+
+
+def _tell_facts(turn: Turn) -> Turn:
+    """Cierra un turno de botón sin el Maestro de Juego: los hechos confirmados y, al llegar a un
+    lugar, su descripción tal como la escribió quien creó el mundo."""
+    campaign = turn.campaign
+    language = campaign_language(campaign)
+    parts = [' '.join(event_lines(campaign.hero.name, _localized_events(campaign, turn.events), language))]
+    for event in turn.events:
+        if event.get('type') == 'move':
+            place = Place.objects.filter(slug=event['place']).first()
+            if place is not None and place.description_in(language):
+                parts.append(place.description_in(language))
+    turn.narration = '\n\n'.join(p for p in parts if p)
+    turn.status = Turn.Status.COMPLETE
+    turn.save(update_fields=['narration', 'status', 'updated_at'])
+    return turn
+
+
+def submit_action(
+    campaign: Campaign, *, request_id: uuid.UUID, intent: Intent, expected_revision: int,
+    dice: DiceRoller | None = None,
+) -> Turn:
+    """Acción de un botón de la partida (moverse, comprar, vender, equiparse, quitarse algo).
+
+    Mismas garantías que `submit_turn` (idempotente por `request_id`, revisión vigente, una sola
+    transacción con la partida bloqueada), pero sin llamar al modelo: ni cuenta para el límite de
+    acciones ni espera plaza. La autorización de la partida es previa.
+    """
+    if intent.action not in WORLD_ACTIONS:
+        raise TurnError(str(ACTION_NOT_ALLOWED))
+    text = action_label(campaign, intent)
+    turn, created = _claim(campaign, request_id, text, expected_revision, source=Turn.Source.ACTION)
+    if not created:
+        if turn.player_text != text:
+            raise TurnConflict(_('Este identificador de petición ya se usó con otra acción.'))
+        return turn  # reenvío (doble clic): no se repiten efectos
+    if reason := _precheck(turn, campaign):
+        return _reject(turn, reason)
+    try:
+        turn = _resolve(turn, intent, dice or RandomDice())
+    except Exception:  # noqa: BLE001 - la transacción se deshizo: el turno no tuvo efectos
+        logger.exception('Error interno al resolver la acción %s', turn.pk)
+        return _reject(Turn.objects.get(pk=turn.pk), in_language(campaign, INTERNAL_ERROR), intent)
+    if turn.status == Turn.Status.PENDING_NARRATION:
+        return _tell_facts(turn)
     return turn
 
 

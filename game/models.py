@@ -10,7 +10,7 @@ from engine.catalog import ARMORS, CLASSES, RACES, SHIELDS, WEAPONS
 from engine.character import Attributes, Loadout, combat_profile
 from engine.dice import DiceSpec
 from engine.rules import AE_RULESET, xp_to_next_level
-from engine.state import HERO_DIES_AT, Combatant, FoeState, HeroState
+from engine.state import HERO_DIES_AT, Carried, Combatant, FoeState, HeroState
 
 RACE_CHOICES = [(key, race.name) for key, race in RACES.items()]
 CLASS_CHOICES = [(key, cls.name) for key, cls in CLASSES.items()]
@@ -34,6 +34,9 @@ class Campaign(models.Model):
     revision = models.PositiveIntegerField(default=0)
     # Tiempo de juego transcurrido desde el inicio, en segundos (lo suma cada resultado del motor).
     elapsed_seconds = models.PositiveBigIntegerField('tiempo de juego (s)', default=0)
+    # Dónde está el héroe. Vacío mientras el escenario no tenga lugares (world.Scenario).
+    place = models.ForeignKey('world.Place', verbose_name='lugar', null=True, blank=True,
+                              on_delete=models.PROTECT, related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -78,6 +81,7 @@ class Hero(models.Model):
 
     skills = models.JSONField('habilidades', default=dict, blank=True)  # clave -> nivel
     skill_points = models.PositiveSmallIntegerField('puntos de habilidad', default=0)
+    money = models.PositiveIntegerField('dinero (mc)', default=0)  # en monedas de cobre (engine/economy.py)
     attribute_points = models.PositiveSmallIntegerField('puntos de atributo', default=0)
     # Iniciativa en el combate en curso; vacía fuera de combate (la gestiona el motor).
     initiative = models.SmallIntegerField('iniciativa', null=True, blank=True)
@@ -143,16 +147,63 @@ class Hero(models.Model):
         """Bono de ataque y daño del arma equipada."""
         return self.combat.attack
 
-    def to_state(self) -> HeroState:
+    def to_state(self, items=None) -> HeroState:
+        """Estado para el motor. `items` permite pasar el inventario ya leído (y bloqueado)."""
+        items = self.items.select_related('item') if items is None else items
         return HeroState(
             name=self.name, class_key=self.hero_class, level=self.level, xp=self.xp,
             attrs=self.attributes, skills=dict(self.skills), hp=self.hp, max_hp=self.max_hp,
             loadout=self.loadout, mp=self.mp, max_mp=self.max_mp, initiative=self.initiative,
+            money=self.money, items=tuple(i.to_carried() for i in items),
         )
 
     def to_combatant(self) -> Combatant:
         """El héroe como participante de combate (CA y ataque del motor)."""
         return self.to_state().combatant
+
+
+class InventoryItem(models.Model):
+    """Objeto que lleva el héroe, con sus unidades. `equipped`: una de ellas está puesta.
+
+    Lo que tiene puesto lo dice también `Hero.armor/shield/weapon` (la clave del reglamento, que
+    usa el motor). Los dos cambian juntos y solo por las acciones del motor (equipar, quitar).
+    """
+
+    hero = models.ForeignKey(Hero, on_delete=models.CASCADE, related_name='items')
+    item = models.ForeignKey('world.Item', verbose_name='objeto', on_delete=models.PROTECT, related_name='+')
+    quantity = models.PositiveSmallIntegerField('unidades', default=1)
+    equipped = models.BooleanField('puesto', default=False)
+
+    class Meta:
+        verbose_name = 'objeto del inventario'
+        verbose_name_plural = 'inventario'
+        ordering = ['id']
+        constraints = [
+            models.UniqueConstraint(fields=['hero', 'item'], name='inventory_unique_item'),
+            models.CheckConstraint(condition=Q(quantity__gte=1), name='inventory_quantity_gte_1'),
+        ]
+
+    def __str__(self):
+        return f'{self.item} ×{self.quantity}'
+
+    def to_carried(self) -> Carried:
+        return Carried(self.item.slug, self.item.spec, self.quantity, self.equipped)
+
+
+class Purchase(models.Model):
+    """Unidades que una partida ha comprado de un artículo: las existencias de cada tienda son
+    las mismas para todas las partidas al empezar y cada una gasta las suyas."""
+
+    campaign = models.ForeignKey(Campaign, on_delete=models.CASCADE, related_name='purchases')
+    offer = models.ForeignKey('world.ShopItem', on_delete=models.CASCADE, related_name='+')
+    quantity = models.PositiveIntegerField('unidades compradas', default=0)
+
+    class Meta:
+        verbose_name = 'compra'
+        constraints = [models.UniqueConstraint(fields=['campaign', 'offer'], name='purchase_unique_offer')]
+
+    def __str__(self):
+        return f'{self.quantity} × {self.offer_id} ({self.campaign_id})'
 
 
 class Foe(models.Model):
@@ -212,9 +263,14 @@ class Turn(models.Model):
         PENDING_NARRATION = 'pending_narration', 'Narración pendiente'
         COMPLETE = 'complete', 'Completo'
 
+    class Source(models.TextChoices):
+        TEXT = 'text', 'Texto del jugador'      # lo interpreta el Maestro de Juego
+        ACTION = 'action', 'Botón de la partida'  # moverse, comerciar, equiparse: sin modelo
+
     campaign = models.ForeignKey(Campaign, on_delete=models.CASCADE, related_name='turns')
     request_id = models.UUIDField('identificador de petición')
     player_text = models.CharField('acción', max_length=500)
+    source = models.CharField('origen', max_length=10, choices=Source.choices, default=Source.TEXT)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.RECEIVED)
     revision_seen = models.PositiveIntegerField('revisión mostrada al jugador')
     revision_after = models.PositiveIntegerField('revisión resultante', null=True, blank=True)

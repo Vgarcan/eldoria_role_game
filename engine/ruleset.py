@@ -51,14 +51,24 @@ class Ruleset:
     round_seconds: int = 6                   # una ronda de combate
     skill_check_seconds: int = 10 * 60       # una prueba fuera de combate
     rest_seconds: int = 8 * 60 * 60          # descansar
+    trade_seconds: int = 5 * 60              # comprar o vender
+    equip_seconds: int = 60                  # ponerse o quitarse una pieza de equipo
+
+    # Economía. Todo el dinero va en monedas de cobre (engine/economy.py: 1 mo = 10 mp = 100 mc).
+    starting_gold: DiceSpec = DiceSpec(2, 10)  # mo con que empieza el héroe: las del pack de inicio
+    sell_percent: int = 50                   # PROVISIONAL: lo que paga un comerciante, % del valor
+    max_quantity: int = 99                   # unidades como mucho en una compra o una venta
 
     def __post_init__(self):
         for name in ('xp_per_level', 'max_level', 'hp_die', 'attribute_point_every', 'skill_points_per_level',
                      'extra_action_every', 'class_bonus_every', 'min_damage', 'round_seconds',
-                     'skill_check_seconds', 'rest_seconds'):
+                     'skill_check_seconds', 'rest_seconds', 'trade_seconds', 'equip_seconds',
+                     'sell_percent', 'max_quantity'):
             value = getattr(self, name)
             if type(value) is not int or value < 1:
                 raise ValueError(f'{name} debe ser un entero >= 1')
+        if self.sell_percent > 100:
+            raise ValueError('sell_percent no puede pasar de 100: vender no puede dar más de lo que vale')
         natural_max = self.attack_dice.count * self.attack_dice.sides
         if not self.attack_dice.count <= self.crit_min <= natural_max:
             raise ValueError(f'crit_min debe estar entre {self.attack_dice.count} y {natural_max}')

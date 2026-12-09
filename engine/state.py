@@ -5,12 +5,114 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from types import MappingProxyType
 
+from .catalog import ARMORS, SHIELDS, WEAPONS
 from .character import Attributes, Loadout, combat_profile
 from .dice import DiceSpec
 from .ruleset import AE_RULESET, Ruleset
 
 HERO_DIES_AT = AE_RULESET.hero_dies_at        # −10: los personajes mueren a −10 PV (manual)
 MONSTER_DIES_AT = AE_RULESET.monster_dies_at  # 0. AMBIGUO: el manual solo define la muerte de personajes
+
+# Tipos de objeto. Los tres primeros se equipan, cada uno en su hueco del `Loadout`, y su
+# mecánica sale del catálogo del motor (`base`); el resto solo se lleva, se compra y se vende.
+ITEM_KINDS = ('weapon', 'armor', 'shield', 'gear', 'consumable', 'treasure')
+SLOT_TABLES = {'weapon': WEAPONS, 'armor': ARMORS, 'shield': SHIELDS}
+
+
+def _money(value, what: str) -> int:
+    if type(value) is not int or value < 0:
+        raise ValueError(f'{what} debe ser un entero >= 0')
+    return value
+
+
+@dataclass(frozen=True)
+class ItemSpec:
+    """Qué es un objeto: su tipo, lo que vale (en cobre) y, si se equipa, su clave en el catálogo.
+
+    El nombre, la descripción y la imagen son contenido de la aplicación: al motor no le hacen falta.
+    """
+
+    kind: str
+    value: int
+    base: str | None = None
+
+    def __post_init__(self):
+        if self.kind not in ITEM_KINDS:
+            raise ValueError(f'Tipo de objeto desconocido: {self.kind!r}')
+        _money(self.value, 'value')
+        table = SLOT_TABLES.get(self.kind)
+        if table is None and self.base is not None:
+            raise ValueError(f'Un objeto de tipo {self.kind} no tiene base en el catálogo')
+        if table is not None and self.base not in table:
+            raise ValueError(f'Base desconocida para {self.kind}: {self.base!r}')
+
+    @property
+    def slot(self) -> str | None:
+        """Hueco del equipo que ocupa (None = no se equipa)."""
+        return self.kind if self.kind in SLOT_TABLES else None
+
+
+@dataclass(frozen=True)
+class Carried:
+    """Objeto que lleva el héroe. `ref` es su identificador en el catálogo de objetos.
+
+    Con varias unidades, `equipped` dice que una de ellas está puesta (tres dagas, una en la mano).
+    """
+
+    ref: str
+    spec: ItemSpec
+    quantity: int
+    equipped: bool = False
+
+    def __post_init__(self):
+        if type(self.quantity) is not int or self.quantity < 1:
+            raise ValueError('quantity debe ser un entero >= 1')
+        if self.equipped and self.spec.slot is None:
+            raise ValueError(f'{self.ref} no se puede llevar puesto')
+
+
+@dataclass(frozen=True)
+class Offer:
+    """Lo que vende un comerciante: el objeto, su precio de venta y sus existencias (None = sin fin)."""
+
+    ref: str
+    spec: ItemSpec
+    price: int
+    stock: int | None = None
+
+    def __post_init__(self):
+        _money(self.price, 'price')
+        if self.stock is not None:
+            _money(self.stock, 'stock')
+
+
+@dataclass(frozen=True)
+class Exit:
+    """Lugar al que se puede ir desde aquí y los minutos de juego que lleva llegar."""
+
+    ref: str
+    minutes: int
+
+    def __post_init__(self):
+        _money(self.minutes, 'minutes')
+
+
+@dataclass(frozen=True)
+class Surroundings:
+    """Lo que el motor necesita saber del sitio donde está el héroe: adónde puede ir y, si está
+    tratando con un comerciante, qué vende y si compra."""
+
+    exits: tuple[Exit, ...] = ()
+    offers: tuple[Offer, ...] = ()
+    buys: bool = False
+
+    def __post_init__(self):
+        for name in ('exits', 'offers'):
+            values = tuple(getattr(self, name))
+            refs = [v.ref for v in values]
+            if len(refs) != len(set(refs)):
+                raise ValueError(f'Referencias repetidas en {name}')
+            object.__setattr__(self, name, values)
 
 
 @dataclass(frozen=True)
@@ -76,7 +178,8 @@ class HeroState:
 
     Guarda los datos de origen (atributos, nivel, equipo, PV); la CA, el ataque y el daño los
     deriva el motor (`combatant`), así no pueden desincronizarse del equipo o los atributos.
-    `initiative` es su iniciativa en el combate en curso (None = fuera de combate).
+    `initiative` es su iniciativa en el combate en curso (None = fuera de combate). `money` va en
+    monedas de cobre e `items` son los objetos que lleva; `loadout` dice qué tiene puesto.
     """
 
     name: str
@@ -91,6 +194,8 @@ class HeroState:
     mp: int = 0
     max_mp: int = 0
     initiative: int | None = None
+    money: int = 0
+    items: tuple[Carried, ...] = ()
 
     def __post_init__(self):
         if self.level < 1:
@@ -107,6 +212,16 @@ class HeroState:
             raise ValueError('initiative debe ser un entero o None')
         if any(not isinstance(v, int) or v < 0 for v in self.skills.values()):
             raise ValueError('los niveles de habilidad deben ser enteros >= 0')
+        _money(self.money, 'money')
+        items = tuple(self.items)
+        if any(not isinstance(i, Carried) for i in items):
+            raise ValueError('items debe contener objetos Carried')
+        if len({i.ref for i in items}) != len(items):
+            raise ValueError('Objetos repetidos: cada uno va una vez, con su cantidad')
+        worn = [i.spec.slot for i in items if i.equipped]
+        if len(worn) != len(set(worn)):
+            raise ValueError('Dos objetos puestos en el mismo hueco del equipo')
+        object.__setattr__(self, 'items', items)
         # Copia de solo lectura: cambiar el diccionario original no altera este estado.
         object.__setattr__(self, 'skills', MappingProxyType(dict(self.skills)))
 

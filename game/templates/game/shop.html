@@ -1,0 +1,83 @@
+{% extends 'main/base.html' %}
+{% load static i18n ui game_ui %}
+
+{% block title %}{{ shop.display_name }} · {% translate 'Crónicas de Eldoria' %}{% endblock %}
+{% block body_class %}page-campaigns{% endblock %}
+
+{% block css %}
+  <link rel="stylesheet" href="{% static 'css/pages/campaigns.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages/game.css' %}">
+{% endblock %}
+
+{% block content %}
+  {% url 'game:shop' pk=campaign.pk shop=shop.slug as here %}
+  <section class="section">
+    <div class="container container--form">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">{% icon 'pin' %}{{ shop.place.display_name }}</p>
+          <h1>{{ shop.display_name }}</h1>
+        </div>
+        <a class="btn btn--ghost btn--sm" href="{% url 'game:campaign_detail' pk=campaign.pk %}">{% icon 'arrow-left' %}{% translate 'Volver a la partida' %}</a>
+      </div>
+
+      {% if shop.display_description %}<p class="shop-intro">{{ shop.display_description|linebreaksbr }}</p>{% endif %}
+      <p class="purse purse--page">{% icon 'pouch' %}<span>{% blocktranslate with name=hero.name %}Dinero de {{ name }}{% endblocktranslate %}</span><b>{{ hero.money|coins }}</b></p>
+      {% if in_combat %}<p class="message message--error">{% icon 'bolt' %}<span>{% translate 'No puedes comerciar con enemigos cerca.' %}</span></p>{% endif %}
+
+      <div class="panel ornate">
+        <h2 class="panel__title">{% icon 'pouch' %}{% translate 'A la venta' %}</h2>
+        {% if offers %}
+          <ul class="panel-list action-list">
+            {% for offer in offers %}
+              <li class="action-row item">
+                {% include 'game/partials/_item_art.html' with item=offer.item %}
+                <span class="action-row__text">
+                  <span class="item__name">{{ offer.item.display_name }}</span>
+                  <span class="item__desc">{{ offer.item|item_kind }} · <b>{{ offer.price|coins }}</b>{% if offer.left is not None %} · {% blocktranslate count n=offer.left %}queda {{ n }}{% plural %}quedan {{ n }}{% endblocktranslate %}{% endif %}</span>
+                </span>
+                <form class="trade-form" method="post" action="{% url 'game:world_action' pk=campaign.pk %}">
+                  <input type="hidden" name="action" value="buy"><input type="hidden" name="item" value="{{ offer.item.slug }}"><input type="hidden" name="shop" value="{{ shop.slug }}">
+                  {% include 'game/partials/_action_meta.html' with next=here %}
+                  <label class="visually-hidden" for="buy-{{ offer.item.slug }}">{% translate 'Unidades' %}</label>
+                  <input class="trade-form__qty" id="buy-{{ offer.item.slug }}" type="number" name="quantity" value="1" min="1" max="{% if offer.left is not None %}{{ offer.left|default:1 }}{% else %}99{% endif %}" inputmode="numeric">
+                  <button class="btn btn--sm btn--gold" type="submit"{% if in_combat or not offer.affordable or offer.left == 0 %} disabled{% endif %}>{% translate 'Comprar' %}</button>
+                </form>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="panel__text">{% translate 'Ahora mismo no tiene nada a la venta.' %}</p>
+        {% endif %}
+      </div>
+
+      {% if shop.buys %}
+        <div class="panel ornate">
+          <h2 class="panel__title">{% icon 'scroll' %}{% translate 'Te compraría' %}</h2>
+          {% if sellable %}
+            <ul class="panel-list action-list">
+              {% for offer in sellable %}
+                <li class="action-row item">
+                  {% include 'game/partials/_item_art.html' with item=offer.item %}
+                  <span class="action-row__text">
+                    <span class="item__name">{{ offer.item.display_name }}{% if offer.row.quantity > 1 %} <span class="item__count">×{{ offer.row.quantity }}</span>{% endif %}</span>
+                    <span class="item__desc">{% blocktranslate with price=offer.price|coins %}Te paga {{ price }} por unidad{% endblocktranslate %}{% if offer.row.equipped %} · <b class="item__worn">{% translate 'Puesto' %}</b>{% endif %}</span>
+                  </span>
+                  <form class="trade-form" method="post" action="{% url 'game:world_action' pk=campaign.pk %}">
+                    <input type="hidden" name="action" value="sell"><input type="hidden" name="item" value="{{ offer.item.slug }}"><input type="hidden" name="shop" value="{{ shop.slug }}">
+                    {% include 'game/partials/_action_meta.html' with next=here %}
+                    <label class="visually-hidden" for="sell-{{ offer.item.slug }}">{% translate 'Unidades' %}</label>
+                    <input class="trade-form__qty" id="sell-{{ offer.item.slug }}" type="number" name="quantity" value="1" min="1" max="{{ offer.row.quantity }}" inputmode="numeric">
+                    <button class="btn btn--sm" type="submit"{% if in_combat or offer.last_worn %} disabled{% if offer.last_worn %} title="{% translate 'Quítatelo antes de venderlo' %}"{% endif %}{% endif %}>{% translate 'Vender' %}</button>
+                  </form>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="panel__text">{% translate 'No llevas nada que vender.' %}</p>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

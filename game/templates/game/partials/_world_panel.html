@@ -3,20 +3,70 @@
   <h2 class="page-title" id="titulo-mundo">{% icon 'map' %}{% translate 'Mundo' %}</h2>
   {% if foes %}{% include 'game/partials/_foes_panel.html' %}{% endif %}
 
-  <div class="panel ornate">
-    <figure class="world-map">
-      <img src="{% static scene.map %}" alt="{% blocktranslate with place=scene.name %}Mapa de {{ place }}{% endblocktranslate %}" width="397" height="137" loading="lazy">
-      <span class="world-map__pin" aria-hidden="true">{% icon 'pin' %}</span>
-      <figcaption>{{ scene.name }}</figcaption>
-    </figure>
-    <div class="place">
-      <img src="{% static scene.exterior %}" alt="" width="142" height="125" loading="lazy">
-      <div>
-        <h3>{{ scene.name }}</h3>
-        <p>{% translate 'Escenario de la partida.' %}</p>
+  {% if place %}
+    {# El lugar donde está el héroe: contenido del mundo (app world), con su mapa o su recorte. #}
+    <div class="panel ornate">
+      {% if place_map %}{% include 'game/partials/_place_map.html' with view=place_map %}{% endif %}
+      <div class="place place--current">
+        {% if place.image %}<img src="{{ place.image.file.url }}" alt="" width="142" height="125" loading="lazy">{% endif %}
+        <div>
+          <p class="place__kind">{{ place|place_kind }}{% for outer in place.ancestors %} · {{ outer.display_name }}{% endfor %}</p>
+          <h3>{{ place.display_name }}</h3>
+        </div>
+      </div>
+      {% if place.display_description %}<p class="place__text">{{ place.display_description|linebreaksbr }}</p>{% endif %}
+    </div>
+
+    <div class="panel ornate">
+      <h3 class="panel__title">{% icon 'compass' %}{% translate 'Caminos' %}</h3>
+      {% if exits %}
+        <ul class="panel-list action-list">
+          {% for exit, minutes in exits %}
+            <li class="action-row">
+              <span><span class="item__name">{{ exit.display_name }}</span><span class="item__desc">{{ exit|place_kind }} · {{ minutes|travel_time }}</span></span>
+              <form method="post" action="{% url 'game:world_action' pk=campaign.pk %}">
+                <input type="hidden" name="action" value="move"><input type="hidden" name="place" value="{{ exit.slug }}">
+                {% include 'game/partials/_action_meta.html' %}
+                <button class="btn btn--sm" type="submit"{% if foes %} disabled title="{% translate 'No puedes irte con enemigos cerca' %}"{% endif %}>{% translate 'Ir' %}</button>
+              </form>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="calm-line">{% icon 'compass' %}{% translate 'Desde aquí no sale ningún camino.' %}</p>
+      {% endif %}
+    </div>
+
+    {% if shops %}
+      <div class="panel ornate">
+        <h3 class="panel__title">{% icon 'pouch' %}{% translate 'Comercio' %}</h3>
+        <ul class="panel-list action-list">
+          {% for shop in shops %}
+            <li class="action-row">
+              <span><span class="item__name">{{ shop.display_name }}</span>{% if shop.display_description %}<span class="item__desc">{{ shop.display_description|truncatewords:14 }}</span>{% endif %}</span>
+              <a class="btn btn--sm btn--gold" href="{% url 'game:shop' pk=campaign.pk shop=shop.slug %}">{% translate 'Entrar' %}</a>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+  {% else %}
+    {# Escenario sin lugares todavía: la imagen fija del escenario. #}
+    <div class="panel ornate">
+      <figure class="world-map">
+        <img src="{% static scene.map %}" alt="{% blocktranslate with place=scene.name %}Mapa de {{ place }}{% endblocktranslate %}" width="397" height="137" loading="lazy">
+        <span class="world-map__pin" aria-hidden="true">{% icon 'pin' %}</span>
+        <figcaption>{{ scene.name }}</figcaption>
+      </figure>
+      <div class="place">
+        <img src="{% static scene.exterior %}" alt="" width="142" height="125" loading="lazy">
+        <div>
+          <h3>{{ scene.name }}</h3>
+          <p>{% translate 'Escenario de la partida.' %}</p>
+        </div>
       </div>
     </div>
-  </div>
+  {% endif %}
 
   {% if not foes %}{% include 'game/partials/_foes_panel.html' %}{% endif %}
 </section>

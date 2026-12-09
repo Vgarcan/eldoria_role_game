@@ -8,8 +8,8 @@ Plan de trabajo a partir de la [auditoría del 9 de diciembre de 2026](auditoria
 |---|---|---|
 | 0. Recuperación | Hecha | Visión, POC y referencias en `docs/` |
 | 1. Base técnica | Hecha | Django, settings por entorno (desarrollo, pruebas y producción), usuario propio, allauth y aislamiento probado. Git en GitHub, PostgreSQL configurable y CI con Ruff; las pruebas de concurrencia pasan con PostgreSQL 16 en la CI (9-dic) |
-| 2. Motor mínimo | En parte | Hecho: dados, héroe, combate por rondas contra varios enemigos con iniciativa, huida, pruebas de habilidad, PX y niveles, reparto de atributos, moribundo, descanso y reloj de juego. Falta: inventario, comercio y movimiento |
-| 3. Aventura vertical | Sin empezar | No hay lugares, NPC, misiones ni encuentros |
+| 2. Motor mínimo | Hecha | Dados, héroe, combate por rondas contra varios enemigos con iniciativa, huida, pruebas de habilidad, PX y niveles, reparto de atributos, moribundo, descanso y reloj de juego. Desde la Etapa 4a (9-dic), también movimiento, inventario, comercio y cambio de equipo |
+| 3. Aventura vertical | En parte | Hecho (Etapa 4a, 9-dic): sistema de mundo reutilizable con lugares, mapas con recortes, caminos, objetos, tiendas y escenarios, más un mundo de ejemplo ([docs/mundo.md](mundo.md)). Falta: NPC, misiones, encuentros y el contenido de verdad |
 | 4. IA real | Hecha (adelantada) | Adaptador Ollama, `qwen3.5:9b` elegido con banco de pruebas en español e inglés, trazas. Robustez hecha (9-dic): plazo total, tope de llamadas, límite por jugador, narración en segundo plano y defensas S7/S12 |
 | 5. MVP web | En parte | Hecho (9-dic): rediseño fantasía del POC, cinco secciones, móvil con barra inferior, escritorio a tres columnas, pantalla de partida despejada y juego en español e inglés según el navegador. Falta: la prueba de extremo a extremo |
 
@@ -19,7 +19,8 @@ Plan de trabajo a partir de la [auditoría del 9 de diciembre de 2026](auditoria
 Etapa 1  Asegurar lo construido      ← HECHA (9-dic)
 Etapa 2  Motor listo para el mundo   ← HECHA (9-dic)
 Etapa 3  Bucle jugable en móvil      ← HECHA (9-dic), salvo revisión en móvil real
-Etapa 4  Aventura vertical: Villa del Roble   ← necesita tu trasfondo
+Etapa 4a Mundo reutilizable, movimiento, inventario y comercio   ← HECHA (9-dic)
+Etapa 4b Aventura vertical: Villa del Roble   ← necesita tu trasfondo
 Etapa 5  Identidad visual del POC    ← HECHA (9-dic)
 Etapa 6  IA robusta                  ← HECHA (9-dic), salvo ampliar el banco con casos del mundo (llega con la etapa 4)
 Etapa 7  Producción                  ← casi hecha (9-dic): falta la Sección 15 de la OGL y decidir dónde desplegar
@@ -98,17 +99,56 @@ La etapa 2 iba antes que el mundo porque construirlo sobre los fallos de entonce
 
 **Objetivo:** la "definición de terminado del MVP" del README: crear un héroe, investigar los cazadores desaparecidos, hablar con Borin, comprar suministros, explorar, resolver la misión y retomar la partida.
 
-**Necesita de ti:** el trasfondo de Villa del Roble, como mínimo lugares, NPC con su papel y la estructura de la misión con sus pistas y su final. El motor no inventará contenido.
+Se divide en dos partes. La 4a construye el sistema y no necesita contenido. La 4b lo llena con el trasfondo.
+
+### Etapa 4a: Mundo reutilizable, movimiento, inventario y comercio
+
+**Hecha el 9-dic.** Diseño y receta para construir la península: [docs/mundo.md](mundo.md).
+
+- [x] **App `world`** con el contenido, igual para todas las partidas y editable en el admin:
+  - [x] Lugares jerárquicos: región, reino, ciudad, paraje, edificio y estancia.
+  - [x] Imágenes reutilizables (mapas, ilustraciones, retratos y objetos), con su ancho, alto y autoría.
+  - [x] Caminos entre lugares.
+  - [x] Catálogo de objetos con nombre en los dos idiomas, imagen, valor y base mecánica del manual.
+  - [x] Tiendas con precio y existencias.
+  - [x] Escenarios con su lugar de inicio.
+- [x] **Mapas:** cada lugar se registra en el mapa del lugar de fuera, y el juego enseña el mapa entero o el recorte de su zona (`viewBox` de SVG, sin generar imágenes). Vista previa en el admin.
+- [x] **Estado por partida:** lugar actual, dinero, inventario con lo puesto y compras por tienda. El contenido no cambia al jugar.
+- [x] **Acciones nuevas en el motor:** `move`, `buy`, `sell`, `equip` y `unequip`.
+  - [x] Validadas como las demás, con códigos de error propios.
+  - [x] Rechazadas con enemigos en pie.
+  - [x] Cada una con su tiempo de juego.
+  - [x] Llegan de botones y el intérprete no puede proponerlas (S7). Se resuelven sin llamar al modelo y no cuentan para el límite de acciones.
+- [x] **Bolsa:** dinero e inventario, con botones para equiparse y quitarse cada pieza.
+- [x] **Mundo:** lugar actual con su mapa o recorte, caminos con su duración y botón «Ir», y tiendas con su página propia para comprar y vender.
+- [x] **Escena del chat:** nombre e ilustración del lugar donde está el héroe, heredada del lugar de fuera si no tiene una propia.
+- [x] **Packs de inicio del manual y 2d10 mo** para los héroes nuevos. Los existentes recibieron su pack y 11 mo (migración `game 0011`).
+- [x] **Mundo de ejemplo** (`manage.py seed_world_demo`): Villa del Roble con posada, almacén con tienda y bosque. Textos marcados «(Ejemplo)».
+- [x] **Pruebas:**
+  - [x] `engine/tests/test_world_actions.py`.
+  - [x] `world/tests.py`.
+  - [x] `game/test_world.py`, que cubre la idempotencia, la revisión, el aislamiento entre jugadores y que el intérprete no pueda proponer acciones del mundo.
+
+**Terminado cuando:** un héroe nuevo empieza en el lugar del escenario con su pack, va a otro lugar, compra, vende y cambia de equipo, y todo queda guardado con el tiempo de juego correcto, con pruebas deterministas. Cumplido.
+
+### Etapa 4b: Aventura vertical con contenido
+
+**Necesita de ti:** el trasfondo de Villa del Roble, como mínimo lugares, NPC con su papel y la estructura de la misión con sus pistas y su final. El motor no inventará contenido. Y, si lo tienes, el mapa de la península: los reinos se pueden registrar ya.
 
 - [ ] **Modelos del mundo:**
-  - [ ] Lugares y conexiones.
+  - [x] Lugares y conexiones (4a).
   - [ ] NPC.
   - [ ] Definición y progreso de misiones.
-  - [ ] Estado del mundo por partida.
-- [ ] **Acciones nuevas:** moverse, hablar con un NPC e investigar pistas.
+  - [x] Estado del mundo por partida: lugar, inventario y compras (4a). Falta el de NPC y misiones.
+- [ ] **Acciones nuevas:**
+  - [x] Moverse, con botones (4a).
+  - [ ] Moverse y comerciar escribiendo («voy a la posada»): esquema del intérprete y prompts `v8`.
+  - [ ] Hablar con un NPC.
+  - [ ] Investigar pistas.
 - [ ] **Encuentros** que aparecen según el lugar (adiós a `spawn_foe` como única fuente).
-- [ ] **Inventario y comercio** (la "Bolsa"): objetos, dinero, comprar y vender, y cambiar de equipo.
-- [ ] **Botín y economía,** según tu decisión.
+- [x] **Inventario y comercio** (la "Bolsa"): objetos, dinero, comprar y vender, y cambiar de equipo (4a).
+- [ ] **Botín y economía,** según tu decisión. Las monedas, el dinero inicial y la venta al 50 % ya están (4a); falta el botín y las recompensas.
+- [ ] **Editor del mundo en la web** para el administrador: dibujar zonas sobre el mapa, subir imágenes, crear lugares, NPC e historias. Hoy se usa el admin de Django.
 - [ ] **Escena de apertura y acciones sugeridas** (U11). Ya hay ideas rápidas genéricas en el cuadro de acción; falta la escena de apertura con contenido propio.
 - [ ] **Misión cerrable,** con recompensa decidida por el motor.
 
@@ -145,7 +185,7 @@ La etapa 2 iba antes que el mundo porque construirlo sobre los fallos de entonce
 - [x] Narración en segundo plano que la página consulta: el envío devuelve el resultado mecánico y la página pide la narración aparte, con una reserva por turno para que solo una petición llame al modelo (migración `game 0009`).
 - [x] Texto del jugador enviado como dato escapado y comprobación de que la narración no contradice los hechos (S7): texto y nombre del héroe como cadenas JSON, nombre del héroe solo con letras, una narración con cifras ajenas a los hechos se sustituye por los hechos, y con varios enemigos iguales el objetivo lo dice el jugador (si no, se pregunta). Prompts `v7`.
 - [x] Validar el esquema completo antes de normalizar (S12): campos desconocidos, tipos, valores y longitudes. Respuestas de más de 1 MB se cortan.
-- [ ] Ampliar el banco de pruebas con casos del mundo (NPC, lugares, compras) y repetirlo al cambiar prompts o modelo. Llega con la etapa 4.
+- [ ] Ampliar el banco de pruebas con casos del mundo (NPC, lugares, compras) y repetirlo al cambiar prompts o modelo. Llega con la etapa 4b, cuando el intérprete entienda «voy a la posada» o «compro una cuerda»; en la 4a esas acciones solo llegan de botones.
 - [x] Banco de pruebas también en inglés: 11 acciones y 2 narraciones, incluidos dos lobos con «I attack the wolf» y «I attack wolf 2». Resultado con `v7`: 99/99 intenciones y 7/7 narraciones fieles (guía operativa, sección 7). El intérprete ve ahora los enemigos con el número que ve el jugador («lobo_2 (Lobo 2)»).
 - [x] Revisar la conexión con Ollama: recomendaciones en la guía operativa (sección 4: cortafuegos, o proxy con HTTPS y token), clave opcional `OLLAMA_API_KEY` enviada como `Bearer` y avisos `game.W001`/`W002` de `manage.py check`.
 
@@ -161,7 +201,7 @@ La etapa 2 iba antes que el mundo porque construirlo sobre los fallos de entonce
 - [x] CI (H5): `.github/workflows/ci.yml` con Ruff, migraciones, traducciones, motor sin Django, batería con SQLite y con PostgreSQL, y `check --deploy --fail-level WARNING`. Ruff configurado en `ruff.toml`; el código ya pasa. La primera ejecución destapó dos fallos de la propia CI, ya corregidos: una prueba que daba por hecho SQLite y una clave demasiado corta para `check --deploy`.
 - [ ] Cumplimiento OGL (H8). Hecho: `LICENSE-OGL.txt` con el texto literal, página `/licencia/` enlazada desde el pie y aviso `main.W004` mientras falte algo. Falta: copiar la Sección 15 del manual (y las de Microlite20 y Microlite74), la línea propia y aprobar qué es contenido abierto y qué Identidad de Producto (`docs/legal/ogl.md`).
 - [ ] Despliegue. Hecho: comprobación de salud `/salud/` y pasos en la guía operativa (sección 15). Falta, según dónde se despliegue: servidor de aplicaciones, servidor web con HTTPS y copias de seguridad probadas.
-- [ ] `media/` (fotos de perfil). Hecho: límite de 6 MB por petición (413 antes de leerla). Falta, con el despliegue: servirla desde el servidor web y sus copias de seguridad.
+- [ ] `media/` (fotos de perfil y, desde la Etapa 4a, mapas e ilustraciones del mundo). Hecho: límite de 6 MB por petición (413 antes de leerla). Falta, con el despliegue: servirla desde el servidor web y sus copias de seguridad.
 
 ---
 
@@ -172,15 +212,20 @@ La etapa 2 iba antes que el mundo porque construirlo sobre los fallos de entonce
 | 1 | Dónde desplegar: servidor, dominio y proveedor de correo SMTP | Un VPS pequeño con PostgreSQL y Caddy (HTTPS automático) basta para empezar; Ollama en su máquina, accesible solo desde ese servidor |
 | 2 | Versión de Django y Python (H3) | Seguir con Django 6.1 y Python 3.14 en desarrollo y pasar a la próxima LTS (6.2, prevista para abril de 2027) antes de producción |
 | 3 | Pydantic, httpx, pytest y Bootstrap, que el README proponía y no se usan (H3) | No añadirlos: la validación propia, `urllib`, `unittest` y el CSS propio cubren lo necesario sin dependencias |
-| 4 | Contenido de Villa del Roble para la etapa 4 | Que me pases una lista: lugares, NPC (nombre, papel, qué sabe), misión (pistas y final) |
+| 4 | Contenido de Villa del Roble para la etapa 4b | Que me pases una lista: lugares, NPC (nombre, papel, qué sabe), misión (pistas y final). Y el mapa de la península con los cuatro reinos, si ya lo tienes |
 | 5 | Reglas abiertas | Ver lista siguiente |
 | 6 | OGL: la Sección 15 del manual, el titular de nuestra línea y qué declarar como Identidad de Producto (`docs/legal/ogl.md`) | Pon los PDF del manual en `docs/reglas/` y aprueba el borrador de `docs/legal/ogl.md` |
+| 7 | Qué va primero en la 4b: escribir para moverse y comerciar (prompts `v8`), el editor del mundo en la web o los NPC | Primero los NPC y la misión, porque sin ellos no hay aventura. Después, el editor del mundo, cuando haya contenido real que cargar |
 
 **Reglas abiertas** (detalle en `docs/reglas_aventuras_epicas.md`):
 
-- Contenido real de los "packs" de equipo del manual (hoy hay kits provisionales).
 - Tope de nivel por habilidad.
 - PX por monstruo (hoy el lobo da 3) y bono de iniciativa de cada monstruo (hoy +0).
 - Jornada y acciones diarias: cuántas, qué cuesta descansar y cuándo se regeneran. El reloj ya existe; las duraciones de cada acción son provisionales.
-- Botín y economía: dinero inicial, precios y recompensas.
+- Botín y recompensas. Ya decidido en la 4a:
+  - Monedas: 1 mo = 10 mp = 100 mc.
+  - Dinero inicial: 2d10 mo.
+  - Packs de inicio del manual.
+
+  Provisional: la venta al 50 % del valor y el precio de los objetos de aventura (puntos 34 y 37). Confirma o cambia los valores; se ajustan en el admin.
 - Reparto de atributos: ¿manual o automático por clase como ahora?

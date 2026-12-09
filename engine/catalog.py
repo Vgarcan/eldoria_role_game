@@ -193,13 +193,28 @@ class StarterKit:
     weapon: str
 
 
-# DECISIÓN DE DISEÑO PROVISIONAL: el manual trae «packs» de equipo por clase que aún no
-# se han volcado aquí (y el dinero inicial es ambiguo). Mientras tanto, cada clase empieza
-# con un equipo fijo y legal. El de guerrero da CA 18 con DES +1, como el «Pack Guerrero 1».
+# Lo que cada clase lleva PUESTO al empezar, sacado de su pack de inicio (abajo). El de
+# guerrero da CA 18 con DES +1, como el «Pack Guerrero 1».
 STARTER_KITS = {
     'guerrero': StarterKit('malla', 'mediano', 'espada_larga'),
     'picaro': StarterKit('cuero', None, 'daga'),
     'mago': StarterKit('tela', None, 'baston'),
-    'clerigo': StarterKit('malla', 'pequeno', 'maza'),
+    'clerigo': StarterKit('malla', 'mediano', 'maza'),
     'explorador': StarterKit('cuero', None, 'arco_largo'),
+}
+
+# Packs de inicio del manual: todo lo que el héroe lleva al empezar, como (objeto, unidades).
+# Los objetos se nombran por su clave en el catálogo de objetos de la aplicación (world.Item),
+# que es contenido: allí están su nombre, su imagen y su precio. Además, 2d10 mo
+# (Ruleset.starting_gold).
+# DECISIÓN DE DISEÑO: el guerrero y el explorador tienen dos packs; se usa el primero.
+# La «túnica» del mago es la armadura de tela (CA +1).
+COMMON_PACK = (('mochila', 1), ('manta', 1), ('antorcha', 3), ('yesca_pedernal', 1), ('cuerda', 1),
+               ('cantimplora', 1), ('raciones', 5))
+STARTER_PACKS = {
+    'guerrero': (('espada_larga', 1), ('armadura_malla', 1), ('escudo_mediano', 1)),
+    'picaro': (('daga', 3), ('espada_corta', 1), ('armadura_cuero', 1), ('ganzuas', 1), ('garfio', 1)),
+    'mago': (('baston', 1), ('armadura_tela', 1), ('ballesta_ligera', 1)),
+    'clerigo': (('maza', 1), ('armadura_malla', 1), ('escudo_mediano', 1)),
+    'explorador': (('arco_largo', 1), ('espada_larga', 1), ('escudo_pequeno', 1), ('armadura_cuero', 1)),
 }

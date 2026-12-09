@@ -105,12 +105,50 @@
 /* En combate, el panel de enemigos se enciende. */
 .foes-panel--threat { border-color: rgb(143 42 34 / 0.45); box-shadow: var(--shadow-inset-paper), var(--shadow-panel), 0 0 0 1px rgb(178 58 44 / 0.15), 0 0 22px -6px rgb(178 58 44 / 0.45); }
 
+/* ---- Lugar actual (contenido del mundo): mapa o recorte, caminos y comercio ---- */
+.place-map { position: relative; margin: 0 0 var(--space-2); border-radius: var(--radius); overflow: hidden; box-shadow: 0 0 0 1px #6b4a1c, 0 0 0 3px #d9b56a, var(--shadow-soft); background: #2a1f14; }
+/* El mapa propio, con su proporción; el recorte, con una fija (centrado en la zona del lugar). */
+.place-map svg { display: block; width: 100%; height: auto; max-height: 24rem; filter: sepia(0.15) saturate(1.05); }
+.place-map--crop svg { aspect-ratio: 2.4; }
+.place-map__zone { fill: rgb(245 200 110 / 0.14); stroke: #f5c86e; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.place-map__zone--here { fill: rgb(178 58 44 / 0.16); stroke: var(--blood); stroke-width: 3; animation: zone-pulse 2.2s ease-in-out infinite; }
+@keyframes zone-pulse { 50% { stroke-opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) { .place-map__zone--here { animation: none; } }
+.place-map figcaption { position: absolute; inset: auto 0 0; padding: 1.2rem 0.75rem 0.45rem; background: linear-gradient(transparent, rgb(20 12 4 / 0.75)); color: #fff3d6; font-family: var(--font-display); font-size: 0.9rem; letter-spacing: 0.05em; }
+
+.place--current { grid-template-columns: minmax(0, 1fr); }
+.place--current:has(img) { grid-template-columns: 4.5rem minmax(0, 1fr); }
+@media (min-width: 75rem) { .game .place--current { display: grid; } }
+.place__kind { margin: 0 0 0.1rem; font-size: 0.8rem; color: var(--ink-faint); }
+.place--current h3 { font-size: 1.1rem; }
+.place__text { margin: var(--space-2) 0 0; line-height: 1.45; }
+
+/* Filas con un botón al final: caminos, comercios, objetos de la bolsa y de la tienda. */
+.action-row { display: flex; align-items: center; gap: var(--space-3); }
+.action-row > span:not(.item__art), .action-row__text { flex: 1; min-width: 0; }
+.action-row form { display: flex; align-items: center; gap: 0.4rem; flex-shrink: 0; margin: 0; }
+.item__count { font-family: var(--font-body); font-weight: 400; color: var(--ink-soft); }
+.item__worn { color: var(--forest-dark); }
+
 /* ---- Bolsa ---- */
-.bag-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); margin-top: var(--space-2); }
-.bag-slot {
-  aspect-ratio: 1; border-radius: var(--radius-sm);
-  background: radial-gradient(circle at 50% 35%, rgb(255 250 235 / 0.6), rgb(180 140 80 / 0.18));
-  box-shadow: inset 0 0 0 1px rgb(184 137 58 / 0.45), inset 0 2px 6px rgb(90 60 20 / 0.2);
+.purse {
+  display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3); border: 1px solid rgb(184 137 58 / 0.5); border-radius: var(--radius);
+  background: linear-gradient(135deg, #fff3cf, #f2dca2);
+}
+.purse .icon { color: var(--gold-deep); }
+.purse b { margin-left: auto; font-family: var(--font-display); color: var(--night); }
+
+/* ---- Tienda ---- */
+.shop-intro { margin: 0 0 var(--space-3); line-height: 1.5; color: var(--ink-soft); }
+.purse--page { margin-bottom: var(--space-4, 1.5rem); }
+/* Con cantidad y botón no cabe todo en una línea del móvil: el formulario baja, a la derecha. */
+.action-row:has(.trade-form) { flex-wrap: wrap; row-gap: var(--space-2); }
+.action-row:has(.trade-form) .action-row__text { flex: 1 1 11rem; }
+.trade-form { margin-left: auto !important; }
+.trade-form__qty {
+  width: 3.4rem; padding: 0.3rem 0.35rem; text-align: center; font: inherit;
+  border: 1px solid rgb(184 137 58 / 0.6); border-radius: var(--radius-sm); background: var(--parchment-light);
 }
 
 /* ---- Diario ---- */

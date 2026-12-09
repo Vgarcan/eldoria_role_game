@@ -1,0 +1,1 @@
+{% load static ui game_ui %}<span class="item__art">{% if item.image %}<img src="{{ item.image.file.url }}" alt="" width="49" height="37" loading="lazy">{% else %}{% with art=item|item_art %}{% if art %}<img src="{% static art %}" alt="" width="49" height="37" loading="lazy">{% else %}{% icon item|item_icon %}{% endif %}{% endwith %}{% endif %}</span>

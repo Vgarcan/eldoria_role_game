@@ -3,18 +3,33 @@ import uuid
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.templatetags.static import static
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
 from engine.catalog import SKILLS
 from engine.character import skill_bonus
+from engine.economy import sell_price
+from world.maps import map_view
+from world.models import Shop
 
-from .forms import ATTRIBUTE_NAMES, AttributePointsForm, NewCampaignForm, SkillPointsForm
+from .forms import ATTRIBUTE_NAMES, AttributePointsForm, NewCampaignForm, SkillPointsForm, WorldActionForm
 from .models import Campaign, Turn
 from .scenes import scene_for
-from .services import TurnConflict, TurnError, expire_stuck_turns, retry_narration, submit_turn
+from .services import (
+    TurnConflict,
+    TurnError,
+    expire_stuck_turns,
+    retry_narration,
+    submit_action,
+    submit_turn,
+)
+from .world_state import ensure_place, remaining_stock
 
 MAX_REVISION = 2**31 - 1  # rango de PositiveIntegerField en todas las bases de datos
 
@@ -48,15 +63,26 @@ def campaign_detail(request, pk):
     # 404 (no 403) si la partida es de otro usuario: no revela que existe.
     campaign = get_object_or_404(_own_campaigns(request.user), pk=pk)
     expire_stuck_turns(campaign)  # ningún turno se queda «pensando» para siempre
+    ensure_place(campaign)
     hero = campaign.hero
     chronicle, defeated = _chronicle(campaign)
+    place = campaign.place
+    scene = scene_for(campaign.scenario)
+    picture = place.illustration if place else None
     return render(request, 'game/campaign_detail.html', {
         'campaign': campaign, 'hero': hero, 'skill_rows': _skill_rows(hero, only_trained=True),
+        'place': place, 'place_map': map_view(place),
+        'exits': sorted(place.exits(), key=lambda pair: pair[1]) if place else [],
+        'shops': list(place.shops.all()) if place else [],
+        'inventory': list(hero.items.select_related('item__image')),
         'foes': campaign.foes.filter(active=True).order_by('id'),
         'turns': list(campaign.turns.order_by('-id')[:20])[::-1],
         'turn_count': campaign.turns.exclude(status=Turn.Status.REJECTED).count(),
         'chronicle': chronicle, 'foes_defeated': defeated,
-        'scene': scene_for(campaign.scenario),
+        # La escena del chat es el lugar donde está el héroe; sin lugares, la del escenario.
+        'scene': scene,
+        'scene_name': place.display_name if place else scene.name,
+        'scene_image': picture.file.url if picture else static(scene.image),
         # Texto del último envío fallido, para no perder lo escrito.
         'draft': request.session.pop('turn_draft', ''),
         'request_id': uuid.uuid4(),
@@ -117,6 +143,62 @@ def turn_narrate(request, pk, turn_pk):
         if turn.status == Turn.Status.PENDING_NARRATION and failed_before and turn.narration_attempts > failed_before:
             messages.error(request, _('El Maestro de Juego sigue sin poder narrar. Inténtalo de nuevo en un momento.'))
     return redirect('game:campaign_detail', pk=campaign.pk)
+
+
+def _safe_next(request, default: str) -> str:
+    """Adónde volver tras una acción: solo direcciones de este sitio."""
+    target = request.POST.get('next', '')
+    if target and url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()},
+                                                  require_https=request.is_secure()):
+        return target
+    return default
+
+
+@login_required
+@require_POST
+def world_action(request, pk):
+    """Botones de la partida: moverse, comprar, vender, equiparse o quitarse algo."""
+    campaign = get_object_or_404(_own_campaigns(request.user), pk=pk)
+    game_page = reverse('game:campaign_detail', kwargs={'pk': campaign.pk})
+    back = _safe_next(request, game_page)
+    form = WorldActionForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, _('Petición no válida. Recarga la página e inténtalo de nuevo.'))
+        return redirect(back)
+    try:
+        turn = submit_action(campaign, request_id=form.cleaned_data['request_id'], intent=form.intent,
+                             expected_revision=form.cleaned_data['revision'])
+    except (TurnError, TurnConflict) as error:
+        messages.error(request, str(error))
+    else:
+        # En la página de la partida el resultado ya sale en el chat; en otra (la tienda), como aviso.
+        if back.split('#')[0] != game_page:
+            if turn.status == Turn.Status.REJECTED:
+                messages.error(request, turn.rejection_reason)
+            elif turn.narration:
+                messages.success(request, turn.narration.split('\n\n')[0])
+    return redirect(back)
+
+
+@login_required
+def shop_detail(request, pk, shop):
+    """Tienda del lugar donde está el héroe: lo que vende y lo que le compraría."""
+    campaign = get_object_or_404(_own_campaigns(request.user), pk=pk)
+    shop = get_object_or_404(Shop.objects.select_related('place'), slug=shop)
+    if campaign.place_id != shop.place_id:
+        raise Http404(_('Esa tienda no está donde estás.'))
+    hero = campaign.hero
+    left = remaining_stock(campaign, shop)
+    offers = [{'row': row, 'item': row.item, 'price': row.unit_price, 'left': left.get(row.pk),
+               'affordable': row.unit_price <= hero.money}
+              for row in shop.stock.select_related('item__image')]
+    sellable = [{'row': row, 'item': row.item, 'price': sell_price(row.item.value),
+                 'last_worn': row.equipped and row.quantity == 1}
+                for row in hero.items.select_related('item__image')] if shop.buys else []
+    return render(request, 'game/shop.html', {
+        'campaign': campaign, 'hero': hero, 'shop': shop, 'offers': offers, 'sellable': sellable,
+        'in_combat': campaign.foes.filter(active=True, hp__gt=0).exists(),
+    })
 
 
 def _skill_rows(hero, *, only_trained=False):

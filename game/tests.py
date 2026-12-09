@@ -136,8 +136,8 @@ class CreateCampaignTests(TestCase):
         from engine.dice import FixedDice
 
         from .forms import NewCampaignForm
-        # tres tiradas 4d6 sin el menor: (1,1,1,6)=8, (6,6,6,1)=18, (3,3,3,2)=9 ; PV: 1d6=4
-        dice = FixedDice([1, 1, 1, 6, 6, 6, 6, 1, 3, 3, 3, 2, 4])
+        # tres tiradas 4d6 sin el menor: (1,1,1,6)=8, (6,6,6,1)=18, (3,3,3,2)=9 ; PV: 1d6=4 ; dinero: 2d10=7+5 mo
+        dice = FixedDice([1, 1, 1, 6, 6, 6, 6, 1, 3, 3, 3, 2, 4, 7, 5])
         form = NewCampaignForm(
             {'title': 'T', 'name': 'Mago', 'race': 'gnomo', 'hero_class': 'mago'},
             owner=self.user, dice=dice,
@@ -148,6 +148,12 @@ class CreateCampaignTests(TestCase):
         self.assertEqual((hero.strength, hero.dexterity, hero.mind), (8, 10, 19))
         self.assertEqual(hero.max_hp, 8 + 4)
         self.assertEqual(hero.max_mp, 19 + 4 * 1)  # MEN 19 + bono(+4) x nivel 1
+        self.assertEqual(hero.money, 12 * 100)  # 12 mo, en monedas de cobre
+        # Pack Mago: bastón (puesto), túnica (armadura de tela, puesta) y ballesta ligera, más lo común.
+        worn = set(hero.items.filter(equipped=True).values_list('item__slug', flat=True))
+        self.assertEqual(worn, {'baston', 'armadura_tela'})
+        self.assertTrue(hero.items.filter(item__slug='ballesta_ligera', equipped=False).exists())
+        self.assertEqual(hero.items.get(item__slug='antorcha').quantity, 3)
         self.assertEqual(dice.remaining, 0)
 
     def test_elecciones_raciales(self):

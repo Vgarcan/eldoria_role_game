@@ -7,27 +7,35 @@ motor decide el resultado. El modelo nunca fija PV, recompensas ni cambios de es
 Con enemigos en pie hay combate y cada acción que lo mueve (atacar, una prueba, huir) es
 una ronda completa por orden de iniciativa (engine/combat.py). Conversar o pedir una
 aclaración no gastan tiempo. Cada resultado dice cuánto tiempo de juego ha pasado.
+
+Las acciones del mundo (moverse, comprar, vender, equiparse y quitarse equipo) llegan de los
+botones de la partida, no del intérprete, y solo se pueden hacer sin enemigos en pie. Lo que
+necesitan saber del sitio (caminos, ofertas del comerciante) llega en `Surroundings`.
 """
 from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
-from .catalog import SKILLS
-from .character import recalculated_mana, skill_bonus
+from .catalog import CLASSES, SKILLS, WEAPONS
+from .character import UNARMED, Loadout, recalculated_mana, skill_bonus
 from .combat import RoundResult, attack_event, roll_event, run_round, standing
 from .dice import DiceRoller
+from .economy import sell_price
 from .results import LevelUp
 from .rules import actions_per_turn, grant_xp, resolve_attack, resolve_check
 from .ruleset import AE_RULESET, Difficulty, Ruleset
-from .state import FoeState, HeroProgress, HeroState
+from .state import Carried, FoeState, HeroProgress, HeroState, ItemSpec, Surroundings
 
 ACTIONS = ('converse', 'skill_check', 'attack', 'flee', 'rest', 'clarify')  # las que puede proponer el intérprete
+# Acciones del mundo: las construye la aplicación desde los botones; el intérprete no puede proponerlas.
+WORLD_ACTIONS = ('move', 'buy', 'sell', 'equip', 'unequip')
 STABILIZE = 'stabilize'  # interna: la fuerza el servicio cuando el héroe está moribundo
 STABILIZE_SKILL = 'sanacion_hierbas'
 FLEE_SKILL = 'atletismo'
 ALLOWED_FIELDS = frozenset({'action', 'skill', 'difficulty', 'target_id', 'clarification'})
 MAX_ID_LEN = 40
+MAX_QUANTITY = AE_RULESET.max_quantity
 MAX_CLARIFICATION_LEN = 200
 DEFAULT_DIFFICULTY = AE_RULESET.default_difficulty
 VALID_DIFFICULTIES = tuple(int(d) for d in Difficulty)
@@ -65,7 +73,13 @@ _FIELDS = {
     'attack': (frozenset({'target_id'}), frozenset({'target_id'})),
     'clarify': (frozenset({'clarification'}), frozenset({'clarification'})),
     STABILIZE: (frozenset(), frozenset()),
+    'move': (frozenset({'place_id'}), frozenset({'place_id'})),
+    'buy': (frozenset({'item_id', 'shop_id'}), frozenset({'item_id', 'shop_id', 'quantity'})),
+    'sell': (frozenset({'item_id', 'shop_id'}), frozenset({'item_id', 'shop_id', 'quantity'})),
+    'equip': (frozenset({'item_id'}), frozenset({'item_id'})),
+    'unequip': (frozenset({'item_id'}), frozenset({'item_id'})),
 }
+_OPTIONAL = ('skill', 'difficulty', 'target_id', 'clarification', 'place_id', 'item_id', 'shop_id', 'quantity')
 
 
 def _text(value, field: str, max_len: int) -> str:
@@ -88,12 +102,16 @@ class Intent:
     difficulty: int | None = None
     target_id: str | None = None
     clarification: str | None = None
+    place_id: str | None = None   # moverse: adónde
+    item_id: str | None = None    # comprar, vender, equipar: qué objeto
+    shop_id: str | None = None    # comprar, vender: con qué comerciante (lo usa la aplicación)
+    quantity: int | None = None   # comprar, vender: cuántas unidades (1 si no se dice)
 
     def __post_init__(self):
         if not isinstance(self.action, str) or self.action not in _FIELDS:
             raise IntentError(f'Acción desconocida: {self.action!r}')
         needed, allowed = _FIELDS[self.action]
-        given = {k for k in ('skill', 'difficulty', 'target_id', 'clarification') if getattr(self, k) is not None}
+        given = {k for k in _OPTIONAL if getattr(self, k) is not None}
         if not needed <= given:
             raise IntentError(f'{self.action} requiere {sorted(needed - given)}')
         if given - allowed:
@@ -112,6 +130,14 @@ class Intent:
         elif self.action == 'clarify':
             object.__setattr__(self, 'clarification',
                                _text(self.clarification, 'clarification', MAX_CLARIFICATION_LEN))
+        for name in ('place_id', 'item_id', 'shop_id'):
+            if name in needed:
+                object.__setattr__(self, name, _text(getattr(self, name), name, MAX_ID_LEN))
+        if self.action in ('buy', 'sell'):
+            quantity = 1 if self.quantity is None else self.quantity
+            if type(quantity) is not int or not 1 <= quantity <= MAX_QUANTITY:
+                raise IntentError(f'Cantidad no válida: {quantity!r} (de 1 a {MAX_QUANTITY})')
+            object.__setattr__(self, 'quantity', quantity)
 
     def as_dict(self) -> dict:
         return {k: v for k, v in self.__dict__.items() if v is not None}
@@ -155,6 +181,11 @@ class TurnOutcome:
     hero_initiative: int | None = None  # iniciativa del héroe tras la acción (None = fuera de combate)
     fled: tuple[str, ...] = ()         # refs de enemigos que se quedan atrás porque el héroe huyó
     elapsed_seconds: int = 0           # tiempo de juego que ha pasado
+    money: int | None = None           # dinero tras la acción, en cobre (None = sin cambios)
+    items: tuple[Carried, ...] | None = None  # objetos que lleva tras la acción (None = sin cambios)
+    loadout: Loadout | None = None     # equipo puesto tras la acción (None = sin cambios)
+    place: str | None = None           # lugar al que ha ido (None = sigue donde estaba)
+    bought: tuple[tuple[str, int], ...] = ()  # (oferta, unidades) que salen de las existencias
 
 
 def _check_event(dice: DiceRoller, hero: HeroState, skill: str, difficulty: int, rules: Ruleset,
@@ -216,12 +247,14 @@ def _stabilize(dice: DiceRoller, hero: HeroState, foes: tuple[FoeState, ...], ru
                        hero_initiative=hero.initiative, elapsed_seconds=rules.round_seconds)
 
 
-def _nothing(dice, hero: HeroState, foes: tuple[FoeState, ...], intent: Intent, rules: Ruleset) -> TurnOutcome:
+def _nothing(dice, hero: HeroState, foes: tuple[FoeState, ...], intent: Intent, rules: Ruleset,
+             world: Surroundings) -> TurnOutcome:
     """Conversar o pedir una aclaración: sin efecto mecánico y sin gastar tiempo, ni en combate."""
     return TurnOutcome(hero.progress, foes, (), (), (), state_changed=False, hero_initiative=hero.initiative)
 
 
-def _rest(dice, hero: HeroState, foes: tuple[FoeState, ...], intent: Intent, rules: Ruleset) -> TurnOutcome:
+def _rest(dice, hero: HeroState, foes: tuple[FoeState, ...], intent: Intent, rules: Ruleset,
+          world: Surroundings) -> TurnOutcome:
     """Descanso: recupera todos los PV y el maná. Solo sin enemigos en pie.
 
     DECISIÓN DE DISEÑO PROVISIONAL: el manual no define el descanso; dura `rules.rest_seconds`
@@ -238,7 +271,7 @@ def _rest(dice, hero: HeroState, foes: tuple[FoeState, ...], intent: Intent, rul
 
 
 def _skill_check(dice: DiceRoller, hero: HeroState, foes: tuple[FoeState, ...], intent: Intent,
-                 rules: Ruleset) -> TurnOutcome:
+                 rules: Ruleset, world: Surroundings) -> TurnOutcome:
     if not standing(foes):
         event = _check_event(dice, hero, intent.skill, intent.difficulty, rules)
         return TurnOutcome(hero.progress, foes, (), (), (event,), state_changed=True,
@@ -251,7 +284,7 @@ def _skill_check(dice: DiceRoller, hero: HeroState, foes: tuple[FoeState, ...], 
 
 
 def _attack(dice: DiceRoller, hero: HeroState, foes: tuple[FoeState, ...], intent: Intent,
-            rules: Ruleset) -> TurnOutcome:
+            rules: Ruleset, world: Surroundings) -> TurnOutcome:
     target = next((f for f in foes if f.ref == intent.target_id), None)
     if target is None:
         raise ActionError(f'No hay ningún objetivo «{intent.target_id}» a la vista', 'no_target',
@@ -283,7 +316,7 @@ def _attack(dice: DiceRoller, hero: HeroState, foes: tuple[FoeState, ...], inten
 
 
 def _flee(dice: DiceRoller, hero: HeroState, foes: tuple[FoeState, ...], intent: Intent,
-          rules: Ruleset) -> TurnOutcome:
+          rules: Ruleset, world: Surroundings) -> TurnOutcome:
     """Huir: prueba de Atletismo contra `rules.flee_dc` antes de que nadie actúe.
 
     Éxito: escapa sin daño y los enemigos se quedan atrás (salen de la escena, sin PX).
@@ -300,6 +333,118 @@ def _flee(dice: DiceRoller, hero: HeroState, foes: tuple[FoeState, ...], intent:
     return _after_round(dice, hero, round_, rules, before=(event,))
 
 
+# ------------------------------------------------------------ Acciones del mundo
+def _calm(foes: tuple[FoeState, ...]) -> None:
+    """Moverse, comerciar o cambiarse de equipo no se puede en mitad de un combate."""
+    if standing(foes):
+        raise ActionError('No puedes hacer eso con enemigos cerca', 'foes_near')
+
+
+def _carried(hero: HeroState, ref: str) -> Carried:
+    item = next((i for i in hero.items if i.ref == ref), None)
+    if item is None:
+        raise ActionError(f'No llevas «{ref}»', 'not_carried', item=ref)
+    return item
+
+
+def _with_added(items: tuple[Carried, ...], ref: str, spec: ItemSpec, quantity: int) -> tuple[Carried, ...]:
+    if any(i.ref == ref for i in items):
+        return tuple(replace(i, quantity=i.quantity + quantity) if i.ref == ref else i for i in items)
+    return (*items, Carried(ref, spec, quantity))
+
+
+def _with_removed(items: tuple[Carried, ...], ref: str, quantity: int) -> tuple[Carried, ...]:
+    return tuple(replace(i, quantity=i.quantity - quantity) if i.ref == ref else i
+                 for i in items if i.ref != ref or i.quantity > quantity)
+
+
+def _move(dice, hero: HeroState, foes: tuple[FoeState, ...], intent: Intent, rules: Ruleset,
+          world: Surroundings) -> TurnOutcome:
+    """Ir a otro lugar por un camino que sale de aquí: pasa el tiempo del camino."""
+    _calm(foes)
+    exit_ = next((e for e in world.exits if e.ref == intent.place_id), None)
+    if exit_ is None:
+        raise ActionError(f'No se puede ir a «{intent.place_id}» desde aquí', 'no_exit', place=intent.place_id)
+    event = {'type': 'move', 'place': exit_.ref, 'minutes': exit_.minutes}
+    return TurnOutcome(hero.progress, foes, (), (), (event,), state_changed=True, place=exit_.ref,
+                       elapsed_seconds=exit_.minutes * 60)
+
+
+def _buy(dice, hero: HeroState, foes: tuple[FoeState, ...], intent: Intent, rules: Ruleset,
+         world: Surroundings) -> TurnOutcome:
+    _calm(foes)
+    offer = next((o for o in world.offers if o.ref == intent.item_id), None)
+    if offer is None:
+        raise ActionError(f'Aquí no venden «{intent.item_id}»', 'not_for_sale', item=intent.item_id)
+    quantity = intent.quantity
+    if offer.stock is not None and quantity > offer.stock:
+        raise ActionError(f'Solo quedan {offer.stock}', 'out_of_stock', item=offer.ref, stock=offer.stock)
+    cost = offer.price * quantity
+    if cost > hero.money:
+        raise ActionError('No tienes dinero suficiente', 'not_enough_money', cost=cost, money=hero.money)
+    event = {'type': 'buy', 'item': offer.ref, 'quantity': quantity, 'cost': cost}
+    return TurnOutcome(hero.progress, foes, (), (), (event,), state_changed=True, money=hero.money - cost,
+                       items=_with_added(hero.items, offer.ref, offer.spec, quantity),
+                       bought=((offer.ref, quantity),), elapsed_seconds=rules.trade_seconds)
+
+
+def _sell(dice, hero: HeroState, foes: tuple[FoeState, ...], intent: Intent, rules: Ruleset,
+          world: Surroundings) -> TurnOutcome:
+    """Vender al comerciante: paga `rules.sell_percent` del valor del objeto, no su precio de venta."""
+    _calm(foes)
+    if not world.buys:
+        raise ActionError('Aquí nadie compra objetos', 'no_buyer')
+    item = _carried(hero, intent.item_id)
+    quantity = intent.quantity
+    if quantity > item.quantity:
+        raise ActionError(f'Solo llevas {item.quantity}', 'not_enough_items', item=item.ref, quantity=item.quantity)
+    if item.equipped and quantity == item.quantity:
+        raise ActionError('Quítatelo antes de venderlo', 'sell_equipped', item=item.ref)
+    gain = sell_price(item.spec.value, rules) * quantity
+    event = {'type': 'sell', 'item': item.ref, 'quantity': quantity, 'gain': gain}
+    return TurnOutcome(hero.progress, foes, (), (), (event,), state_changed=True, money=hero.money + gain,
+                       items=_with_removed(hero.items, item.ref, quantity), elapsed_seconds=rules.trade_seconds)
+
+
+def _equip(dice, hero: HeroState, foes: tuple[FoeState, ...], intent: Intent, rules: Ruleset,
+           world: Surroundings) -> TurnOutcome:
+    """Ponerse un arma, una armadura o un escudo: sustituye lo que hubiera en ese hueco."""
+    _calm(foes)
+    item = _carried(hero, intent.item_id)
+    slot = item.spec.slot
+    if slot is None:
+        raise ActionError(f'«{item.ref}» no se puede equipar', 'not_equippable', item=item.ref)
+    if item.equipped:
+        raise ActionError(f'Ya llevas puesto «{item.ref}»', 'already_equipped', item=item.ref)
+    worn = {'armor': hero.loadout.armor, 'shield': hero.loadout.shield, 'weapon': hero.loadout.weapon,
+            slot: item.spec.base}
+    cls = CLASSES[hero.class_key]
+    allowed = {'armor': cls.armors, 'shield': cls.shields}
+    if slot in allowed and worn[slot] not in allowed[slot]:
+        raise ActionError(f'Un {cls.name.lower()} no puede llevar «{item.ref}»', 'class_cannot_use',
+                          item=item.ref, hero_class=cls.name)
+    if worn['shield'] is not None and WEAPONS[worn['weapon'] or UNARMED].two_handed:
+        raise ActionError('Un arma a dos manos no se combina con escudo', 'two_handed_shield')
+    items = tuple(replace(i, equipped=i.ref == item.ref or (i.equipped and i.spec.slot != slot))
+                  for i in hero.items)
+    event = {'type': 'equip', 'item': item.ref, 'slot': slot}
+    return TurnOutcome(hero.progress, foes, (), (), (event,), state_changed=True, items=items,
+                       loadout=Loadout(**worn), elapsed_seconds=rules.equip_seconds)
+
+
+def _unequip(dice, hero: HeroState, foes: tuple[FoeState, ...], intent: Intent, rules: Ruleset,
+             world: Surroundings) -> TurnOutcome:
+    _calm(foes)
+    item = _carried(hero, intent.item_id)
+    if not item.equipped:
+        raise ActionError(f'No llevas puesto «{item.ref}»', 'not_equipped', item=item.ref)
+    loadout = replace(hero.loadout, **{item.spec.slot: None})
+    items = tuple(replace(i, equipped=False) if i.ref == item.ref else i for i in hero.items)
+    event = {'type': 'unequip', 'item': item.ref, 'slot': item.spec.slot}
+    return TurnOutcome(hero.progress, foes, (), (), (event,), state_changed=True, items=items,
+                       loadout=loadout, elapsed_seconds=rules.equip_seconds)
+
+
 # Tabla explícita: una acción sin entrada aquí se rechaza, nunca se resuelve como otra.
 _HANDLERS = {
     'converse': _nothing,
@@ -308,15 +453,27 @@ _HANDLERS = {
     'skill_check': _skill_check,
     'attack': _attack,
     'flee': _flee,
+    'move': _move,
+    'buy': _buy,
+    'sell': _sell,
+    'equip': _equip,
+    'unequip': _unequip,
 }
 
 
 def resolve_intent(
     dice: DiceRoller, hero: HeroState, foes: Sequence[FoeState], intent: Intent, rules: Ruleset = AE_RULESET,
+    world: Surroundings | None = None,
 ) -> TurnOutcome:
-    """Resuelve una intención validada. Ante una entrada inválida solo lanza EngineError."""
+    """Resuelve una intención validada. Ante una entrada inválida solo lanza EngineError.
+
+    `world` es el sitio donde está el héroe; sin él no hay caminos ni comerciantes.
+    """
     if not isinstance(intent, Intent):
         raise IntentError('Se esperaba una intención validada (Intent)')
+    world = Surroundings() if world is None else world
+    if not isinstance(world, Surroundings):
+        raise IntentError('world debe ser un Surroundings')
     foes = tuple(foes)
     if hero.initiative is None or not standing(foes):
         # Fuera de combate nadie conserva iniciativa: el próximo combate la tira de nuevo.
@@ -336,4 +493,4 @@ def resolve_intent(
     handler = _HANDLERS.get(intent.action)
     if handler is None:
         raise ActionError(f'Acción sin resolver: {intent.action!r}', 'unknown_action', action=intent.action)
-    return handler(dice, hero, foes, intent, rules)
+    return handler(dice, hero, foes, intent, rules, world)

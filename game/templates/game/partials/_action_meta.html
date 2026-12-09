@@ -1,0 +1,2 @@
+{% load game_ui %}{# Campos comunes de un botón de acción: revisión que ve el jugador, petición única y vuelta. #}
+{% csrf_token %}<input type="hidden" name="revision" value="{{ campaign.revision }}"><input type="hidden" name="request_id" value="{% new_request_id %}">{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}

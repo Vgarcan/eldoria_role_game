@@ -18,7 +18,10 @@ su efecto mecánico.
 | Atributos, PV, maná, equipo puesto (`Loadout`), CA y ataque | `engine/character.py` |
 | Tiradas, ataque, iniciativa, experiencia y nivel | `engine/rules.py` |
 | Rondas de combate: orden de iniciativa y enemigos que actúan | `engine/combat.py` |
-| Acciones del jugador: atacar, pruebas, huir, descansar, estabilizarse y su tiempo | `engine/actions.py` |
+| Acciones del jugador: atacar, pruebas, huir, descansar, estabilizarse, moverse, comprar, vender, equiparse y su tiempo | `engine/actions.py` |
+| Monedas, dinero inicial y precio de venta | `engine/economy.py` |
+| Packs de inicio (qué lleva cada clase al empezar) | `engine/catalog.py` (`STARTER_PACKS`, `COMMON_PACK`, `STARTER_KITS`) |
+| Catálogo de objetos con nombre, imagen y precio (contenido, editable en el admin) | `world.Item`; carga inicial en `world/migrations/0002_catalogo_inicial.py` |
 | Estado de entrada / resultados de salida | `engine/state.py`, `engine/results.py` |
 
 Todos los números salen de `Ruleset` (`AE_RULESET` es el de *Aventuras Épicas*): dados,
@@ -55,7 +58,7 @@ Cada una está marcada con `AMBIGUO` en el código. Hay que confirmarlas o cambi
 3. **Escudos de pícaro y mago:** el manual limita su armadura pero no menciona escudos.
    Se asume que no pueden usarlos.
 4. **Armas a dos manos:** solo se marcan Mandoble y Hacha 2 manos.
-5. **Bastón:** precio «1 mp» sin aclarar (¿plata?). Se deja sin precio.
+5. **Bastón:** precio «1 mp» sin aclarar. Se lee como una moneda de plata: 10 mc (punto 33).
 6. **Crítico:** se evalúa sobre la suma natural de los 2d10 (sin bonos). No se tiran dados
    de daño: se aplica el daño máximo (incluidos modificadores fijos).
 7. **Pícaro/explorador, «+2 de daño en múltiplos de 5»:** se interpreta como acumulativo
@@ -67,7 +70,9 @@ Cada una está marcada con `AMBIGUO` en el código. Hay que confirmarlas o cambi
 10. **Moribundo / estabilizar / sangrado:** el manual no los define. Ver regla propia en el punto 22.
 11. **Subida de nivel:** el aumento de PV es como mínimo 1; los PV actuales suben lo mismo
     que el máximo (no hay curación completa).
-12. **Dinero inicial:** ambiguo entre clase social y el 2d10 mo del pack de equipo.
+12. **Dinero inicial:** ambiguo entre clase social y el 2d10 mo del pack de equipo. Se usan
+    las 2d10 mo del pack (`Ruleset.starting_gold`); la clase social no se usa. Los héroes
+    creados antes del inventario recibieron 11 mo, la media (punto 38).
 13. **No existe en el manual:** botín, economía detallada ni «acciones diarias». Son
     decisiones de diseño nuestras (ver README).
 14. **Reparto de atributos (decisión de diseño):** el manual permite asignar las tres tiradas
@@ -80,9 +85,15 @@ Cada una está marcada con `AMBIGUO` en el código. Hay que confirmarlas o cambi
 15. **Puntos de habilidad iniciales:** se conceden 4 en el nivel 1 (el manual solo dice +4 por
     nivel). Quedan sin repartir hasta que exista la pantalla de habilidades.
 16. **Maná:** solo mago y clérigo tienen; el resto tiene 0.
-17. **Equipo inicial (provisional):** cada clase nace con un kit fijo y legal
-    (`STARTER_KITS`) en vez de los «packs» del manual, aún no volcados. El kit de guerrero
-    (malla + escudo mediano) da CA 18 con DES +1, igual que el «Pack Guerrero 1».
+17. **Equipo inicial:** cada clase recibe su pack de inicio del manual (`STARTER_PACKS`) más lo
+    común a todos (`COMMON_PACK`: mochila, manta, 3 antorchas, yesca y pedernal, cuerda,
+    cantimplora y 5 raciones) y 2d10 mo. Empieza con puesto lo de `STARTER_KITS`, que sale de
+    su pack. Decisiones de diseño:
+    - El guerrero y el explorador tienen dos packs en el manual; se usa el primero.
+    - La «túnica» del mago es la armadura de tela (CA +1).
+    - El clérigo lleva escudo mediano, como su pack (antes, pequeño). Solo afecta a héroes nuevos.
+
+    El pack de guerrero (malla + escudo mediano) da CA 18 con DES +1, igual que el «Pack Guerrero 1».
 18. **Arma a dos manos + escudo:** no se permite combinarlos (`Loadout` lo rechaza).
 19. **Tope de nivel por habilidad:** el manual no lo fija; no hay tope. El bono total de una
     habilidad = nivel + bono del atributo + bono de clase.
@@ -124,12 +135,44 @@ Cada una está marcada con `AMBIGUO` en el código. Hay que confirmarlas o cambi
     en pie le atacan.
 31. **Tiempo de juego (provisional, hasta diseñar la jornada):** una ronda de combate (atacar,
     probar o huir en combate, estabilizarse) son 6 segundos; una prueba fuera de combate, 10
-    minutos; el descanso, 8 horas; conversar y aclarar, nada. La aventura empieza el día 1 a
-    las 8:00 y la escena muestra el día y la hora.
+    minutos; el descanso, 8 horas; comprar o vender, 5 minutos; equiparse o quitarse algo, 1
+    minuto; moverse, lo que dure el camino; conversar y aclarar, nada. La aventura empieza el
+    día 1 a las 8:00 y la escena muestra el día y la hora.
 32. **Objetivo del ataque (S7), regla propia:** con varios enemigos iguales a la vista, el
     objetivo lo dice el jugador: por su número («el lobo 2»), un ordinal («el segundo lobo») o
     el botón de ataque de cada enemigo. Si no lo dice, o el intérprete elige otro distinto, el
     Maestro de Juego pregunta a cuál ataca y el turno no tiene efectos ni gasta tiempo.
+33. **Monedas (decisión de diseño):** el manual usa mo y mp sin dar el cambio. Se usa el habitual:
+    1 mo = 10 mp = 100 mc. Todo se guarda en cobre (`engine/economy.py`).
+34. **Comprar y vender, regla propia:** solo en una tienda del lugar donde está el héroe y sin
+    enemigos en pie. Se compran hasta 99 unidades de una vez, si quedan existencias en la partida
+    y llega el dinero. Al vender, el comerciante paga el 50 % del valor del objeto, redondeando
+    hacia abajo (`Ruleset.sell_percent`, **provisional**), solo si esa tienda compra. Lo vendido
+    no vuelve a la tienda.
+35. **Equiparse, regla propia:** sin enemigos en pie. Se aplican las mismas restricciones que al
+    crear el héroe: las armaduras y escudos de su clase, y nunca un arma a dos manos con escudo.
+    Lo que había en ese hueco queda en la bolsa. Lo último que queda de algo que se lleva puesto
+    no se puede vender sin quitárselo antes.
+36. **Moverse, regla propia:** sin enemigos en pie. Se puede entrar en lo que hay dentro del lugar
+    o salir a lo de fuera, e ir por los caminos que salen de él. Cuesta el tiempo del camino.
+    Detalle en `docs/mundo.md`.
+37. **Precio de los objetos de aventura (provisional):** el manual no lo da. Valores de partida:
+
+    | Objeto | Precio |
+    |---|---|
+    | Mochila | 2 mo |
+    | Manta | 5 mp |
+    | Antorcha | 1 mc |
+    | Yesca y pedernal | 5 mp |
+    | Cuerda (10 m) | 1 mo |
+    | Cantimplora | 2 mp |
+    | Ración de viaje (1 día) | 5 mp |
+    | Ganzúas | 25 mo |
+    | Garfio | 2 mo |
+
+    Se cambian en el admin (Mundo → Objetos), sin tocar código.
+38. **Héroes creados antes del inventario:** la migración `game 0011` les dio su pack de inicio,
+    con lo que llevaban puesto marcado como puesto, y 11 mo si no tenían dinero.
 
 ## Obligaciones OGL 1.0a (revisar antes de publicar)
 

@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import re
 
+from engine.economy import coins
+
 _NUMBER = re.compile(r'\d+')
 
 _TEXTS = {
@@ -29,6 +31,14 @@ _TEXTS = {
         'initiative': 'Se tira la iniciativa. Orden de combate: {order}.',
         'flee_ok': '{who} intenta huir ({roll} contra {difficulty}) y logra escapar.',
         'flee_fail': '{who} intenta huir ({roll} contra {difficulty}), pero no lo consigue.',
+        'move': '{who} va a {place} ({duration}).',
+        'buy': '{who} compra {item}{times} por {money}.',
+        'sell': '{who} vende {item}{times} por {money}.',
+        'equip_weapon': '{who} empuña {item}.', 'equip_armor': '{who} se pone {item}.',
+        'equip_shield': '{who} embraza {item}.',
+        'unequip_weapon': '{who} guarda {item}.', 'unequip_armor': '{who} se quita {item}.',
+        'unequip_shield': '{who} se cuelga {item} a la espalda.',
+        'coins': ('mo', 'mp', 'mc'), 'nothing': 'nada', 'hours': '{h} h', 'minutes': '{m} min',
     },
     'en': {
         'check': '{who} tries ({roll} against {difficulty}) and {result}.',
@@ -49,12 +59,37 @@ _TEXTS = {
         'initiative': 'Initiative is rolled. Turn order: {order}.',
         'flee_ok': '{who} tries to flee ({roll} against {difficulty}) and gets away.',
         'flee_fail': '{who} tries to flee ({roll} against {difficulty}) but fails.',
+        'move': '{who} goes to {place} ({duration}).',
+        'buy': '{who} buys {item}{times} for {money}.',
+        'sell': '{who} sells {item}{times} for {money}.',
+        'equip_weapon': '{who} wields {item}.', 'equip_armor': '{who} puts on {item}.',
+        'equip_shield': '{who} takes up {item}.',
+        'unequip_weapon': '{who} puts away {item}.', 'unequip_armor': '{who} takes off {item}.',
+        'unequip_shield': '{who} slings {item} over their back.',
+        'coins': ('gp', 'sp', 'cp'), 'nothing': 'nothing', 'hours': '{h} h', 'minutes': '{m} min',
     },
 }
 
 
 def texts(language: str) -> dict:
     return _TEXTS.get(language, _TEXTS['es'])
+
+
+def money_text(copper: int, language: str = 'es') -> str:
+    """Dinero en monedas: «12 mo 5 mp» / «12 gp 5 sp». Sin dinero: «0 mc»."""
+    t = texts(language)
+    parts = [f'{n} {unit}' for n, unit in zip(coins(copper), t['coins'], strict=True) if n]
+    return ' '.join(parts) or f"0 {t['coins'][2]}"
+
+
+def duration_text(minutes: int, language: str = 'es') -> str:
+    """«45 min», «2 h», «1 h 30 min»."""
+    t = texts(language)
+    hours, rest = divmod(minutes, 60)
+    parts = [t['hours'].format(h=hours)] if hours else []
+    if rest or not hours:
+        parts.append(t['minutes'].format(m=rest))
+    return ' '.join(parts)
 
 
 def event_line(who: str, e: dict, language: str = 'es') -> str:
@@ -85,6 +120,16 @@ def event_line(who: str, e: dict, language: str = 'es') -> str:
     if kind == 'flee':
         return t['flee_ok' if e['success'] else 'flee_fail'].format(
             who=who, roll=e['roll']['text'], difficulty=e['difficulty'])
+    if kind == 'move':
+        return t['move'].format(who=who, place=e.get('place_name', e['place']),
+                                duration=duration_text(e['minutes'], language))
+    if kind in ('buy', 'sell'):
+        amount = e['cost'] if kind == 'buy' else e['gain']
+        return t[kind].format(who=who, item=e.get('item_name', e['item']),
+                              times=f" ×{e['quantity']}" if e['quantity'] > 1 else '',
+                              money=money_text(amount, language) if amount else t['nothing'])
+    if kind in ('equip', 'unequip'):
+        return t[f"{kind}_{e['slot']}"].format(who=who, item=e.get('item_name', e['item']))
     return ''
 
 

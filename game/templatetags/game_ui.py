@@ -1,8 +1,13 @@
 """Filtros de presentación del juego: no calculan reglas, solo formatean datos ya resueltos."""
+import uuid
+
 from django import template
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 from engine.catalog import CLASSES, RACES, SKILLS, STARTER_KITS, WEAPONS
+from narrator.facts import duration_text, money_text
+from world.models import current_language
 
 register = template.Library()
 
@@ -150,3 +155,74 @@ def game_clock(elapsed_seconds):
     total = START_OF_ADVENTURE + int(elapsed_seconds or 0)
     day, rest = divmod(total, 24 * 60 * 60)
     return {'day': day + 1, 'time': f'{rest // 3600:02d}:{rest % 3600 // 60:02d}'}
+
+
+# ---------------------------------------------------------------- Mundo y bolsa
+PLACE_KINDS = {
+    'region': gettext_lazy('Región'), 'kingdom': gettext_lazy('Reino'),
+    'settlement': gettext_lazy('Ciudad o pueblo'), 'wilderness': gettext_lazy('Zona salvaje'),
+    'structure': gettext_lazy('Edificio'), 'room': gettext_lazy('Interior'),
+}
+ITEM_KINDS = {
+    'weapon': gettext_lazy('Arma'), 'armor': gettext_lazy('Armadura'), 'shield': gettext_lazy('Escudo'),
+    'gear': gettext_lazy('Equipo de aventura'), 'consumable': gettext_lazy('Consumible'),
+    'treasure': gettext_lazy('Tesoro'),
+}
+EQUIPPABLE = ('weapon', 'armor', 'shield')
+# Ilustración del POC para los objetos sin imagen propia (por clave y, si no, por tipo).
+_ITEM_ART = {'cuerda': 'rope', 'antorcha': 'torch', 'manta': 'cloak'}
+_KIND_ART = {'armor': 'armor', 'treasure': 'coins'}
+
+
+@register.filter
+def coins(copper):
+    """Dinero en monedas, en el idioma de la página: «12 mo 5 mp»."""
+    try:
+        return money_text(int(copper), current_language())
+    except (TypeError, ValueError):
+        return ''
+
+
+@register.filter
+def travel_time(minutes):
+    try:
+        return duration_text(int(minutes), current_language())
+    except (TypeError, ValueError):
+        return ''
+
+
+@register.filter
+def place_kind(place):
+    return PLACE_KINDS.get(getattr(place, 'kind', ''), '')
+
+
+@register.filter
+def item_kind(item):
+    return ITEM_KINDS.get(getattr(item, 'kind', ''), '')
+
+
+@register.filter
+def equippable(item):
+    return getattr(item, 'kind', '') in EQUIPPABLE
+
+
+@register.filter
+def item_art(item):
+    """Ilustración por defecto (ruta en static/) de un objeto sin imagen propia, o ''."""
+    name = _ITEM_ART.get(item.slug) or _KIND_ART.get(item.kind)
+    if name is None and item.kind == 'weapon':
+        name = 'sword' if item.base in _BLADES else None
+    return f'imgs/items/{name}.webp' if name else ''
+
+
+@register.filter
+def item_icon(item):
+    if item.kind == 'weapon':
+        return weapon_icon(item.base)
+    return {'armor': 'armor', 'shield': 'shield', 'consumable': 'campfire', 'treasure': 'crown'}.get(item.kind, 'pouch')
+
+
+@register.simple_tag
+def new_request_id():
+    """Identificador nuevo para cada formulario de acción: un doble clic no repite la acción."""
+    return uuid.uuid4()

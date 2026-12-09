@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     # resuelven por orden de apps y así podemos sobrescribir los de allauth.
     'main',
     'accounts',
+    'world',
     'game',
 
     # Terceros

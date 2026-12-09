@@ -2,18 +2,28 @@
 
 > RPG narrativo de fantasía con un Maestro de Juego impulsado por IA local.
 
-**Estado (9 de diciembre de 2026):** aplicación Django operativa en desarrollo local. Ya se puede registrar una cuenta, crear un héroe con las reglas de *Aventuras Épicas*, repartir habilidades y atributos y jugar turnos en lenguaje natural. En esos turnos hay pruebas de habilidad (la dificultad la decide el motor), combate por rondas contra varios enemigos con iniciativa, huida, descanso y estado moribundo, y cada acción hace avanzar el reloj de la partida. Interpreta y narra un Maestro de Juego con Ollama (`qwen3.5:9b`) o uno falso para pruebas. Se juega en español o en inglés: cada jugador elige el idioma (al registrarse, con el selector ES / EN o en su perfil) y el Maestro de Juego le responde en él aunque escriba en el otro ([docs/operacion.md §14](docs/operacion.md#14-idiomas-español-e-inglés)). Cada jugador tiene un perfil con su foto y sus KPI. Los fallos del Maestro de Juego ya no atascan la partida: si no está disponible, la acción se rechaza sin efectos; si no puede narrar, el resultado queda y se puede reintentar la narración. Todavía no hay mundo (lugares, NPC, misiones), inventario ni comercio.
+**Estado (9 de diciembre de 2026):** aplicación Django operativa en desarrollo local. Ya se puede registrar una cuenta, crear un héroe con las reglas de *Aventuras Épicas*, repartir habilidades y atributos y jugar turnos en lenguaje natural. En esos turnos hay pruebas de habilidad (la dificultad la decide el motor), combate por rondas contra varios enemigos con iniciativa, huida, descanso y estado moribundo, y cada acción hace avanzar el reloj de la partida. Interpreta y narra un Maestro de Juego con Ollama (`qwen3.5:9b`) o uno falso para pruebas. Se juega en español o en inglés: cada jugador elige el idioma (al registrarse, con el selector ES / EN o en su perfil) y el Maestro de Juego le responde en él aunque escriba en el otro ([docs/operacion.md §14](docs/operacion.md#14-idiomas-español-e-inglés)). Cada jugador tiene un perfil con su foto y sus KPI. Los fallos del Maestro de Juego ya no atascan la partida: si no está disponible, la acción se rechaza sin efectos; si no puede narrar, el resultado queda y se puede reintentar la narración.
+
+Ya hay un **sistema de mundo reutilizable**, editable en el admin ([docs/mundo.md](docs/mundo.md)):
+
+- Lugares dentro de lugares: península, reinos, ciudades, edificios y estancias.
+- Cada lugar registrado en el mapa del de fuera, y el juego enseña su recorte.
+- Caminos, objetos, tiendas y escenarios.
+
+Con él, el héroe se mueve, compra, vende y cambia de equipo con botones. Empieza con el pack de inicio del manual y 2d10 mo. El mundo que hay es de ejemplo. Todavía faltan los NPC, las misiones, los encuentros y escribir «voy a la posada» para moverse.
 
 **Para moverse por el proyecto:**
 
 | Documento | Para qué |
 |---|---|
+| [AGENTS.md](AGENTS.md) | **Para la IA que trabaje en el proyecto:** contexto, orden de lectura de la documentación, reglas de arquitectura, de trabajo y de seguridad, y primeros pasos |
 | [docs/operacion.md](docs/operacion.md) | **Guía operativa:** arrancar, configurar, dónde está cada cosa, recetas y solución de problemas |
 | [docs/roadmap.md](docs/roadmap.md) | Qué está hecho, qué sigue y en qué orden, y qué decisiones están pendientes |
+| [docs/mundo.md](docs/mundo.md) | Diseño del mundo: lugares, mapas y recortes, objetos, tiendas, y cómo construir la península desde el admin |
 | [docs/auditoria_2026-12-09.md](docs/auditoria_2026-12-09.md) | Auditoría del estado actual (motor, backend, frontend e higiene) |
 | [docs/reglas_aventuras_epicas.md](docs/reglas_aventuras_epicas.md) | Reglas implementadas, interpretaciones de puntos ambiguos y reglas propias |
 
-Arranque rápido (detalle en la guía operativa): `pip install -r requirements.txt` → copiar `.env.example` a `.env` y poner `DJANGO_SECRET_KEY` → `manage.py migrate` → `manage.py runserver`.
+Arranque rápido (detalle en la guía operativa): `pip install -r requirements.txt` → copiar `.env.example` a `.env` y poner `DJANGO_SECRET_KEY` → `manage.py migrate` → `manage.py seed_world_demo` (opcional, mundo de ejemplo) → `manage.py runserver`.
 
 ## Índice
 
@@ -70,7 +80,7 @@ No se dispone de los POC nativos de escritorio ni del reglamento previo. Conserv
 | Validación IA | Pydantic | **Esquema propio** en `engine/actions.py` y esquema JSON enviado a Ollama (sin Pydantic) |
 | Configuración | python-dotenv y variables de entorno | python-dotenv con `.env` |
 | HTTP | Cliente Python de Ollama o httpx | **`urllib` de la biblioteca estándar** (sin dependencias) |
-| Pruebas | pytest + pytest-django; Playwright para flujos UI | **`unittest` y el runner de Django** (477 pruebas; 7 solo con PostgreSQL); sin E2E todavía |
+| Pruebas | pytest + pytest-django; Playwright para flujos UI | **`unittest` y el runner de Django** (552 pruebas; 7 solo con PostgreSQL); sin E2E todavía |
 | Calidad y CI | Ruff, GitHub Actions | Ruff y CI en GitHub Actions (etapa 7 del roadmap) |
 | Despliegue | Docker Compose, servidor ASGI y Nginx/HTTPS | Pendiente (etapa 7 del roadmap) |
 
@@ -117,6 +127,7 @@ role_game/
 ├── _core/                     # proyecto Django: settings, urls, wsgi/asgi
 ├── main/                      # portada y layout base (templates/main/base.html + partials/)
 ├── accounts/                  # usuario propio y plantillas que sustituyen las de allauth
+├── world/                     # contenido del mundo: lugares, mapas, caminos, objetos, tiendas, escenarios
 ├── game/                      # partidas: modelos, vistas, formularios, servicio de turnos, admin, comandos
 ├── engine/                    # motor de reglas en Python puro (sin Django), con sus pruebas
 ├── narrator/                  # Maestro de Juego: contrato, versión falsa, adaptador Ollama, banco de pruebas
@@ -125,13 +136,19 @@ role_game/
 └── docs/                      # guía operativa, roadmap, auditoría, reglas, POC y referencias
 ```
 
-Diferencias con la propuesta original: el proyecto se llama `_core` (no `config`); las apps están en la raíz (no en `apps/`); no hay app `world` (llegará con la aventura vertical); el adaptador de IA es el paquete `narrator/`, no una app con modelos; las trazas de IA (`AIInvocation`) viven en `game`.
+Diferencias con la propuesta original: el proyecto se llama `_core` (no `config`); las apps están en la raíz (no en `apps/`); el adaptador de IA es el paquete `narrator/`, no una app con modelos; las trazas de IA (`AIInvocation`) viven en `game`.
 
-Mantener pocas apps Django. Inventario, combate y progresión pueden comenzar como módulos de `game` y `engine`, no como apps separadas hasta que exista una razón clara. Crear el modelo de usuario personalizado basado en `AbstractUser` y configurar `AUTH_USER_MODEL` antes de la primera migración.
+Mantener pocas apps Django. Inventario, combate y progresión viven en `game` y `engine`. `world` es aparte porque guarda contenido igual para todas las partidas, que edita el administrador; `game` guarda el estado de cada partida. Crear el modelo de usuario personalizado basado en `AbstractUser` y configurar `AUTH_USER_MODEL` antes de la primera migración.
 
 ## 6. Modelo de datos
 
-Implementadas hoy: **User, Campaign, Hero, Foe (enemigos en escena), Turn y AIInvocation**. Todavía no existen: Location, NPC, ItemDefinition, CampaignWorldState, InventoryEntry, QuestDefinition, QuestProgress ni GameEvent y NarrativeMessage como tablas propias (los eventos y la narración se guardan en `Turn`).
+Implementadas hoy:
+
+- **Cuentas y partidas:** User, Campaign (con su lugar actual), Hero (con su dinero), Foe (enemigos en escena), Turn y AIInvocation.
+- **Contenido del mundo** (app `world`, que hace de Location e ItemDefinition): Asset (imágenes), Place, Route, Item, Shop, ShopItem y Scenario.
+- **Estado del mundo en cada partida:** InventoryItem (InventoryEntry y EquipmentSlot en uno: cantidad y si está puesto) y Purchase (lo comprado en cada tienda).
+
+Todavía no existen NPC, QuestDefinition ni QuestProgress, ni GameEvent y NarrativeMessage como tablas propias (los eventos y la narración se guardan en `Turn`). Detalle del mundo en [docs/mundo.md](docs/mundo.md).
 
 | Entidad | Responsabilidad / relación |
 |---|---|
@@ -206,7 +223,12 @@ Preservar la dirección visual del POC: pergamino, verde bosque, azul nocturno, 
 
 En móvil, navegación inferior y área de chat accesible con teclado virtual. En desktop, una distribución de varios paneles que mantiene la narrativa central: tres columnas desde 1200 px (aprobada el 9-dic-2026). Ambas vistas usarán los mismos servicios y estado, no dos motores diferentes.
 
-**Estado (9-dic-2026):** la interfaz ya sigue esta dirección visual. Móvil con barra inferior de cinco secciones, escritorio a tres columnas (Héroe y Bolsa · Chat · Mundo y Diario), tiradas con los dados reales y estados moribundo y muerto. La pantalla de partida deja el máximo espacio al chat: la escena lleva encima el lugar y el turno y se puede plegar, y en combate los enemigos salen primero y numerados. Tipografías Cinzel y Alegreya autoalojadas, y paisaje, iconos y blasones vectoriales. Cómo está montada (plantillas, CSS, JS y recursos): [docs/operacion.md §13](docs/operacion.md#13-interfaz-plantillas-css-js-y-recursos). Los turnos se envían sin recargar la página.
+**Estado (9-dic-2026):** la interfaz ya sigue esta dirección visual. Móvil con barra inferior de cinco secciones, escritorio a tres columnas (Héroe y Bolsa · Chat · Mundo y Diario), tiradas con los dados reales y estados moribundo y muerto. La pantalla de partida deja el máximo espacio al chat: la escena lleva encima el lugar y el turno y se puede plegar, y en combate los enemigos salen primero y numerados. Tipografías Cinzel y Alegreya autoalojadas, y paisaje, iconos y blasones vectoriales. Cómo está montada (plantillas, CSS, JS y recursos): [docs/operacion.md §13](docs/operacion.md#13-interfaz-plantillas-css-js-y-recursos). Los turnos se envían sin recargar la página. Desde la Etapa 4a:
+
+- **Mundo:** el lugar con su mapa o recorte, los caminos con «Ir» y las tiendas.
+- **Bolsa:** el dinero y el inventario, con «Equipar» y «Quitar».
+- **Tienda:** página propia para comprar y vender.
+- **Escena del chat:** el lugar donde está el héroe.
 
 Django renderiza las pantallas iniciales y JS/fetch actualiza mensajes y paneles sin recargar toda la página. Un endpoint POST autenticado para turnos, un GET para consultar estado y otro para recuperar narración pendiente son suficientes para empezar. El servidor calcula todas las mutaciones. Mantener protección CSRF con sesiones Django.
 
@@ -245,8 +267,8 @@ El plan detallado y actualizado, por etapas y con casillas, está en **[docs/roa
 |---|---|---|---|
 | 0. Recuperación | Archivo de visión, POC y referencias | Originales preservados y alcance conocido; buscar desktop y reglas previas | Hecha |
 | 1. Base técnica | Django, settings, usuario, allauth, PostgreSQL, CI y dominio inicial | Migraciones limpias, pruebas de acceso y aislamiento | Hecha: git en GitHub, PostgreSQL configurable y CI (Etapa 7 del roadmap); las pruebas de concurrencia pasan con PostgreSQL 16 en la CI |
-| 2. Motor mínimo | Dados, héroe, inventario, comercio, movimiento, combate y acciones | Pruebas deterministas; sin IA necesaria | En parte: combate por rondas con varios enemigos, iniciativa y huida hecho (Etapa 2 del roadmap); faltan inventario, comercio y movimiento |
-| 3. Aventura vertical | Villa, taberna, mercado, bosque, pistas y misión cerrable | Flujo completo con narrador falso y persistencia real | Sin empezar (necesita el trasfondo) |
+| 2. Motor mínimo | Dados, héroe, inventario, comercio, movimiento, combate y acciones | Pruebas deterministas; sin IA necesaria | Hecha: combate por rondas con varios enemigos, iniciativa y huida (Etapa 2 del roadmap); movimiento, inventario, comercio y equipo (Etapa 4a) |
+| 3. Aventura vertical | Villa, taberna, mercado, bosque, pistas y misión cerrable | Flujo completo con narrador falso y persistencia real | En parte: sistema de mundo con lugares, mapas, caminos, tiendas y un mundo de ejemplo (Etapa 4a). Faltan NPC, pistas y misión: necesitan el trasfondo (Etapa 4b) |
 | 4. IA real | Adaptador Ollama, interpretación y narración, recuperación | JSON validado, resultado coherente y sin duplicados bajo fallos | Hecha (adelantada), con robustez (Etapa 6 del roadmap): plazo total, tope de llamadas, límite por jugador, narración en segundo plano y comprobación de hechos |
 | 5. MVP web | UI móvil/desktop, cuentas y experiencia completa | E2E de aventura, reanudación y control de permisos | En parte: interfaz móvil y de escritorio hecha, en español e inglés, con turnos sin recarga; falta E2E |
 | 6. Expansión | Más escenarios, reglas y posibles modos cooperativos | Requiere aprobación y evaluación independiente | — |
@@ -287,7 +309,9 @@ Tratar texto de jugador, documentos y salidas del LLM como datos no confiables. 
 | Decidido | Perfil del jugador con foto, KPI y ajustes. La foto se recodifica a WebP de 256 px sin metadatos (dependencia nueva: Pillow) |
 | Decidido | Héroe moribundo: estabilizarse con Sanación/Hierbas contra 10 (éxito: 1 PV; fallo: −1 PV; −10 muerte). Descanso sin enemigos: recuperación completa (provisional) |
 | Decidido | Producción configurada por entorno (PostgreSQL, HTTPS, SMTP, caché compartida), CI en GitHub Actions con Ruff y PostgreSQL, y texto de la OGL en `LICENSE-OGL.txt` y `/licencia/`. Dependencias nuevas: psycopg (aplicación) y Ruff (desarrollo) |
-| Pendiente | Botín y economía, coste del descanso y acciones diarias, Sección 15 de la OGL (necesita el manual), dónde desplegar y publicación |
+| Decidido | Mundo reutilizable (Etapa 4a). Eldoria es una península con cuatro reinos, construida con lugares dentro de lugares: cada uno se registra en el mapa del de fuera y el juego enseña su recorte. El contenido es igual para todas las partidas y lo edita el administrador (hoy en el admin de Django; más adelante, un editor propio). El estado de cada partida va aparte ([docs/mundo.md](docs/mundo.md)) |
+| Decidido | Moverse, comerciar y cambiarse de equipo con botones, sin pasar por el modelo. Monedas 1 mo = 10 mp = 100 mc, dinero inicial 2d10 mo y packs de inicio del manual. Provisional: venta al 50 % del valor y precio de los objetos de aventura |
+| Pendiente | Botín y recompensas, coste del descanso y acciones diarias, NPC y misiones (necesitan el trasfondo), Sección 15 de la OGL (necesita el manual), dónde desplegar y publicación |
 
 Mantener el POC original intacto. No trasladar defectos ni asumir que las reglas de demostración son definitivas. Documentar decisiones mediante ADR y cambios mediante commits pequeños. Antes de introducir dependencias, explicar necesidad y alternativa. No implementar fases futuras sin aprobación; separar funcionalidades, refactorizaciones y correcciones.
 

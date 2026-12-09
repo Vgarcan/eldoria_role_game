@@ -1,0 +1,10 @@
+{% load i18n %}{# Mapa del lugar: el suyo entero o el recorte del mapa de fuera (world/maps.py). #}
+<figure class="place-map{% if view.is_crop %} place-map--crop{% endif %}">
+  <svg viewBox="{{ view.viewbox }}" role="img" aria-label="{% blocktranslate with place=view.owner.display_name %}Mapa de {{ place }}{% endblocktranslate %}" preserveAspectRatio="xMidYMid slice">
+    <image href="{{ view.url }}" width="{{ view.width }}" height="{{ view.height }}"/>
+    {% for marker in view.markers %}
+      <rect class="place-map__zone{% if marker.here %} place-map__zone--here{% endif %}" x="{{ marker.x|stringformat:'.1f' }}" y="{{ marker.y|stringformat:'.1f' }}" width="{{ marker.width|stringformat:'.1f' }}" height="{{ marker.height|stringformat:'.1f' }}" rx="3"><title>{{ marker.place.display_name }}</title></rect>
+    {% endfor %}
+  </svg>
+  <figcaption>{% if view.is_crop %}{{ view.owner.display_name }}{% else %}{{ place.display_name }}{% endif %}</figcaption>
+</figure>
