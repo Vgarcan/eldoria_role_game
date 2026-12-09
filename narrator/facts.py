@@ -5,6 +5,10 @@ Los nombres de los eventos deben llegar ya en el idioma del jugador (lo hace gam
 """
 from __future__ import annotations
 
+import re
+
+_NUMBER = re.compile(r'\d+')
+
 _TEXTS = {
     'es': {
         'check': '{who} lo intenta ({roll} contra {difficulty}) y {result}.',
@@ -86,3 +90,20 @@ def event_line(who: str, e: dict, language: str = 'es') -> str:
 
 def event_lines(who: str, events, language: str = 'es') -> list[str]:
     return [line for line in (event_line(who, e, language) for e in events) if line]
+
+
+def numbers_in(text: str) -> set[int]:
+    """Cifras que aparecen en un texto («2d10 (6+5) +4 = 15» → {2, 10, 6, 5, 4, 15})."""
+    return {int(n) for n in _NUMBER.findall(text)}
+
+
+def invented_numbers(narration: str, hero_name: str, events, language: str = 'es') -> set[int]:
+    """Cifras de la narración que no están en los hechos confirmados (S7).
+
+    Una tirada, un daño, una recompensa o una salud inventados llevan casi siempre una cifra
+    que el motor no ha dado. Las cifras del texto del jugador no cuentan como confirmadas: si
+    pide «curarme 20», el 20 no es un hecho. Los números escritos con letras no se comprueban
+    (el prompt pide escribirlos con cifras).
+    """
+    confirmed = numbers_in(' '.join(event_lines(hero_name, events, language))) | numbers_in(hero_name)
+    return numbers_in(narration) - confirmed

@@ -46,13 +46,13 @@ class InitiativePersistenceTests(GameTestCase):
         spawn_foe(self.campaign, 'lobo')
         spawn_foe(self.campaign, 'lobo')
         # Iniciativa: Aria 10+10+1 = 21, lobo 1: 1+1 = 2, lobo 2: 2+2 = 4. Después fallan todos.
-        turn = self.play(ATTACK, [10, 10, 1, 1, 2, 2] + [1, 1] * 3)
+        turn = self.play(ATTACK, [10, 10, 1, 1, 2, 2] + [1, 1] * 3, 'ataco al lobo 1')
         self.assertEqual(self.types(turn), ['initiative', 'attack', 'attack', 'attack'])
         self.assertIn('Aria (21), Lobo 2 (4), Lobo 1 (2)', turn.narration)
         self.assertEqual(Hero.objects.get().initiative, 21)
         self.assertEqual({ref: f.initiative for ref, f in self.foes().items()}, {'lobo_1': 2, 'lobo_2': 4})
 
-        turn = self.play(ATTACK, [1, 1] * 3)  # segunda ronda: nadie vuelve a tirar
+        turn = self.play(ATTACK, [1, 1] * 3, 'ataco al lobo 1')  # segunda ronda: nadie vuelve a tirar
         self.assertEqual(self.types(turn), ['attack', 'attack', 'attack'])
         self.assertEqual([e['attacker_ref'] for e in turn.events], [None, 'lobo_2', 'lobo_1'])
 
@@ -164,7 +164,7 @@ class CombatScreenTests(GameTestCase):
         spawn_foe(self.campaign, 'lobo')
         spawn_foe(self.campaign, 'lobo')
         # Iniciativa: Aria 1+1+1 = 3, lobo 1: 2, lobo 2: 20. Todos fallan.
-        self.play(ATTACK, [1, 1, 1, 1, 10, 10] + [1, 1] * 3)
+        self.play(ATTACK, [1, 1, 1, 1, 10, 10] + [1, 1] * 3, 'ataco a lobo 1 (lobo_1)')
         page = self.client.get(self.detail)
         self.assertContains(page, 'Lobo 2 (20) · Aria (3) · Lobo 1 (2)')
         self.assertContains(page, 'Lobo 2 ataca a Aria')

@@ -1,7 +1,10 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import F, Q
+from django.utils import timezone
 
 from engine.catalog import ARMORS, CLASSES, RACES, SHIELDS, WEAPONS
 from engine.character import Attributes, Loadout, combat_profile
@@ -188,11 +191,19 @@ class Foe(models.Model):
         )
 
 
+def narration_lease() -> timedelta:
+    """Tiempo que una narración en curso tiene reservado su turno. Pasado ese tiempo se da por
+    abandonada (proceso caído) y otra petición puede volver a intentarla."""
+    return timedelta(seconds=settings.OLLAMA_TIMEOUT + settings.OLLAMA_QUEUE_WAIT + 15)
+
+
 class Turn(models.Model):
     """Una acción del jugador y su resolución.
 
     Ciclo: RECEIVED → (REJECTED | PENDING_NARRATION → COMPLETE). `(campaign, request_id)` es
-    único: reenviar la misma petición no repite efectos.
+    único: reenviar la misma petición no repite efectos. La narración va aparte del resultado:
+    `narration_started_at` reserva el turno mientras se narra (nadie lo narra dos veces) y
+    `narration_attempts` cuenta los intentos fallidos.
     """
 
     class Status(models.TextChoices):
@@ -211,6 +222,8 @@ class Turn(models.Model):
     events = models.JSONField('eventos', default=list, blank=True)
     rejection_reason = models.CharField('motivo del rechazo', max_length=200, blank=True)
     narration = models.TextField('narración', blank=True)
+    narration_started_at = models.DateTimeField('narración en curso desde', null=True, blank=True)
+    narration_attempts = models.PositiveSmallIntegerField('intentos fallidos de narración', default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -219,9 +232,36 @@ class Turn(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['campaign', 'request_id'], name='turn_unique_request_per_campaign'),
         ]
+        indexes = [models.Index(fields=['created_at'], name='turn_created_at')]  # límite de acciones
 
     def __str__(self):
         return f'Turno {self.pk} de {self.campaign_id}'
+
+    @property
+    def narration_state(self) -> str:
+        """Con la narración pendiente: 'running' (alguien la está pidiendo), 'queued' (aún no se
+        ha intentado: la página la pide sola) o 'failed' (falló: se ofrece reintentar)."""
+        if self.status != self.Status.PENDING_NARRATION:
+            return ''
+        if self.narration_started_at and self.narration_started_at > timezone.now() - narration_lease():
+            return 'running'
+        return 'failed' if self.narration_attempts else 'queued'
+
+
+class ModelSlot(models.Model):
+    """Plaza para una llamada al modelo. Hay `OLLAMA_MAX_CONCURRENT` y se reservan con una sola
+    sentencia UPDATE, así que el tope vale entre procesos. Una plaza caducada (proceso caído)
+    se puede volver a usar."""
+
+    holder = models.CharField('ocupada por', max_length=32, blank=True)
+    until = models.DateTimeField('reservada hasta', null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'plaza de llamada al modelo'
+        verbose_name_plural = 'plazas de llamada al modelo'
+
+    def __str__(self):
+        return f'Plaza {self.pk}'
 
 
 class AIInvocation(models.Model):

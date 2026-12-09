@@ -223,7 +223,12 @@ DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
 GAME_MASTER=narrator.fake.FakeGameMaster      # o narrator.ollama.OllamaGameMaster
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_MODEL=qwen3.5:9b
-OLLAMA_TIMEOUT=60
+OLLAMA_TIMEOUT=30                             # plazo total de cada operación del modelo
+OLLAMA_MAX_CONCURRENT=2                       # llamadas simultáneas al modelo
+OLLAMA_QUEUE_WAIT=5                           # espera máxima por una plaza
+OLLAMA_API_KEY=                               # solo con Ollama detrás de un proxy con token
+GAME_TURNS_PER_MINUTE=12                      # acciones por jugador (0 = sin límite)
+GAME_TURNS_PER_DAY=500
 ```
 
 Pendiente para producción: `DATABASE_URL` (PostgreSQL), email SMTP y ajustes de seguridad (cookies seguras, HTTPS, orígenes CSRF). Ver la etapa 7 del [roadmap](docs/roadmap.md).
@@ -244,7 +249,7 @@ El plan detallado y actualizado, por etapas y con casillas, está en **[docs/roa
 | 1. Base técnica | Django, settings, usuario, allauth, PostgreSQL, CI y dominio inicial | Migraciones limpias, pruebas de acceso y aislamiento | En parte: git publicado en GitHub; faltan PostgreSQL y CI |
 | 2. Motor mínimo | Dados, héroe, inventario, comercio, movimiento, combate y acciones | Pruebas deterministas; sin IA necesaria | En parte: combate por rondas con varios enemigos, iniciativa y huida hecho (Etapa 2 del roadmap); faltan inventario, comercio y movimiento |
 | 3. Aventura vertical | Villa, taberna, mercado, bosque, pistas y misión cerrable | Flujo completo con narrador falso y persistencia real | Sin empezar (necesita el trasfondo) |
-| 4. IA real | Adaptador Ollama, interpretación y narración, recuperación | JSON validado, resultado coherente y sin duplicados bajo fallos | Hecha (adelantada); falta robustez |
+| 4. IA real | Adaptador Ollama, interpretación y narración, recuperación | JSON validado, resultado coherente y sin duplicados bajo fallos | Hecha (adelantada), con robustez (Etapa 6 del roadmap): plazo total, tope de llamadas, límite por jugador, narración en segundo plano y comprobación de hechos |
 | 5. MVP web | UI móvil/desktop, cuentas y experiencia completa | E2E de aventura, reanudación y control de permisos | En parte: interfaz móvil y de escritorio hecha, en español e inglés, con turnos sin recarga; falta E2E |
 | 6. Expansión | Más escenarios, reglas y posibles modos cooperativos | Requiere aprobación y evaluación independiente | — |
 
@@ -278,11 +283,12 @@ Tratar texto de jugador, documentos y salidas del LLM como datos no confiables. 
 | Pendiente de confirmar | Django 6.1 / Python 3.14 en vez de 5.2 LTS / 3.12; no usar Bootstrap, Pydantic, httpx ni pytest (ver decisiones del [roadmap](docs/roadmap.md#decisiones-que-necesito-de-ti)) |
 | Decidido | Reglamento base: *Aventuras Épicas* (OGL 1.0a); solo mecánicas, trasfondo propio |
 | Implementado | Motor puro (`engine/`), servicio de turnos con idempotencia y revisión (`game/services.py`), Maestro de Juego falso y adaptador Ollama con trazas `AIInvocation` (`narrator/`) |
-| Decidido | Modelo del Maestro de Juego: `qwen3.5:9b` en Ollama (comparado con `manage.py benchmark_gm`: 17/17 intenciones correctas, ~1 s por llamada, narración fiel a los hechos). Se configura con `GAME_MASTER`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL` y `OLLAMA_TIMEOUT` en `.env` |
+| Decidido | Modelo del Maestro de Juego: `qwen3.5:9b` en Ollama (banco `manage.py benchmark_gm` con prompts `v7`: 99/99 intenciones correctas en español e inglés, ~0,7 s por interpretación, 7/7 narraciones fieles a los hechos). Se configura en `.env` (guía operativa, sección 4) |
+| Decidido | Límites de uso del Maestro de Juego: 12 acciones por minuto y 500 al día por jugador, 2 llamadas simultáneas al modelo y 30 s de plazo total por operación, todo configurable en `.env`. La narración llega en una segunda petición |
 | Decidido | Idiomas: español e inglés. Manda el idioma del perfil del jugador (web y Maestro de Juego); se fija al registrarse con el que se veía la web (selector o navegador, español si lo acepta; si no, inglés) y se cambia en el perfil. La IA entiende los dos y responde en el elegido; lo ya narrado no se traduce |
 | Decidido | Perfil del jugador con foto, KPI y ajustes. La foto se recodifica a WebP de 256 px sin metadatos (dependencia nueva: Pillow) |
 | Decidido | Héroe moribundo: estabilizarse con Sanación/Hierbas contra 10 (éxito: 1 PV; fallo: −1 PV; −10 muerte). Descanso sin enemigos: recuperación completa (provisional) |
-| Pendiente | Botín y economía, coste del descanso y acciones diarias, límites de uso por jugador, cumplimiento OGL (licencia y Sección 15) y publicación |
+| Pendiente | Botín y economía, coste del descanso y acciones diarias, cumplimiento OGL (licencia y Sección 15) y publicación |
 
 Mantener el POC original intacto. No trasladar defectos ni asumir que las reglas de demostración son definitivas. Documentar decisiones mediante ADR y cambios mediante commits pequeños. Antes de introducir dependencias, explicar necesidad y alternativa. No implementar fases futuras sin aprobación; separar funcionalidades, refactorizaciones y correcciones.
 

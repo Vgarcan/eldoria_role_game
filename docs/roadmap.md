@@ -10,7 +10,7 @@ Plan de trabajo a partir de la [auditoría del 9 de diciembre de 2026](auditoria
 | 1. Base técnica | En parte | Hecho: Django, settings con `.env`, usuario propio, allauth y aislamiento probado. Git publicado en GitHub (9-dic). Falta: PostgreSQL y CI |
 | 2. Motor mínimo | En parte | Hecho: dados, héroe, combate por rondas contra varios enemigos con iniciativa, huida, pruebas de habilidad, PX y niveles, reparto de atributos, moribundo, descanso y reloj de juego. Falta: inventario, comercio y movimiento |
 | 3. Aventura vertical | Sin empezar | No hay lugares, NPC, misiones ni encuentros |
-| 4. IA real | Hecha (adelantada) | Adaptador Ollama, `qwen3.5:9b` elegido con banco de pruebas, trazas. Falta robustez (límites y reintentos) |
+| 4. IA real | Hecha (adelantada) | Adaptador Ollama, `qwen3.5:9b` elegido con banco de pruebas en español e inglés, trazas. Robustez hecha (9-dic): plazo total, tope de llamadas, límite por jugador, narración en segundo plano y defensas S7/S12 |
 | 5. MVP web | En parte | Hecho (9-dic): rediseño fantasía del POC, cinco secciones, móvil con barra inferior, escritorio a tres columnas, pantalla de partida despejada y juego en español e inglés según el navegador. Falta: la prueba de extremo a extremo |
 
 ## Orden recomendado
@@ -20,8 +20,8 @@ Etapa 1  Asegurar lo construido      ← HECHA (9-dic)
 Etapa 2  Motor listo para el mundo   ← HECHA (9-dic)
 Etapa 3  Bucle jugable en móvil      ← HECHA (9-dic), salvo revisión en móvil real
 Etapa 4  Aventura vertical: Villa del Roble   ← necesita tu trasfondo
-Etapa 5  Identidad visual del POC    ← casi hecha (9-dic): falta la consulta periódica de la narración
-Etapa 6  IA robusta                  ← imprescindible antes de que juegue otra gente
+Etapa 5  Identidad visual del POC    ← HECHA (9-dic)
+Etapa 6  IA robusta                  ← HECHA (9-dic), salvo ampliar el banco con casos del mundo (llega con la etapa 4)
 Etapa 7  Producción                  ← imprescindible antes de publicar
 ```
 
@@ -125,7 +125,7 @@ La etapa 2 iba antes que el mundo porque construirlo sobre los fallos de entonce
   - [x] Navegación inferior en móvil.
 - [x] Las cinco secciones del README (Chat, Mundo, Héroe, Bolsa, Diario). Bolsa y parte de Mundo muestran estados vacíos hasta la etapa 4.
 - [x] Turnos sin recargar la página (9-dic): envío por `fetch` y sustitución de los paneles con la pantalla que devuelve el servidor, con envío normal como respaldo.
-- [ ] Consulta periódica de la narración pendiente (README §9). El botón «Reintentar narración» ya existe (Etapa 1).
+- [x] Consulta periódica de la narración pendiente (README §9), hecha en la Etapa 6 (9-dic): la página pide la narración sola y, si otra petición la está haciendo, consulta hasta que llega (`static/js/components/narration.js`).
 - [x] Limpieza de modularidad CSS y páginas 404/500 propias (U14).
 - [x] Trato de «tú» en los textos de allauth y en los de Django que ve el jugador (9-dic, U17): catálogo `locale/es` de sobrescrituras. Guía operativa, sección 14.
 - [x] Diseño de escritorio con varios paneles: tres columnas desde 1200 px. Aprobado (9-dic).
@@ -137,15 +137,19 @@ La etapa 2 iba antes que el mundo porque construirlo sobre los fallos de entonce
 
 ## Etapa 6: IA robusta
 
-- [ ] Límite de turnos por usuario.
-- [ ] Tope de llamadas simultáneas a Ollama.
-- [ ] Plazo total por llamada inferior al del servidor web (S1).
-- [ ] Narración en segundo plano que la página consulta.
-- [ ] Texto del jugador enviado como dato escapado y comprobación de que la narración no contradice los hechos (S7).
-- [ ] Validar el esquema completo antes de normalizar (S12).
-- [ ] Ampliar el banco de pruebas con casos del mundo (NPC, lugares, compras) y repetirlo al cambiar prompts o modelo.
-- [ ] Banco de pruebas también en inglés. Con dos lobos, «I attack the wolf» a veces elige uno en vez de preguntar cuál.
-- [ ] Revisar la conexión con Ollama (hoy HTTP sin autenticación en la red local).
+**Objetivo:** que el Maestro de Juego aguante a varios jugadores y no pueda conceder ni contar nada que el motor no haya decidido. **Hecha el 9-dic**, salvo el banco con casos del mundo, que depende de la etapa 4.
+
+- [x] Límite de turnos por usuario: 12 por minuto y 500 al día por defecto (`GAME_TURNS_PER_MINUTE`, `GAME_TURNS_PER_DAY`), sumando todas sus partidas y también los rechazos (`game/limits.py`).
+- [x] Tope de llamadas simultáneas a Ollama (`OLLAMA_MAX_CONCURRENT`, 2 por defecto): plazas en la base de datos (`ModelSlot`), válidas entre procesos, con espera máxima (`OLLAMA_QUEUE_WAIT`) y caducidad si el proceso muere.
+- [x] Plazo total por llamada inferior al del servidor web (S1): `OLLAMA_TIMEOUT` es el plazo de toda la operación, reintento y lectura incluidos. Cada petición de la página hace como mucho una llamada al modelo. `manage.py check` comprueba los valores (guía operativa, sección 4).
+- [x] Narración en segundo plano que la página consulta: el envío devuelve el resultado mecánico y la página pide la narración aparte, con una reserva por turno para que solo una petición llame al modelo (migración `game 0009`).
+- [x] Texto del jugador enviado como dato escapado y comprobación de que la narración no contradice los hechos (S7): texto y nombre del héroe como cadenas JSON, nombre del héroe solo con letras, una narración con cifras ajenas a los hechos se sustituye por los hechos, y con varios enemigos iguales el objetivo lo dice el jugador (si no, se pregunta). Prompts `v7`.
+- [x] Validar el esquema completo antes de normalizar (S12): campos desconocidos, tipos, valores y longitudes. Respuestas de más de 1 MB se cortan.
+- [ ] Ampliar el banco de pruebas con casos del mundo (NPC, lugares, compras) y repetirlo al cambiar prompts o modelo. Llega con la etapa 4.
+- [x] Banco de pruebas también en inglés: 11 acciones y 2 narraciones, incluidos dos lobos con «I attack the wolf» y «I attack wolf 2». Resultado con `v7`: 99/99 intenciones y 7/7 narraciones fieles (guía operativa, sección 7). El intérprete ve ahora los enemigos con el número que ve el jugador («lobo_2 (Lobo 2)»).
+- [x] Revisar la conexión con Ollama: recomendaciones en la guía operativa (sección 4: cortafuegos, o proxy con HTTPS y token), clave opcional `OLLAMA_API_KEY` enviada como `Bearer` y avisos `game.W001`/`W002` de `manage.py check`.
+
+**Terminado cuando:** con Ollama lento o caído, varios jugadores a la vez no bloquean el servidor ni pierden resultados, y el modelo no puede colar cifras, reglas ni objetivos. Cumplido con pruebas deterministas: `game/test_robust_ai.py` y la parte de Etapa 6 de `narrator/tests.py`.
 
 ## Etapa 7: Producción
 

@@ -87,8 +87,11 @@ def turn_submit(request, pk):
         messages.error(request, _('Petición no válida. Recarga la página e inténtalo de nuevo.'))
         return redirect('game:campaign_detail', pk=campaign.pk)
     text = request.POST.get('text', '')
+    # Desde la página (fetch) la narración se pide aparte; sin JS se narra en este mismo envío.
+    from_page = request.headers.get('X-Requested-With') == 'fetch'
     try:
-        turn = submit_turn(campaign, request_id=request_id, text=text, expected_revision=revision)
+        turn = submit_turn(campaign, request_id=request_id, text=text, expected_revision=revision,
+                           narrate=not from_page)
     except (TurnError, TurnConflict) as error:
         messages.error(request, str(error))
         request.session['turn_draft'] = text[:500]
@@ -103,12 +106,15 @@ def turn_submit(request, pk):
 @login_required
 @require_POST
 def turn_narrate(request, pk, turn_pk):
-    """Reintenta la narración de un turno ya resuelto (el resultado no cambia)."""
+    """Narra un turno ya resuelto: la primera vez la pide la página sola; después, el botón
+    «Reintentar narración». El resultado no cambia."""
     campaign = get_object_or_404(_own_campaigns(request.user), pk=pk)
     turn = get_object_or_404(campaign.turns, pk=turn_pk)
     if turn.status == Turn.Status.PENDING_NARRATION:
+        failed_before = turn.narration_attempts
         turn = retry_narration(turn)
-        if turn.status == Turn.Status.PENDING_NARRATION:
+        # Solo se avisa si falla un reintento: el primer fallo ya lo explica el propio turno.
+        if turn.status == Turn.Status.PENDING_NARRATION and failed_before and turn.narration_attempts > failed_before:
             messages.error(request, _('El Maestro de Juego sigue sin poder narrar. Inténtalo de nuevo en un momento.'))
     return redirect('game:campaign_detail', pk=campaign.pk)
 

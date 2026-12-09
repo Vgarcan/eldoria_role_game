@@ -126,6 +126,10 @@ Cada una está marcada con `AMBIGUO` en el código. Hay que confirmarlas o cambi
     probar o huir en combate, estabilizarse) son 6 segundos; una prueba fuera de combate, 10
     minutos; el descanso, 8 horas; conversar y aclarar, nada. La aventura empieza el día 1 a
     las 8:00 y la escena muestra el día y la hora.
+32. **Objetivo del ataque (S7), regla propia:** con varios enemigos iguales a la vista, el
+    objetivo lo dice el jugador: por su número («el lobo 2»), un ordinal («el segundo lobo») o
+    el botón de ataque de cada enemigo. Si no lo dice, o el intérprete elige otro distinto, el
+    Maestro de Juego pregunta a cuál ataca y el turno no tiene efectos ni gasta tiempo.
 
 ## Obligaciones OGL 1.0a (revisar antes de publicar)
 

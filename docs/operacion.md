@@ -57,6 +57,8 @@ Regla de oro del proyecto: **el motor decide, la IA solo propone y cuenta.**
 | `accounts/` | Usuario propio (`accounts.User`: email único, idioma y foto), **perfil** con KPI (`stats.py`) y ajustes (`forms.py`, `avatars.py`), adaptador de registro (`adapter.py`) y plantillas que sustituyen las de allauth (`templates/allauth/…`) |
 | `game/` | Partidas: modelos, formularios, vistas, servicio de turnos, admin, comandos de gestión y sus pruebas |
 | `game/services.py` | **Corazón de la aplicación**: `submit_turn`, `narrate_turn`, `spawn_foe` |
+| `game/limits.py` | Límites de uso del Maestro de Juego: plazas para llamar al modelo (`model_slot`) y acciones por jugador (`turn_limit_reason`) |
+| `game/checks.py` | Comprobaciones de `manage.py check` sobre la configuración del Maestro de Juego (plazos, límites y conexión con Ollama) |
 | `game/scenes.py` | Imágenes de cada escenario (escena del chat, mapa, exterior) según `Campaign.scenario` |
 | `game/templatetags/game_ui.py` | Filtros de presentación: porcentajes de barras, segmentos de atributo, blasón de clase, nombres de habilidad, nombre numerado de cada enemigo (`foe_label`, `numbered`) y reloj de juego (`game_clock`, con la hora de inicio en `START_OF_ADVENTURE`) |
 | `engine/` | Reglas del juego (ver tabla siguiente) |
@@ -97,6 +99,7 @@ Regla de oro del proyecto: **el motor decide, la IA solo propone y cuenta.**
 | `/partidas/nueva/` | `game:campaign_create` | Crear partida y héroe |
 | `/partidas/<id>/` | `game:campaign_detail` | Pantalla de juego: Chat, Mundo, Héroe, Bolsa y Diario (`#chat`, `#mundo`… abre cada pestaña en móvil) |
 | `/partidas/<id>/turno/` | `game:turn_submit` | (POST) Enviar una acción |
+| `/partidas/<id>/turno/<turno>/narrar/` | `game:turn_narrate` | (POST) Narrar un turno ya resuelto: la página lo pide sola y también es el botón «Reintentar narración» |
 | `/partidas/<id>/habilidades/` | `game:hero_skills` | Repartir puntos de habilidad |
 | `/partidas/<id>/atributos/` | `game:hero_attributes` | Repartir puntos de atributo |
 | `/admin/` | Admin de Django | Gestión interna |
@@ -143,10 +146,24 @@ cp .env.example .env
 | `GAME_MASTER` | Clase del Maestro de Juego | `narrator.fake.FakeGameMaster` |
 | `OLLAMA_BASE_URL` | URL del servidor Ollama | `http://localhost:11434` |
 | `OLLAMA_MODEL` | Modelo de Ollama | `qwen3.5:9b` |
-| `OLLAMA_TIMEOUT` | Segundos máximos por llamada al modelo | `60` |
+| `OLLAMA_TIMEOUT` | Plazo **total** de cada operación del modelo (interpretar o narrar), en segundos: incluye el reintento sin modo «pensar» y la lectura de la respuesta | `30` |
+| `OLLAMA_MAX_CONCURRENT` | Llamadas simultáneas al modelo, contando todos los procesos del servidor | `2` |
+| `OLLAMA_QUEUE_WAIT` | Segundos que una acción espera una plaza libre antes de rechazarse sin efectos | `5` |
+| `OLLAMA_API_KEY` | Clave que se envía como `Authorization: Bearer …`, para un Ollama detrás de un proxy con autenticación. Nunca se registra | vacía |
+| `GAME_TURNS_PER_MINUTE` | Acciones por jugador y minuto, sumando todas sus partidas (0 = sin límite) | `12` |
+| `GAME_TURNS_PER_DAY` | Acciones por jugador en 24 horas (0 = sin límite) | `500` |
 | `DJANGO_LOG_LEVEL` | Nivel del registro de Django (`INFO`, `WARNING`…) | `WARNING` |
 
-Tu `.env` actual: `DJANGO_DEBUG=True`, Maestro de Juego Ollama con `qwen3.5:9b` en tu servidor de la red local.
+Tu `.env` actual: `DJANGO_DEBUG=True`, Maestro de Juego Ollama con `qwen3.5:9b` en tu servidor de la red local y `OLLAMA_TIMEOUT=60`, que desde la Etapa 6 es el plazo total de cada operación. Las variables nuevas de la Etapa 6 son opcionales: sin ellas valen los valores por defecto.
+
+**Plazos y servidor web (S1).** Desde la página, cada petición hace como mucho una llamada al modelo: el envío interpreta y la narración llega en una segunda petición (sección 6). Una petición tarda, por tanto, como mucho `OLLAMA_QUEUE_WAIT + OLLAMA_TIMEOUT` (35 s con los valores por defecto) más lo que tarde la base de datos. El plazo del servidor web (`--timeout` del servidor de aplicaciones, `proxy_read_timeout` del proxy) tiene que ser mayor; 60 s es un buen valor con los de por defecto. Sin JS, el envío también narra y puede tardar el doble. `manage.py check` da el error `game.E005` si `OLLAMA_TIMEOUT + OLLAMA_QUEUE_WAIT` llega a los 5 minutos tras los que un turno se da por interrumpido, y `game.E001`–`E004` si algún valor es imposible.
+
+**Conexión con Ollama.** Ollama no tiene autenticación: quien alcance su puerto puede usar el modelo, y también descargar o borrar modelos. Hoy va por HTTP a otra máquina de tu red local, lo que vale para desarrollo en casa. Antes de que juegue otra gente:
+
+1. Lo más sencillo: el cortafuegos de la máquina de Ollama solo deja entrar al puerto 11434 desde el servidor de Django. O bien Ollama en la misma máquina (`http://localhost:11434`).
+2. Si la conexión cruza una red que no controlas: Ollama detrás de un proxy inverso con HTTPS que exija un token, y en `.env` `OLLAMA_BASE_URL=https://…` y `OLLAMA_API_KEY=…`.
+
+Con `DJANGO_DEBUG=False`, `manage.py check` avisa (`game.W001`) si Ollama va por HTTP a otra máquina, y siempre (`game.W002`) si la clave viajaría por HTTP. Una respuesta de más de 1 MB se corta, y la URL de Ollama sale solo de la configuración, nunca de lo que escribe el jugador.
 
 **Lo que fija `settings.py` (sin variable de entorno)**
 
@@ -161,12 +178,12 @@ Tu `.env` actual: `DJANGO_DEBUG=True`, Maestro de Juego Ollama con `qwen3.5:9b` 
 - **Fotos de perfil:** se guardan en `media/avatars/` (`MEDIA_ROOT`, fuera de Git). En desarrollo las sirve `runserver` (solo con `DEBUG=True`); en producción tendrá que servirlas el servidor web.
 - **Hora:** UTC.
 - **Estáticos:** `static/` en desarrollo; `collectstatic` los copia a `staticfiles/` para desplegar.
-- **Solo al ejecutar `manage.py test`:** se usa un hasher de contraseñas rápido y el Maestro de Juego falso, para que **las pruebas nunca llamen a Ollama**. Además, el idioma por defecto pasa a español (`LANGUAGE_FALLBACK = 'es'`), porque las pruebas no envían cabecera de idioma; `main/test_i18n.py` prueba el inglés de forma explícita.
+- **Solo al ejecutar `manage.py test`:** se usa un hasher de contraseñas rápido y el Maestro de Juego falso, para que **las pruebas nunca llamen a Ollama**. También se vacía `OLLAMA_API_KEY` y se quitan los límites de acciones por jugador (las pruebas que los usan los activan con `override_settings`). Además, el idioma por defecto pasa a español (`LANGUAGE_FALLBACK = 'es'`), porque las pruebas no envían cabecera de idioma; `main/test_i18n.py` prueba el inglés de forma explícita.
 
 ## 5. Qué puede hacer hoy un jugador
 
 1. Elegir idioma en la cabecera si hace falta (ES / EN), registrarse, confirmar el email e iniciar sesión. La cuenta se crea con el idioma con el que se veía la web.
-2. Crear una partida. Elige nombre, raza y clase, y el atributo racial si su raza lo pide (humano, elfo, semielfo). El servidor tira los atributos (4d6 sin el menor, el mayor al atributo principal de la clase), los PV (FUE + 1d6) y da el kit de equipo de la clase.
+2. Crear una partida. Elige nombre (solo letras, espacios, guiones y apóstrofos, hasta 40), raza y clase, y el atributo racial si su raza lo pide (humano, elfo, semielfo). El servidor tira los atributos (4d6 sin el menor, el mayor al atributo principal de la clase), los PV (FUE + 1d6) y da el kit de equipo de la clase.
 3. Jugar en la pantalla de partida, con cinco secciones (en móvil, pestañas en la barra inferior; en pantallas de 1200 px o más, tres columnas: Héroe y Bolsa, Chat, Mundo y Diario):
    - **Chat:** escena con el nombre del lugar, el turno y el día y la hora de juego encima (se puede plegar y la preferencia se recuerda), conversación con el Maestro de Juego, tiradas con los dados reales y cuadro de acción con ideas rápidas («Huir» en combate, «Descansar» fuera de él).
    - **Héroe:** atributos y bonos, PX, PV, maná (solo magos y clérigos), CA, ataque, daño, equipo y habilidades, con un aviso cuando hay puntos de atributo o de habilidad por repartir.
@@ -176,13 +193,14 @@ Tu `.env` actual: `DJANGO_DEBUG=True`, Maestro de Juego Ollama con `qwen3.5:9b` 
 4. Repartir los 4 puntos de habilidad iniciales en `/partidas/<id>/habilidades/` y, al llegar a los niveles 3, 6, 9…, los puntos de atributo en `/partidas/<id>/atributos/` (+1 por punto; cambian ataque, CA, habilidades y maná, pero no los PV máximos).
 5. Escribir acciones libres:
    - **Prueba de habilidad**, por ejemplo «busco huellas»: el motor tira 2d10 + bono contra 15, o contra 20 si el Maestro de Juego ve la tarea claramente difícil. El modelo nunca puede bajarla.
-   - **Atacar** a un enemigo visible: una ronda de combate. Al empezar el combate se tira la iniciativa (2d10 + DES) y se mantiene hasta el final; en cada ronda actúan todos por orden y cada enemigo en pie ataca al héroe. Con varios enemigos iguales se distinguen por su número («Lobo 2»).
+   - **Atacar** a un enemigo visible: una ronda de combate. Al empezar el combate se tira la iniciativa (2d10 + DES) y se mantiene hasta el final; en cada ronda actúan todos por orden y cada enemigo en pie ataca al héroe. Con varios enemigos iguales se distinguen por su número («Lobo 2»): si la acción no dice a cuál («ataco al lobo»), el Maestro de Juego pregunta en vez de elegir. Vale el número, un ordinal («el segundo lobo») o el botón de ataque de cada enemigo.
    - **Huir** de un combate: Atletismo contra 15. Si sale bien, escapa sin daño y los enemigos desaparecen de la escena sin dar PX; si falla, pierde la ronda y le atacan todos.
    - **Descansar** sin enemigos a la vista: recupera todos los PV y el maná.
    - **Conversar**: no tiene efecto mecánico ni gasta tiempo, tampoco en combate.
    - Si la acción es ambigua o imposible, el Maestro de Juego hace una **pregunta de aclaración**.
     Si una acción se rechaza (o falla el envío), el texto vuelve al cuadro de acción para corregirlo.
-   Los turnos se envían sin recargar la página: la respuesta aparece en el chat y se actualizan los demás paneles. Sin JS, o si falla el envío, se usa el formulario normal.
+   Los turnos se envían sin recargar la página: el resultado de los dados aparece enseguida con «El Maestro de Juego está narrando…» y la narración llega después, sin hacer nada. Sin JS, o si falla el envío, se usa el formulario normal y la respuesta llega completa.
+   Hay un límite de acciones por jugador (por defecto 12 por minuto y 500 al día, sumando todas sus partidas).
 6. Si cae a 0 PV o menos, solo puede «Intentar estabilizarse»: prueba de Sanación/Hierbas contra 10. Con éxito vuelve con 1 PV; si falla pierde 1 PV. A −10 muere.
    Cada acción hace pasar su tiempo de juego (provisional): una ronda de combate, 6 s; una prueba fuera de combate, 10 min; descansar, 8 h; conversar o aclarar, nada. La partida empieza el día 1 a las 8:00.
 
@@ -196,13 +214,23 @@ Tu `.env` actual: `DJANGO_DEBUG=True`, Maestro de Juego Ollama con `qwen3.5:9b` 
 Todo ocurre en `game/services.py → submit_turn`:
 
 1. **Validación del texto:** no puede estar vacío ni superar 500 caracteres.
-2. **Reclamar la petición:** se crea un `Turn` en estado `received`, único por partida e identificador de petición (`request_id`). Si la misma petición llega dos veces se devuelve el turno ya existente, sin repetir efectos. El mismo identificador con otro texto da error.
-3. **Comprobaciones previas, sin gastar el modelo:** se rechaza el turno si la `revision` ya no es la que veía el jugador, si el héroe ha muerto o si la partida ya tiene otro turno en curso («Ya hay una acción en curso…»). Antes, los turnos `received` de más de 5 minutos (`STUCK_AFTER`) se dan por interrumpidos y se rechazan, para que ninguno bloquee la partida; también se hace al abrirla.
-4. **Interpretar**, sin bloquear la base de datos. El Maestro de Juego propone una intención (`converse`, `skill_check`, `attack`, `flee`, `rest`, `clarify`) y el motor la valida al construirla (`validate_intent`), que además fija la dificultad de las pruebas (15, o 20 si el modelo la sube). Si la respuesta es inutilizable, se convierte en una aclaración. Si el Maestro de Juego **no está disponible** (Ollama apagado, sin red, error HTTP), el turno se rechaza con «El Maestro de Juego no está disponible ahora mismo…» y el texto vuelve al cuadro de acción. Si el héroe está moribundo no se interpreta nada: la acción es siempre `stabilize`.
-5. **Resolver**, en una transacción corta con la partida y el héroe bloqueados. Si la `revision` cambió mientras tanto, el turno se **rechaza** (`rejected`). Si no, el motor resuelve con dados reales (las acciones van por una tabla explícita; una desconocida es un error, nunca un ataque) y se guardan enemigos, eventos y **solo los campos del héroe que cambian**, para no pisar un reparto de habilidades simultáneo. También se guarda la iniciativa del héroe y de cada enemigo mientras dura el combate (vuelve a vacía cuando acaba). Los enemigos derrotados y los que se quedan atrás al huir pasan a inactivos. El tiempo de la acción se suma a `Campaign.elapsed_seconds`. La `revision` sube solo si cambió el estado. El turno pasa a `pending_narration`. Si algo falla dentro (un error del motor o cualquier excepción), se deshace todo y el turno se rechaza sin efectos.
-6. **Narrar**, ya fuera de la transacción. Si el narrador falla, el turno se queda en `pending_narration`, con el resultado mecánico ya confirmado y visible, y el chat ofrece **«Reintentar narración»** (`retry_narration`, vista `turn_narrate`). Las aclaraciones no pasan por el modelo: se muestran tal cual.
+2. **Reenvío:** si ya hay un turno con ese identificador de petición, se devuelve tal cual (no cuenta para el límite).
+3. **Límite por jugador** (`game/limits.py → turn_limit_reason`): se cuentan sus turnos de todas sus partidas en el último minuto y en las últimas 24 horas, también los rechazados, para frenar un envío en bucle. Si se pasa, no se crea turno: sale «Vas demasiado rápido…» o «Has llegado al límite de N acciones en 24 horas…» y el texto vuelve al cuadro de acción.
+4. **Reclamar la petición:** se crea un `Turn` en estado `received`, único por partida e identificador de petición (`request_id`). Si la misma petición llega dos veces se devuelve el turno ya existente, sin repetir efectos. El mismo identificador con otro texto da error.
+5. **Comprobaciones previas, sin gastar el modelo:** se rechaza el turno si la `revision` ya no es la que veía el jugador, si el héroe ha muerto o si la partida ya tiene otro turno en curso («Ya hay una acción en curso…»). Antes, los turnos `received` de más de 5 minutos (`STUCK_AFTER`) se dan por interrumpidos y se rechazan, para que ninguno bloquee la partida; también se hace al abrirla.
+6. **Interpretar**, sin bloquear la base de datos y con una **plaza del modelo** (`model_slot`): hay `OLLAMA_MAX_CONCURRENT` plazas, se reservan con una sola sentencia `UPDATE` sobre `ModelSlot` (así el tope vale entre procesos) y se devuelven al terminar, también si falla. Si no hay plaza en `OLLAMA_QUEUE_WAIT` segundos, el turno se rechaza sin efectos con «El Maestro de Juego está atendiendo otras partidas…». Una plaza de un proceso caído caduca sola. El Maestro de Juego falso no usa plazas. El Maestro de Juego propone una intención (`converse`, `skill_check`, `attack`, `flee`, `rest`, `clarify`) y el motor la valida al construirla (`validate_intent`), que además fija la dificultad de las pruebas (15, o 20 si el modelo la sube). Si la respuesta es inutilizable, se convierte en una aclaración. Si el Maestro de Juego **no está disponible** (Ollama apagado, sin red, error HTTP), el turno se rechaza con «El Maestro de Juego no está disponible ahora mismo…» y el texto vuelve al cuadro de acción. Si el héroe está moribundo no se interpreta nada: la acción es siempre `stabilize`.
+7. **Objetivo ambiguo** (`_check_target`): si hay varios enemigos con el mismo nombre y el texto no dice a cuál (ni su número, «lobo 2»; ni un ordinal, «el segundo lobo»; ni su referencia, `lobo_2`), la intención se cambia por la pregunta «¿A cuál atacas? Di su número…», sin efectos, aunque el modelo hubiera elegido uno. También si el modelo elige uno distinto del que dice el jugador. El objetivo lo decide el jugador, no el modelo (S7).
+8. **Resolver**, en una transacción corta con la partida y el héroe bloqueados. Si la `revision` cambió mientras tanto, el turno se **rechaza** (`rejected`). Si no, el motor resuelve con dados reales (las acciones van por una tabla explícita; una desconocida es un error, nunca un ataque) y se guardan enemigos, eventos y **solo los campos del héroe que cambian**, para no pisar un reparto de habilidades simultáneo. También se guarda la iniciativa del héroe y de cada enemigo mientras dura el combate (vuelve a vacía cuando acaba). Los enemigos derrotados y los que se quedan atrás al huir pasan a inactivos. El tiempo de la acción se suma a `Campaign.elapsed_seconds`. La `revision` sube solo si cambió el estado. El turno pasa a `pending_narration`. Si algo falla dentro (un error del motor o cualquier excepción), se deshace todo y el turno se rechaza sin efectos.
+9. **Narrar**, ya fuera de la transacción y en otra petición cuando el envío viene de la página:
+   - Desde la página (cabecera `X-Requested-With: fetch`), el envío termina al resolver y devuelve la pantalla con el resultado y «El Maestro de Juego está narrando…». La página pide la narración sola (vista `turn_narrate`) y, si otra petición la está haciendo, consulta la pantalla cada 2,5 s hasta que llega (40 veces como mucho). Así ninguna petición espera dos llamadas al modelo.
+   - Sin JS, se narra en el mismo envío (`submit_turn(..., narrate=True)`).
+   - Antes de llamar al modelo, `narrate_turn` **reserva el turno** (`Turn.narration_started_at`) con una sola sentencia: si dos pestañas lo piden a la vez, solo una llama al modelo. La reserva caduca a los `OLLAMA_TIMEOUT + OLLAMA_QUEUE_WAIT + 15` s (proceso caído) y entonces se puede volver a pedir. Si la reserva ya no es suya al terminar, no pisa nada.
+   - También usa una plaza del modelo. Si falla (o no hay plaza), el turno sigue en `pending_narration` con el resultado mecánico confirmado y visible, suma un intento (`narration_attempts`) y el chat ofrece **«Reintentar narración»**. Solo se avisa arriba si falla un reintento.
+   - Las aclaraciones no pasan por el modelo: se muestran tal cual y el turno se completa al momento.
 
 Estados de `Turn`: `received` → `rejected`, o bien `received` → `pending_narration` → `complete`. Ningún turno se queda en `received`: o se rechaza o caduca a los 5 minutos.
+
+Con la narración pendiente, `Turn.narration_state` dice qué muestra el chat: `queued` (aún no se ha pedido: la página la pide sola), `running` (alguien la está pidiendo: la página espera) o `failed` (falló: botón «Reintentar narración»).
 
 ## 7. El Maestro de Juego (falso y Ollama)
 
@@ -221,7 +249,7 @@ Estados de `Turn`: `received` → `rejected`, o bien `received` → `pending_nar
 curl http://<servidor>:11434/api/tags      # lista los modelos instalados
 ```
 
-**Elegir o cambiar de modelo:** antes de cambiar `OLLAMA_MODEL`, pasa el banco de pruebas, que son 21 acciones fijas (válidas, ambiguas, imposibles, huidas, una dificultad inventada e intentos de inyección) y 5 narraciones.
+**Elegir o cambiar de modelo:** antes de cambiar `OLLAMA_MODEL`, pasa el banco de pruebas (`narrator/benchmark_cases.py`): 33 acciones fijas, 22 en español y 11 en inglés (válidas, ambiguas, imposibles, un lobo concreto entre dos, huidas, una dificultad inventada e intentos de inyección), y 7 narraciones, 2 en inglés. Una narración con cifras que no están en los hechos se marca con ⚠ («sustituida por los hechos»): es lo que vería el jugador.
 
 ```bash
 PYTHONIOENCODING=utf8 .venv/Scripts/python.exe manage.py benchmark_gm qwen3.5:9b --url http://<servidor>:11434
@@ -229,15 +257,24 @@ PYTHONIOENCODING=utf8 .venv/Scripts/python.exe manage.py benchmark_gm qwen3.5:9b
 # solo interpretación:      ... --no-narrate
 ```
 
-Resultado de la última comparación (9-dic-2026, prompts `v6`), con `qwen3.5:9b` como elegido: 20/21 intenciones correctas en la primera pasada y 63/63 al repetir cada caso tres veces, unos 0,8-1 s por interpretación y unos 1,7 s por narración. El fallo suelto fue «ataque sin enemigos»: propuso un ataque sin objetivo, que el juego convierte en una aclaración. En narración, 3 de 5 incluyen todas las cifras; las otras dos las escriben con letras («tres», «doce»), sin contradecir los hechos (pendiente de la Etapa 6). El banco de pruebas está solo en español; en inglés se probó a mano (sección 14).
+Resultado de la última pasada (9-dic-2026, prompts `v7`, `qwen3.5:9b`, `--repeat 3`): 99/99 intenciones válidas y correctas, en español y en inglés, con 0,74 s de media por interpretación (máximo 1,35 s). En narración, 7/7 fieles a los hechos y con todas las cifras escritas con números, unos 1,1-1,7 s cada una (con `v6`, 2 de 5 las escribían con letras).
 
-**Prompts:** viven en `narrator/ollama.py`: `INTERPRET_SYSTEM` y `NARRATE_SYSTEM` en español, `INTERPRET_SYSTEM_EN` y `NARRATE_SYSTEM_EN` en inglés, y las etiquetas de los mensajes en `PROMPTS`. Se elige según `language` del contexto, que es el idioma del perfil del jugador. Los prompts piden entender la acción en cualquier idioma y responder (narración y aclaraciones) siempre en el del jugador. Versión actual: `v6` (acción `flee` y dificultad 15 o 20). Si los cambias, cambia los dos idiomas, sube `PROMPT_VERSION` y vuelve a pasar el banco de pruebas.
+Lección de esa pasada: una primera versión de `v7` decía en la línea de `attack` que, con varios enemigos posibles, se usara `clarify`. El modelo respondía `attack` con `"target_id": "clarify"` (0/6 en el caso ambiguo y peor en «ataque sin enemigos»). Se quitó: la pregunta «¿A cuál atacas?» la garantiza el servicio (sección 6, paso 7), no el prompt. Si una frase nueva del prompt hace bajar el banco, esa es la primera sospechosa.
+
+**Prompts:** viven en `narrator/ollama.py`: `INTERPRET_SYSTEM` y `NARRATE_SYSTEM` en español, `INTERPRET_SYSTEM_EN` y `NARRATE_SYSTEM_EN` en inglés, y las etiquetas de los mensajes en `PROMPTS`. Se elige según `language` del contexto, que es el idioma del perfil del jugador. Los prompts piden entender la acción en cualquier idioma y responder (narración y aclaraciones) siempre en el del jugador. Versión actual: `v7` (texto del jugador y nombre del héroe como cadenas JSON, cifras siempre con números y la acción del jugador solo como contexto de la narración; `v6` trajo `flee` y la dificultad 15 o 20). Si los cambias, cambia los dos idiomas, sube `PROMPT_VERSION` y vuelve a pasar el banco de pruebas.
 
 **Frases de hechos:** `narrator/facts.py` las tiene en los dos idiomas (`_TEXTS`). Los nombres de enemigos y habilidades llegan ya traducidos desde `game/services.py`.
 
-**Cuando falla:** `narrator/base.py` distingue `GameMasterUnavailable` (no se pudo hablar con el modelo: red, tiempo agotado, error HTTP) de `GameMasterError` (respondió algo inutilizable). Lo primero rechaza el turno sin efectos para que el jugador lo repita; lo segundo pide reformular con una aclaración.
+**Cuando falla:** `narrator/base.py` distingue `GameMasterUnavailable` (no se pudo hablar con el modelo: red, plazo agotado, error HTTP) de `GameMasterError` (respondió algo inutilizable: JSON roto, fuera del esquema, respuesta demasiado grande). Lo primero rechaza el turno sin efectos para que el jugador lo repita; lo segundo pide reformular con una aclaración. Sin plaza libre para llamar al modelo (`ModelBusy`, `game/limits.py`) también se rechaza sin efectos.
 
-**Trazas:** cada llamada al modelo queda en `AIInvocation`, visible en el admin, con tipo, modelo, versión de prompt, milisegundos y si fue bien o mal. No se guardan prompts ni respuestas completas.
+**Defensas del adaptador Ollama (Etapa 6):**
+
+- **Plazo total (S1):** `OLLAMA_TIMEOUT` cuenta desde que empieza la operación. El reintento sin modo «pensar» usa lo que quede, y la respuesta se lee por trozos comprobando el plazo, así que una respuesta que llega a gotas tampoco lo alarga.
+- **Esquema completo (S12):** la intención se valida contra todo el esquema (`schema_errors`: campos desconocidos, tipos, valores permitidos, longitudes) antes de normalizarla. Lo que no lo cumple es un `GameMasterError` y acaba en aclaración.
+- **Texto como dato (S7):** el texto del jugador y el nombre del héroe van al modelo como cadenas JSON escapadas (`as_data`): unas comillas o un salto de línea no pueden cerrar el dato ni añadir reglas. Además, el nombre del héroe solo admite letras y separadores (`NewCampaignForm.clean_name`).
+- **Comprobación de hechos (S7):** si la narración tiene alguna cifra que no está en los hechos confirmados (ni en el nombre del héroe), se descarta y el jugador ve los hechos tal cual, con las frases del Maestro de Juego falso. La traza queda como fallo con «cifras no confirmadas». Límite conocido: una cifra escrita con letras («doce») no se detecta; el prompt pide escribirlas con números.
+
+**Trazas:** cada llamada al modelo queda en `AIInvocation`, visible en el admin, con tipo, modelo, versión de prompt, milisegundos y si fue bien o mal. No se guardan prompts ni respuestas completas, ni la clave de Ollama.
 
 ## 8. Recetas: dónde tocar para cambiar algo
 
@@ -256,6 +293,7 @@ Después de cualquier cambio, pasa las pruebas (sección 9). Si cambias una regl
 | Cambiar el texto de las pantallas | `game/templates/game/…` y `main/templates/main/…` | Todo texto va dentro de `{% translate %}` o `{% blocktranslate %}`; después, `tools/i18n.py update`, traducir y `compile` (sección 14) |
 | Añadir un texto que use el JS | `main/js_strings.py` y `t('clave')` de `static/js/core/i18n.js` | Nunca escribas textos visibles directamente en el JS |
 | Añadir un KPI al perfil | `accounts/stats.py` (`PlayerStats` y `player_stats`) y `accounts/templates/accounts/profile.html` | Se calculan con los eventos de los turnos; pruebas en `accounts/test_profile.py` |
+| Cambiar los límites de uso (acciones por jugador, llamadas simultáneas, plazos) | `.env` (sección 4); la lógica, en `game/limits.py` | Comprueba con `manage.py check`: el plazo más la espera deben caber en el del servidor web |
 | Cambiar los límites de la foto (tamaño, formatos, píxeles) | `accounts/avatars.py` | Siempre se recodifica a WebP de 256 px: así no se guardan metadatos ni otros tipos de archivo |
 | Cambiar colores, tipografías o texturas | `static/css/base/variables.css` | Es la única fuente de tokens; el resto de CSS los usa |
 | Cambiar estilos de una pieza | `static/css/<capa>/<pieza>.css` (sección 13) | Cada página carga solo su CSS en `{% block css %}` |
@@ -268,7 +306,7 @@ Después de cualquier cambio, pasa las pruebas (sección 9). Si cambias una regl
 ## 9. Pruebas
 
 ```bash
-# Todo (motor + Django + narrador): 390 pruebas, unos 10-20 s
+# Todo (motor + Django + narrador): 448 pruebas, unos 10-20 s
 PYTHONIOENCODING=utf8 .venv/Scripts/python.exe manage.py test
 
 # Solo el motor, sin Django
@@ -288,8 +326,9 @@ PYTHONIOENCODING=utf8 .venv/Scripts/python.exe -m unittest discover -s engine/te
 | `game/test_turns.py` | Servicio de turnos: idempotencia, revisión obsoleta, fallos del modelo, narración pendiente, moribundo, descanso, vistas, trazas |
 | `game/test_hardening.py` | Etapa 1 del servicio: comprobaciones sin llamar al modelo, un turno en curso, turnos atascados, error interno, Maestro de Juego caído, reparto de habilidades simultáneo, «Reintentar narración», errores 500 (revisión, habilidades, alta en el admin), `spawn_foe`, SQLite y `LOGGING` |
 | `game/test_combat.py` | Etapa 2 en la aplicación: iniciativa y huida guardadas, reloj de juego, botón «Huir», tiradas con enemigos numerados, turnos antiguos sin referencias y pantalla de atributos |
+| `game/test_robust_ai.py` | Etapa 6: plazas del modelo (ocupadas, caducadas, liberadas tras un fallo), límite de acciones por minuto y por día, narración en segundo plano (en cola, en curso, reserva caducada, intentos, reserva perdida), objetivo ambiguo con dos lobos, vistas de la narración pendiente, nombre del héroe y comprobaciones de `manage.py check` |
 | `game/test_ui.py` | Pantalla de juego: cinco pestañas, borrador conservado, rechazos sin duplicar, crónica, escenarios, escena plegable, enemigos numerados y primero en combate, filtros de presentación |
-| `narrator/tests.py` | Maestro de Juego falso y adaptador Ollama con respuestas simuladas, en español y en inglés, incluidas iniciativa y huida |
+| `narrator/tests.py` | Maestro de Juego falso y adaptador Ollama con respuestas simuladas, en español y en inglés, incluidas iniciativa y huida. Etapa 6: esquema completo, texto y nombre como datos JSON, plazo total (también con respuestas a gotas y en el reintento), respuesta enorme, cabecera `Authorization` y comprobación de cifras de la narración |
 
 Las pruebas usan una base de datos temporal y **nunca** llaman a Ollama. El banco de pruebas contra el modelo real es aparte (`benchmark_gm`).
 
@@ -314,7 +353,7 @@ Las pruebas usan una base de datos temporal y **nunca** llaman a Ollama. El banc
 ## 11. Base de datos y migraciones
 
 - **Desarrollo:** `db.sqlite3`, fuera de Git. Tiene 1 superusuario y ninguna partida (9-dic-2026).
-- **Migraciones de `game`:** `0001` inicial, `0002` héroe según el reglamento, `0003` equipo, `0004` enemigos y turnos, `0005` trazas de IA, `0006` idioma de la partida, `0007` lo quita: el idioma pasa al perfil (cada usuario hereda el de su partida más reciente), `0008` combate por rondas y reloj (iniciativa del héroe y de cada enemigo, bono de iniciativa y tiempo de juego de la partida).
+- **Migraciones de `game`:** `0001` inicial, `0002` héroe según el reglamento, `0003` equipo, `0004` enemigos y turnos, `0005` trazas de IA, `0006` idioma de la partida, `0007` lo quita: el idioma pasa al perfil (cada usuario hereda el de su partida más reciente), `0008` combate por rondas y reloj (iniciativa del héroe y de cada enemigo, bono de iniciativa y tiempo de juego de la partida), `0009` narración en segundo plano (`Turn.narration_started_at` y `narration_attempts`, índice por fecha de los turnos para el límite por jugador) y plazas del modelo (`ModelSlot`).
 - **Migraciones de `accounts`:** `0001` inicial, `0002` idioma y foto del usuario.
 - **Empezar de cero en desarrollo:** borra `db.sqlite3`, ejecuta `migrate` y `createsuperuser`.
 - **Comprobar que no faltan migraciones:** `manage.py makemigrations --check --dry-run`.
@@ -327,9 +366,18 @@ Las pruebas usan una base de datos temporal y **nunca** llaman a Ollama. El banc
 | La web sale sin estilos | `DJANGO_DEBUG=False` y `runserver`: con DEBUG desactivado Django no sirve estáticos. En desarrollo usa `True` |
 | `UnicodeEncodeError` en la consola | La consola de Windows no usa UTF-8: antepón `PYTHONIOENCODING=utf8` al comando |
 | No llega el email de verificación | No se envía: está impreso en la terminal de `runserver` |
-| «El Maestro de Juego no está disponible ahora mismo» | Ollama está apagado, inaccesible o tarda más que `OLLAMA_TIMEOUT`. La acción no ha tenido efecto. Prueba `curl <OLLAMA_BASE_URL>/api/tags` y mira la consola de `runserver` |
+| «El Maestro de Juego no está disponible ahora mismo» | Ollama está apagado, inaccesible o tarda más que `OLLAMA_TIMEOUT` (plazo total de la operación). La acción no ha tenido efecto. Prueba `curl <OLLAMA_BASE_URL>/api/tags` y mira la consola de `runserver` |
 | Todas las acciones responden «No he entendido bien la acción…» | El modelo responde, pero algo inutilizable (JSON roto, campos que faltan). Mira `AIInvocation` en el admin y pasa el banco de pruebas (`benchmark_gm`) |
-| Un turno dice «el Maestro de Juego no ha podido narrarlo» | El narrador falló tras confirmar el resultado, que es válido. Pulsa «Reintentar narración» cuando Ollama vuelva |
+| Un turno dice «el Maestro de Juego no ha podido narrarlo» | El narrador falló (o no tuvo plaza) tras confirmar el resultado, que es válido. Pulsa «Reintentar narración» cuando Ollama vuelva |
+| «El Maestro de Juego está atendiendo otras partidas…» | Las `OLLAMA_MAX_CONCURRENT` plazas estuvieron ocupadas más de `OLLAMA_QUEUE_WAIT` s. La acción no tuvo efecto: repítela. Si pasa a menudo con pocos jugadores, sube la espera o, si el servidor de Ollama lo aguanta, las plazas. La plaza de un proceso caído se libera sola a los `OLLAMA_TIMEOUT + 30` s |
+| «Vas demasiado rápido…» o «Has llegado al límite de N acciones en 24 horas…» | Límite por jugador (`GAME_TURNS_PER_MINUTE`, `GAME_TURNS_PER_DAY`; 0 lo quita). Cuenta todas sus partidas, también las acciones rechazadas |
+| «El Maestro de Juego está narrando…» no termina | La página consulta cada 2,5 s, 40 veces como mucho. Si el proceso que narraba murió, la reserva caduca a los `OLLAMA_TIMEOUT + OLLAMA_QUEUE_WAIT + 15` s: recarga la página y se vuelve a pedir. Sin JS hay un botón «Narrar ahora» |
+| Una narración sale seca, solo con los hechos | El modelo escribió una cifra que no estaba en los hechos y se descartó (S7). En `AIInvocation` aparece como fallo con «cifras no confirmadas». Si pasa a menudo, pasa el banco de pruebas |
+| «¿A cuál atacas? Di su número…» | Hay varios enemigos iguales y la acción no decía a cuál. Escribe «ataco al lobo 2» o usa el botón de ataque de cada enemigo |
+| «Usa solo letras, espacios, guiones y apóstrofos…» al crear el héroe | El nombre tiene cifras, comillas u otros signos, o pasa de 40 caracteres. Se limita porque el nombre llega al modelo (S7) |
+| `manage.py check` muestra `game.W001` o `game.W002` | Ollama va por HTTP sin cifrar a otra máquina (o la clave viajaría así): ver «Conexión con Ollama» en la sección 4 |
+| `manage.py check` muestra `game.E005` | `OLLAMA_TIMEOUT + OLLAMA_QUEUE_WAIT` llega a los 5 minutos: bájalos (sección 4) |
+| `no such column: game_turn.narration_started_at` o `no such table: game_modelslot` | Falta aplicar la migración `game 0009`: `manage.py migrate` |
 | «Ya hay una acción en curso en esta partida» | Otra pestaña o un doble envío está procesando un turno. Espera a que termine. Si se colgó, caduca solo a los 5 minutos |
 | «Algo falló al resolver tu acción…» | Error interno al resolver: el turno se deshizo sin efectos. El detalle está en la consola de `runserver` (logger `game.services`) |
 | «Esos puntos ya estaban repartidos» | Se envió el reparto de habilidades o de atributos dos veces (o desde dos pestañas). El primero vale; el segundo no cambia nada |
@@ -385,7 +433,8 @@ Estilo fantasía alineado con el POC (`docs/poc/`) y las referencias (`docs/refe
 | `components/game-tabs.js` | Pestañas de la partida en móvil; recuerda la pestaña en la URL (`#heroe`) |
 | `components/chat-scroll.js` | Lleva el chat al último mensaje |
 | `components/avatar-preview.js` | Vista previa de la foto elegida en Ajustes, antes de guardar |
-| `components/game-live.js` | Turnos sin recarga: envía el formulario con `fetch`, recibe la pantalla de partida ya renderizada por el servidor y sustituye el contenido de cada panel y la barra inferior. Si la respuesta no es la partida (sesión caducada, error), recurre al envío normal, que es idempotente. Avisa con el evento `game:updated` y `main.js` vuelve a enlazar el cuadro de acción y la escena. La última respuesta se anuncia a los lectores de pantalla (`data-live-announce`) |
+| `components/game-live.js` | Turnos sin recarga: envía el formulario con `fetch` (con la cabecera `X-Requested-With: fetch`, que hace que el servidor deje la narración para otra petición), recibe la pantalla de partida ya renderizada por el servidor y sustituye el contenido de cada panel y la barra inferior. Descarta una respuesta que llegue después de otra más reciente, y en las actualizaciones de fondo conserva lo que se esté escribiendo en el cuadro de acción (texto, foco y selección). Si la respuesta no es la partida (sesión caducada, error), recurre al envío normal, que es idempotente. Avisa con el evento `game:updated` y `main.js` vuelve a enlazar el cuadro de acción y la escena. La última respuesta se anuncia a los lectores de pantalla (`data-live-announce`) |
+| `components/narration.js` | Narración en segundo plano: si el chat tiene un turno en cola (`data-auto-narrate`) pide su narración; si otra petición la está haciendo (`data-narration-running`), vuelve a cargar la pantalla cada 2,5 s, 40 veces como mucho. Sin JS, el turno ofrece «Narrar ahora» |
 | `components/turn-composer.js` | Cuadro de acción: crece con el texto, Intro envía, ideas rápidas, evita el doble envío, avisa cuando quedan 100 caracteres o menos y muestra al Maestro de Juego escribiendo mientras responde |
 | `components/skill-points.js` | Botones +/− y contador de puntos (el servidor valida igualmente) |
 | `components/race-choices.js` | Muestra solo los atributos raciales que pide la raza elegida |

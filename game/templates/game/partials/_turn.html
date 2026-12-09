@@ -24,7 +24,7 @@
     {% else %}
       {% include 'game/partials/_gm_bubble.html' with body=turn.narration when=turn.updated_at variant='' %}
     {% endif %}
-  {% elif turn.status == 'pending_narration' %}
+  {% elif turn.status == 'pending_narration' and turn.narration_state == 'failed' %}
     <div class="bubble bubble--gm bubble--pending">
       <img class="avatar" src="{% static 'imgs/ui/maestro-de-juego.webp' %}" alt="" width="49" height="49">
       <div>
@@ -34,6 +34,24 @@
           {% csrf_token %}
           <button class="btn btn--ghost btn--sm" type="submit">{% icon 'quill' %}{% translate 'Reintentar narración' %}</button>
         </form>
+      </div>
+    </div>
+  {% elif turn.status == 'pending_narration' %}
+    {# Narración aún por pedir (la página la pide sola) o en curso en otra petición (la página consulta). #}
+    <div class="bubble bubble--gm bubble--pending" role="status"{% if turn.narration_state == 'running' %} data-narration-running{% endif %}>
+      <img class="avatar" src="{% static 'imgs/ui/maestro-de-juego.webp' %}" alt="" width="49" height="49">
+      <div>
+        <p class="bubble__meta"><span class="bubble__who">{% translate 'Maestro de Juego' %}</span></p>
+        <p class="bubble__text"><span class="quill-loader">{% icon 'quill' %}</span>{% translate 'El Maestro de Juego está narrando…' %}</p>
+        {% if turn.narration_state == 'queued' %}
+          <form method="post" action="{% url 'game:turn_narrate' pk=campaign.pk turn_pk=turn.pk %}" hidden data-auto-narrate>{% csrf_token %}</form>
+        {% endif %}
+        <noscript>
+          <form class="bubble__action" method="post" action="{% url 'game:turn_narrate' pk=campaign.pk turn_pk=turn.pk %}">
+            {% csrf_token %}
+            <button class="btn btn--ghost btn--sm" type="submit">{% icon 'quill' %}{% translate 'Narrar ahora' %}</button>
+          </form>
+        </noscript>
       </div>
     </div>
   {% else %}

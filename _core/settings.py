@@ -240,9 +240,21 @@ MAILERS = {
 GAME_MASTER = os.environ.get('GAME_MASTER', 'narrator.fake.FakeGameMaster')
 OLLAMA_BASE_URL = os.environ.get('OLLAMA_BASE_URL', 'http://localhost:11434')
 OLLAMA_MODEL = os.environ.get('OLLAMA_MODEL', 'qwen3.5:9b')
-OLLAMA_TIMEOUT = float(os.environ.get('OLLAMA_TIMEOUT', '60'))  # segundos por petición
+# Plazo TOTAL de cada operación con el modelo (interpretar o narrar), reintentos incluidos.
+# Con OLLAMA_QUEUE_WAIT, debe quedar por debajo del plazo del servidor web (sección 4 de la guía).
+OLLAMA_TIMEOUT = float(os.environ.get('OLLAMA_TIMEOUT', '30'))
+OLLAMA_MAX_CONCURRENT = int(os.environ.get('OLLAMA_MAX_CONCURRENT', '2'))  # llamadas simultáneas al modelo
+OLLAMA_QUEUE_WAIT = float(os.environ.get('OLLAMA_QUEUE_WAIT', '5'))  # espera máxima por una plaza (s)
+# Solo si Ollama está detrás de un proxy con autenticación: se envía como «Authorization: Bearer».
+OLLAMA_API_KEY = os.environ.get('OLLAMA_API_KEY', '')
+# Límite de acciones de cada jugador (todas sus partidas). 0 = sin límite.
+GAME_TURNS_PER_MINUTE = int(os.environ.get('GAME_TURNS_PER_MINUTE', '12'))
+GAME_TURNS_PER_DAY = int(os.environ.get('GAME_TURNS_PER_DAY', '500'))
 if 'test' in sys.argv:  # las pruebas nunca llaman a un servidor real
     GAME_MASTER = 'narrator.fake.FakeGameMaster'
+    OLLAMA_API_KEY = ''
+    # Hay pruebas que crean muchos turnos seguidos: el límite se prueba con override_settings.
+    GAME_TURNS_PER_MINUTE = GAME_TURNS_PER_DAY = 0
     # El cliente de pruebas no envía Accept-Language: la batería comprueba los textos en
     # español. La regla real (inglés por defecto) se prueba en main/test_i18n.py.
     LANGUAGE_FALLBACK = 'es'

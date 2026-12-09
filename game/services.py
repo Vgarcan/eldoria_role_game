@@ -1,19 +1,22 @@
 """Servicio de partida y turnos (capa de aplicación).
 
-Flujo (README §7): reclamar la petición → comprobar sin gastar modelo (revisión, muerte,
-otro turno en curso) → interpretar SIN bloqueos → transacción corta con la partida bloqueada
-(revisión vigente, motor, efectos, evento, revisión+1) → narrar tras el commit. Un fallo del
-Maestro de Juego nunca revierte ni repite efectos ya confirmados, y ningún turno se queda
-atascado: o se resuelve, o se rechaza sin efectos, o queda con la narración por reintentar.
+Flujo (README §7): límite de acciones del jugador → reclamar la petición → comprobar sin
+gastar modelo (revisión, muerte, otro turno en curso) → interpretar SIN bloqueos → transacción
+corta con la partida bloqueada (revisión vigente, motor, efectos, evento, revisión+1) → narrar
+tras el commit, en la misma petición o en otra que pide la página. Un fallo del Maestro de
+Juego nunca revierte ni repite efectos ya confirmados, y ningún turno se queda atascado: o se
+resuelve, o se rechaza sin efectos, o queda con la narración por reintentar.
 """
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 from datetime import timedelta
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
+from django.db.models import F, Q
 from django.utils import timezone, translation
 from django.utils.module_loading import import_string
 from django.utils.translation import gettext as _
@@ -26,7 +29,8 @@ from engine.dice import DiceRoller, RandomDice
 from engine.state import HERO_DIES_AT
 from narrator.base import GameMasterUnavailable, InterpretContext, NarrationContext, VisibleFoe
 
-from .models import AIInvocation, Campaign, Foe, Hero, Turn
+from .limits import ModelBusy, model_slot, turn_limit_reason
+from .models import AIInvocation, Campaign, Foe, Hero, Turn, narration_lease
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +44,9 @@ STALE_REASON = gettext_lazy('El estado de la partida cambió mientras actuabas. 
 GM_UNAVAILABLE = gettext_lazy('El Maestro de Juego no está disponible ahora mismo. Tu acción no ha tenido '
                               'efecto: inténtalo de nuevo en un momento.')
 BUSY_REASON = gettext_lazy('Ya hay una acción en curso en esta partida. Espera a que termine.')
+GM_BUSY = gettext_lazy('El Maestro de Juego está atendiendo otras partidas. Tu acción no ha tenido '
+                       'efecto: inténtalo de nuevo en un momento.')
+WHICH_FOE = gettext_lazy('¿A cuál atacas? Di su número, por ejemplo «%(example)s».')
 INTERRUPTED_REASON = gettext_lazy('La acción se interrumpió antes de resolverse y no ha tenido efecto.')
 INTERNAL_ERROR = gettext_lazy('Algo falló al resolver tu acción y no ha tenido ningún efecto. '
                               'Inténtalo de nuevo.')
@@ -126,7 +133,8 @@ def get_game_master():
 
 
 def _interpret_context(campaign: Campaign) -> InterpretContext:
-    foes = tuple(VisibleFoe(f.ref, localized(campaign, f.name))
+    # Con el mismo número que ve el jugador («lobo_2 (Lobo 2)»): «ataco al lobo 2» casa sin adivinar.
+    foes = tuple(VisibleFoe(f.ref, foe_label(campaign, f.name, f.ref))
                  for f in campaign.foes.filter(active=True).order_by('id'))
     skills = tuple((key, localized(campaign, skill.name)) for key, skill in SKILLS.items())
     return InterpretContext(hero_name=campaign.hero.name, foes=foes, skills=skills, language=campaign_language(campaign))
@@ -221,7 +229,12 @@ def _resolve(turn: Turn, intent: Intent, dice: DiceRoller) -> Turn:
 
 
 def narrate_turn(turn: Turn, gm=None) -> Turn:
-    """Genera la narración de un turno resuelto. Si falla, queda pendiente (se puede reintentar)."""
+    """Genera la narración de un turno resuelto. Si falla, queda pendiente (se puede reintentar).
+
+    Antes de llamar al modelo se reserva el turno (`narration_started_at`) con una sola
+    sentencia: si dos pestañas lo piden a la vez, solo una llama al modelo y la otra devuelve
+    el turno tal como está. Una reserva caducada (proceso caído) se puede volver a coger.
+    """
     if turn.status != Turn.Status.PENDING_NARRATION:
         return turn
     # Una aclaración es la pregunta tal cual: pasarla por el modelo solo puede inventar hechos.
@@ -230,6 +243,15 @@ def narrate_turn(turn: Turn, gm=None) -> Turn:
         turn.status = Turn.Status.COMPLETE
         turn.save(update_fields=['narration', 'status', 'updated_at'])
         return turn
+
+    started = timezone.now()
+    mine = Turn.objects.filter(pk=turn.pk, status=Turn.Status.PENDING_NARRATION)
+    free = Q(narration_started_at__isnull=True) | Q(narration_started_at__lt=started - narration_lease())
+    if not mine.filter(free).update(narration_started_at=started):
+        turn.refresh_from_db()  # otra petición la está narrando (o ya terminó)
+        return turn
+    mine = mine.filter(narration_started_at=started)  # mientras la reserva siga siendo nuestra
+
     gm = gm or get_game_master()
     context = NarrationContext(
         hero_name=turn.campaign.hero.name, player_text=turn.player_text,
@@ -237,15 +259,21 @@ def narrate_turn(turn: Turn, gm=None) -> Turn:
         language=campaign_language(turn.campaign),
     )
     try:
-        text = gm.narrate(context)
-    except Exception:  # noqa: BLE001 - el narrador es un adaptador externo
-        logger.exception('Fallo al narrar el turno %s; queda pendiente', turn.pk)
+        with model_slot(gm):
+            text = gm.narrate(context)
+    except Exception as error:  # noqa: BLE001 - el narrador es un adaptador externo
+        if isinstance(error, ModelBusy):
+            logger.warning('Sin plaza para narrar el turno %s; queda pendiente', turn.pk)
+        else:
+            logger.exception('Fallo al narrar el turno %s; queda pendiente', turn.pk)
         _record_call(turn, gm)
+        mine.update(narration_started_at=None, narration_attempts=F('narration_attempts') + 1,
+                    updated_at=timezone.now())
+        turn.refresh_from_db()
         return turn
     _record_call(turn, gm)
-    turn.narration = text
-    turn.status = Turn.Status.COMPLETE
-    turn.save(update_fields=['narration', 'status', 'updated_at'])
+    mine.update(narration=text, status=Turn.Status.COMPLETE, narration_started_at=None, updated_at=timezone.now())
+    turn.refresh_from_db()
     return turn
 
 
@@ -276,7 +304,11 @@ def _precheck(turn: Turn, campaign: Campaign) -> str | None:
 def _interpret(turn: Turn, campaign: Campaign, gm, text: str) -> Intent | str:
     """Intención propuesta y validada, o el motivo de rechazo si el Maestro de Juego no responde."""
     try:
-        return validate_intent(gm.interpret(_interpret_context(campaign), text))
+        with model_slot(gm):
+            return validate_intent(gm.interpret(_interpret_context(campaign), text))
+    except ModelBusy:
+        logger.warning('Sin plaza para interpretar el turno %s', turn.pk)
+        return in_language(campaign, GM_BUSY)
     except GameMasterUnavailable:
         logger.warning('Maestro de Juego no disponible en el turno %s', turn.pk, exc_info=True)
         return in_language(campaign, GM_UNAVAILABLE)
@@ -288,16 +320,62 @@ def _interpret(turn: Turn, campaign: Campaign, gm, text: str) -> Intent | str:
         _record_call(turn, gm)
 
 
+# Ordinales con que el jugador puede señalar a un enemigo («el segundo lobo», «the third wolf»).
+_ORDINALS = {
+    1: {'primer', 'primero', 'primera', 'first'}, 2: {'segundo', 'segunda', 'second'},
+    3: {'tercer', 'tercero', 'tercera', 'third'}, 4: {'cuarto', 'cuarta', 'fourth'},
+    5: {'quinto', 'quinta', 'fifth'},
+}
+
+
+def _names_foe(text: str, ref: str) -> bool:
+    """¿Señala el texto a este enemigo concreto? Por su referencia («lobo_2»), su número o un ordinal."""
+    lowered = text.lower()
+    if ref.lower() in lowered:
+        return True
+    number = ref.rpartition('_')[2]
+    words = set(re.findall(r'\w+', lowered))
+    return number.isdigit() and (number in words or bool(words & _ORDINALS.get(int(number), set())))
+
+
+def _check_target(campaign: Campaign, intent: Intent, text: str) -> Intent:
+    """Si hay varios enemigos iguales y el texto no dice cuál, se pregunta en vez de dejar que el
+    modelo elija uno al azar (S7: el objetivo lo decide el jugador, no el modelo)."""
+    if intent.action != 'attack':
+        return intent
+    foes = list(campaign.foes.filter(active=True).order_by('id'))
+    target = next((f for f in foes if f.ref == intent.target_id), None)
+    if target is None:
+        return intent  # el motor lo rechaza con su propio motivo
+    twins = [f for f in foes if f.name == target.name]
+    if len(twins) < 2 or _names_foe(text, target.ref):
+        return intent
+    example = foe_label(campaign, twins[0].name, twins[0].ref).lower()
+    return Intent('clarify', clarification=in_language(campaign, WHICH_FOE) % {'example': example})
+
+
 def submit_turn(
     campaign: Campaign, *, request_id: uuid.UUID, text: str, expected_revision: int,
-    gm=None, dice: DiceRoller | None = None,
+    gm=None, dice: DiceRoller | None = None, narrate: bool = True,
 ) -> Turn:
-    """Procesa una acción de texto libre del jugador. La autorización de la partida es previa."""
+    """Procesa una acción de texto libre del jugador. La autorización de la partida es previa.
+
+    Con `narrate=False` devuelve el turno en cuanto el motor lo resuelve y la narración queda
+    pendiente para otra petición (la página la pide sola: así ninguna petición espera dos
+    llamadas al modelo). Las aclaraciones se completan siempre, porque no usan el modelo.
+    """
     text = (text or '').strip()
     if not text:
         raise TurnError(_('Escribe qué quieres hacer.'))
     if len(text) > MAX_TEXT_LEN:
         raise TurnError(_('La acción no puede superar %(max)d caracteres.') % {'max': MAX_TEXT_LEN})
+    existing = Turn.objects.filter(campaign=campaign, request_id=request_id).first()
+    if existing is not None:  # reenvío: ni cuenta para el límite ni repite efectos
+        if existing.player_text != text:
+            raise TurnConflict(_('Este identificador de petición ya se usó con otra acción.'))
+        return existing
+    if reason := turn_limit_reason(campaign.owner_id):
+        raise TurnError(reason)
     gm = gm or get_game_master()
     dice = dice or RandomDice()
 
@@ -319,13 +397,16 @@ def submit_turn(
         intent = _interpret(turn, campaign, gm, text)  # sin bloqueos de BD
         if isinstance(intent, str):
             return _reject(turn, intent)
+        intent = _check_target(campaign, intent, text)
 
     try:
         turn = _resolve(turn, intent, dice)
     except Exception:  # noqa: BLE001 - la transacción se deshizo: el turno no tuvo efectos
         logger.exception('Error interno al resolver el turno %s', turn.pk)
         return _reject(Turn.objects.get(pk=turn.pk), in_language(campaign, INTERNAL_ERROR), intent)
-    return narrate_turn(turn, gm)
+    if narrate or intent.action == 'clarify':
+        return narrate_turn(turn, gm)
+    return turn
 
 
 def retry_narration(turn: Turn, gm=None) -> Turn:

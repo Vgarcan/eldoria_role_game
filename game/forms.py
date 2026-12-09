@@ -1,3 +1,5 @@
+import re
+
 from django import forms
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
@@ -14,6 +16,10 @@ from .models import Campaign, Hero
 
 ATTRIBUTE_NAMES = {'fue': _('Fuerza'), 'des': _('Destreza'), 'men': _('Mente')}
 ATTRIBUTE_CHOICES = [('', _('Elige un atributo')), *ATTRIBUTE_NAMES.items()]
+
+# Nombre del héroe: palabras de letras separadas por un espacio, un guion o un apóstrofo.
+HERO_NAME = re.compile(r"[^\W\d_]+(?:[ '’-][^\W\d_]+)*")
+HERO_NAME_MAX = 40
 
 # Error claro por raza (el motor da un mensaje técnico, pensado para desarrolladores).
 RACE_CHOICE_ERRORS = {
@@ -60,6 +66,17 @@ class NewCampaignForm(forms.ModelForm):
     def _race_choices(self):
         data = self.cleaned_data
         return tuple(c for c in (data.get('race_choice_1'), data.get('race_choice_2')) if c)
+
+    def clean_name(self):
+        """Solo letras y separadores (S7): el nombre llega al Maestro de Juego y no debe poder
+        colar comillas, saltos de línea ni cifras en los hechos que se le dan."""
+        name = ' '.join(self.cleaned_data['name'].split())
+        if len(name) > HERO_NAME_MAX or not HERO_NAME.fullmatch(name):
+            raise forms.ValidationError(
+                _('Usa solo letras, espacios, guiones y apóstrofos (hasta %(max)d caracteres).'),
+                params={'max': HERO_NAME_MAX},
+            )
+        return name
 
     def clean(self):
         data = super().clean()

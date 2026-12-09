@@ -9,6 +9,7 @@ import { initGameTabs } from './components/game-tabs.js';
 import { initChatScroll, scrollChatToEnd } from './components/chat-scroll.js';
 import { initSceneToggle } from './components/scene-toggle.js';
 import { initTurnComposer } from './components/turn-composer.js';
+import { initNarration } from './components/narration.js';
 import { initSkillPoints } from './components/skill-points.js';
 import { initRaceChoices } from './components/race-choices.js';
 import { initAvatarPreview } from './components/avatar-preview.js';
@@ -21,15 +22,17 @@ onReady(() => {
   initChatScroll();
   initSceneToggle();
   initTurnComposer();
+  initNarration();
   initSkillPoints();
   initRaceChoices();
   initAvatarPreview();
 });
 
 // Tras un turno sin recarga los paneles son nuevos: se vuelven a enlazar.
-document.addEventListener('game:updated', () => {
+document.addEventListener('game:updated', (event) => {
   initSceneToggle();
   initTurnComposer();
+  initNarration(event.detail);
   const chat = document.querySelector('[data-tab-panel="chat"]');
   if (desktopQuery.matches || chat?.classList.contains('is-active')) scrollChatToEnd(true);
   if (desktopQuery.matches) document.querySelector('[data-composer-input]')?.focus({ preventScroll: true });

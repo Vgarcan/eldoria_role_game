@@ -65,8 +65,9 @@ class Command(BaseCommand):
 
         if no_narrate:
             return
-        for name, text, intent, events, must_contain in NARRATION_CASES:
-            ctx = NarrationContext('Aria', text, intent, events)
+        faithful = 0
+        for name, text, intent, events, must_contain, *rest in NARRATION_CASES:
+            ctx = NarrationContext('Aria', text, intent, events, language=rest[0] if rest else 'es')
             start = time.monotonic()
             try:
                 narration = gm.narrate(ctx)
@@ -74,6 +75,11 @@ class Command(BaseCommand):
                 out(f'  ✗ narración [{name}]: {error}')
                 continue
             elapsed = time.monotonic() - start
+            if not gm.last_call.ok:  # cifras inventadas: el jugador habría visto solo los hechos
+                out(f'  ⚠ narración [{name}] {elapsed:.1f}s sustituida por los hechos ({gm.last_call.error})')
+                continue
+            faithful += 1
             missing = [m for m in must_contain if m not in narration]
             flag = '✓' if not missing else f'✗ falta {missing}'
             out(f'  {flag} narración [{name}] {elapsed:.1f}s: {narration}')
+        out(f'narración: fiel a los hechos {faithful}/{len(NARRATION_CASES)}')
