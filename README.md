@@ -2,7 +2,7 @@
 
 > RPG narrativo de fantasía con un Maestro de Juego impulsado por IA local.
 
-**Estado (9 de diciembre de 2026):** aplicación Django operativa en desarrollo local. Ya se puede registrar una cuenta, crear un héroe con las reglas de *Aventuras Épicas*, repartir habilidades y jugar turnos en lenguaje natural. En esos turnos hay pruebas de habilidad, combate contra un enemigo, descanso y estado moribundo. Interpreta y narra un Maestro de Juego con Ollama (`qwen3.5:9b`) o uno falso para pruebas. Se juega en español o en inglés según el idioma del navegador, y cada partida conserva el idioma en que se creó ([docs/operacion.md §14](docs/operacion.md#14-idiomas-español-e-inglés)). Todavía no hay mundo (lugares, NPC, misiones), inventario ni comercio.
+**Estado (9 de diciembre de 2026):** aplicación Django operativa en desarrollo local. Ya se puede registrar una cuenta, crear un héroe con las reglas de *Aventuras Épicas*, repartir habilidades y jugar turnos en lenguaje natural. En esos turnos hay pruebas de habilidad, combate contra un enemigo, descanso y estado moribundo. Interpreta y narra un Maestro de Juego con Ollama (`qwen3.5:9b`) o uno falso para pruebas. Se juega en español o en inglés: cada jugador elige el idioma (al registrarse, con el selector ES / EN o en su perfil) y el Maestro de Juego le responde en él aunque escriba en el otro ([docs/operacion.md §14](docs/operacion.md#14-idiomas-español-e-inglés)). Cada jugador tiene un perfil con su foto y sus KPI. Todavía no hay mundo (lugares, NPC, misiones), inventario ni comercio.
 
 **Para moverse por el proyecto:**
 
@@ -206,11 +206,11 @@ Preservar la dirección visual del POC: pergamino, verde bosque, azul nocturno, 
 
 En móvil, navegación inferior y área de chat accesible con teclado virtual. En desktop, una distribución de varios paneles que mantiene la narrativa central: tres columnas desde 1200 px (aprobada el 9-dic-2026). Ambas vistas usarán los mismos servicios y estado, no dos motores diferentes.
 
-**Estado (9-dic-2026):** la interfaz ya sigue esta dirección visual. Móvil con barra inferior de cinco secciones, escritorio a tres columnas (Héroe y Bolsa · Chat · Mundo y Diario), tiradas con los dados reales y estados moribundo y muerto. La pantalla de partida deja el máximo espacio al chat: la escena lleva encima el lugar y el turno y se puede plegar, y en combate los enemigos salen primero y numerados. Tipografías Cinzel y Alegreya autoalojadas, y paisaje, iconos y blasones vectoriales. Cómo está montada (plantillas, CSS, JS y recursos): [docs/operacion.md §13](docs/operacion.md#13-interfaz-plantillas-css-js-y-recursos). Todavía falta enviar los turnos sin recargar la página.
+**Estado (9-dic-2026):** la interfaz ya sigue esta dirección visual. Móvil con barra inferior de cinco secciones, escritorio a tres columnas (Héroe y Bolsa · Chat · Mundo y Diario), tiradas con los dados reales y estados moribundo y muerto. La pantalla de partida deja el máximo espacio al chat: la escena lleva encima el lugar y el turno y se puede plegar, y en combate los enemigos salen primero y numerados. Tipografías Cinzel y Alegreya autoalojadas, y paisaje, iconos y blasones vectoriales. Cómo está montada (plantillas, CSS, JS y recursos): [docs/operacion.md §13](docs/operacion.md#13-interfaz-plantillas-css-js-y-recursos). Los turnos se envían sin recargar la página.
 
 Django renderiza las pantallas iniciales y JS/fetch actualiza mensajes y paneles sin recargar toda la página. Un endpoint POST autenticado para turnos, un GET para consultar estado y otro para recuperar narración pendiente son suficientes para empezar. El servidor calcula todas las mutaciones. Mantener protección CSRF con sesiones Django.
 
-Allauth: registro, inicio/cierre de sesión, confirmación de email y recuperación de contraseña. El login social es opcional, no un requisito de la primera entrega. No confundir autenticación con autorización: todas las consultas de partida deben estar limitadas al usuario propietario.
+Allauth: registro, inicio/cierre de sesión, confirmación de email y recuperación de contraseña. Perfil propio en `/perfil/`: foto, KPI del jugador, aventuras recientes y ajustes de foto e idioma. El login social es opcional, no un requisito de la primera entrega. No confundir autenticación con autorización: todas las consultas de partida deben estar limitadas al usuario propietario.
 
 ## 10. Configuración y despliegue
 
@@ -245,7 +245,7 @@ El plan detallado y actualizado, por etapas y con casillas, está en **[docs/roa
 | 2. Motor mínimo | Dados, héroe, inventario, comercio, movimiento, combate y acciones | Pruebas deterministas; sin IA necesaria | En parte: faltan inventario, comercio, movimiento y varios enemigos |
 | 3. Aventura vertical | Villa, taberna, mercado, bosque, pistas y misión cerrable | Flujo completo con narrador falso y persistencia real | Sin empezar (necesita el trasfondo) |
 | 4. IA real | Adaptador Ollama, interpretación y narración, recuperación | JSON validado, resultado coherente y sin duplicados bajo fallos | Hecha (adelantada); falta robustez |
-| 5. MVP web | UI móvil/desktop, cuentas y experiencia completa | E2E de aventura, reanudación y control de permisos | En parte: interfaz móvil y de escritorio hecha, en español e inglés; faltan turnos sin recarga y E2E |
+| 5. MVP web | UI móvil/desktop, cuentas y experiencia completa | E2E de aventura, reanudación y control de permisos | En parte: interfaz móvil y de escritorio hecha, en español e inglés, con turnos sin recarga; falta E2E |
 | 6. Expansión | Más escenarios, reglas y posibles modos cooperativos | Requiere aprobación y evaluación independiente | — |
 
 El orden técnico es una propuesta: se adelanta la identidad y persistencia para evitar migraciones difíciles del usuario y datos sin propietario; no modifica el objetivo fundacional de empezar con un motor mínimo.
@@ -279,7 +279,8 @@ Tratar texto de jugador, documentos y salidas del LLM como datos no confiables. 
 | Decidido | Reglamento base: *Aventuras Épicas* (OGL 1.0a); solo mecánicas, trasfondo propio |
 | Implementado | Motor puro (`engine/`), servicio de turnos con idempotencia y revisión (`game/services.py`), Maestro de Juego falso y adaptador Ollama con trazas `AIInvocation` (`narrator/`) |
 | Decidido | Modelo del Maestro de Juego: `qwen3.5:9b` en Ollama (comparado con `manage.py benchmark_gm`: 17/17 intenciones correctas, ~1 s por llamada, narración fiel a los hechos). Se configura con `GAME_MASTER`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL` y `OLLAMA_TIMEOUT` en `.env` |
-| Decidido | Idiomas: español e inglés. Gana el español si el navegador lo acepta; si no, inglés. Los textos se escriben en español y se traducen con el sistema de Django; la narración sigue el idioma de la partida |
+| Decidido | Idiomas: español e inglés. Manda el idioma del perfil del jugador (web y Maestro de Juego); se fija al registrarse con el que se veía la web (selector o navegador, español si lo acepta; si no, inglés) y se cambia en el perfil. La IA entiende los dos y responde en el elegido; lo ya narrado no se traduce |
+| Decidido | Perfil del jugador con foto, KPI y ajustes. La foto se recodifica a WebP de 256 px sin metadatos (dependencia nueva: Pillow) |
 | Decidido | Héroe moribundo: estabilizarse con Sanación/Hierbas contra 10 (éxito: 1 PV; fallo: −1 PV; −10 muerte). Descanso sin enemigos: recuperación completa (provisional) |
 | Pendiente | Botín y economía, coste del descanso y acciones diarias, límites de uso por jugador, cumplimiento OGL (licencia y Sección 15) y publicación |
 

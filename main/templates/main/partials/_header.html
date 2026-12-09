@@ -18,12 +18,16 @@
       <a class="site-nav__link" href="{% url 'main:landing' %}">{% icon 'compass' %}{% translate 'Inicio' %}</a>
       {% if user.is_authenticated %}
         <a class="site-nav__link" href="{% url 'game:campaign_list' %}">{% icon 'scroll' %}{% translate 'Mis partidas' %}</a>
-        <span class="site-nav__user">{% icon 'user' %} {{ user.username }}</span>
+        <a class="site-nav__link site-nav__profile" href="{% url 'accounts:profile' %}" title="{% translate 'Tu perfil' %}">
+          {% if user.avatar %}<img class="site-nav__avatar" src="{{ user.avatar.url }}" alt="" width="28" height="28">{% else %}{% icon 'user' %}{% endif %}
+          <span class="site-nav__name">{{ user.username }}</span>
+        </a>
         <a class="site-nav__link" href="{% url 'account_logout' %}">{% icon 'logout' %}{% translate 'Salir' %}</a>
       {% else %}
         <a class="site-nav__link" href="{% url 'account_login' %}">{% icon 'login' %}{% translate 'Iniciar sesión' %}</a>
         <a class="site-nav__link site-nav__link--accent" href="{% url 'account_signup' %}">{% icon 'quill' %}{% translate 'Registrarse' %}</a>
       {% endif %}
+      {% include 'main/partials/_language_switch.html' %}
     </nav>
   </div>
 </header>

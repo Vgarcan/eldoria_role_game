@@ -11,7 +11,7 @@ Plan de trabajo a partir de la [auditoría del 9 de diciembre de 2026](auditoria
 | 2. Motor mínimo | En parte | Hecho: dados, héroe, combate contra un enemigo, pruebas de habilidad, PX y niveles, moribundo, descanso. Falta: inventario, comercio, movimiento y varios enemigos |
 | 3. Aventura vertical | Sin empezar | No hay lugares, NPC, misiones ni encuentros |
 | 4. IA real | Hecha (adelantada) | Adaptador Ollama, `qwen3.5:9b` elegido con banco de pruebas, trazas. Falta robustez (límites y reintentos) |
-| 5. MVP web | En parte | Hecho (9-dic): rediseño fantasía del POC, cinco secciones, móvil con barra inferior, escritorio a tres columnas, pantalla de partida despejada y juego en español e inglés según el navegador. Falta: turnos sin recargar la página y prueba de extremo a extremo |
+| 5. MVP web | En parte | Hecho (9-dic): rediseño fantasía del POC, cinco secciones, móvil con barra inferior, escritorio a tres columnas, pantalla de partida despejada y juego en español e inglés según el navegador. Falta: la prueba de extremo a extremo |
 
 ## Orden recomendado
 
@@ -20,7 +20,7 @@ Etapa 1  Asegurar lo construido      ← sin decisiones tuyas
 Etapa 2  Motor listo para el mundo
 Etapa 3  Bucle jugable en móvil      ← HECHA (9-dic), salvo revisión en móvil real
 Etapa 4  Aventura vertical: Villa del Roble   ← necesita tu trasfondo
-Etapa 5  Identidad visual del POC    ← casi hecha (9-dic): faltan turnos sin recarga y trato de «tú»
+Etapa 5  Identidad visual del POC    ← casi hecha (9-dic): falta el trato de «tú»
 Etapa 6  IA robusta                  ← imprescindible antes de que juegue otra gente
 Etapa 7  Producción                  ← imprescindible antes de publicar
 ```
@@ -124,13 +124,15 @@ Las etapas 1 y 2 van primero porque construir el mundo sobre los fallos actuales
   - [x] Barras de atributos.
   - [x] Navegación inferior en móvil.
 - [x] Las cinco secciones del README (Chat, Mundo, Héroe, Bolsa, Diario). Bolsa y parte de Mundo muestran estados vacíos hasta la etapa 4.
-- [ ] Turnos sin recargar la página: envío por `fetch` y consulta de la narración pendiente (README §9).
+- [x] Turnos sin recargar la página (9-dic): envío por `fetch` y sustitución de los paneles con la pantalla que devuelve el servidor, con envío normal como respaldo.
+- [ ] Consulta periódica de la narración pendiente (README §9) y botón de reintento si el narrador falla.
 - [x] Limpieza de modularidad CSS y páginas 404/500 propias (U14).
 - [ ] Trato de "tú" en los textos de allauth, que hoy usan "usted" (U17).
 - [x] Diseño de escritorio con varios paneles: tres columnas desde 1200 px. Aprobado (9-dic).
 - [x] Pantalla de partida despejada (9-dic): la escena lleva encima el lugar y el turno y se puede plegar, cuadro de acción compacto, enemigos primero y numerados en combate, tarjeta del héroe en horizontal, paneles más densos y cabecera más fina.
 - [x] Juego en español e inglés según el navegador (9-dic): textos de la web, Maestro de Juego (falso y Ollama), nombres del reglamento y JS. Cada partida guarda su idioma. Guía operativa, sección 14.
-- [ ] Selector de idioma en la web (opcional): hoy solo decide el navegador.
+- [x] Selector de idioma ES / EN en la cabecera y idioma guardado en el perfil (9-dic): manda en la web y en el Maestro de Juego, que entiende los dos idiomas y responde en el elegido. Se fija al registrarse.
+- [x] Perfil del jugador (9-dic): foto (recodificada, sin metadatos), KPI y aventuras recientes; ajustes de foto e idioma.
 - [x] Traducciones al inglés aprobadas (9-dic), incluida «Villa del Roble» → «Oak Village».
 
 ## Etapa 6: IA robusta
@@ -153,6 +155,7 @@ Las etapas 1 y 2 van primero porque construir el mundo sobre los fallos actuales
 - [ ] CI: Ruff, pruebas, comprobación de migraciones y `check --deploy` (H5).
 - [ ] Cumplimiento OGL: texto de la licencia y Sección 15 (H8).
 - [ ] Despliegue: servidor ASGI, HTTPS, copias de seguridad probadas y health checks.
+- [ ] Servir `media/` (fotos de perfil) desde el servidor web, con un límite de tamaño de subida, y copias de seguridad de esa carpeta.
 
 ---
 

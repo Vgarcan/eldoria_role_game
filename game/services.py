@@ -41,15 +41,25 @@ ACTION_ERROR_TEXTS = {
 }
 
 
+def campaign_language(campaign: Campaign) -> str:
+    """Idioma en que se juega: el del perfil del jugador (lo cambia en sus ajustes).
+
+    Lo que se escribe a partir de ahora (narración, aclaraciones, rechazos) sale en ese idioma,
+    escriba el jugador en el que escriba. Lo ya escrito no se traduce.
+    """
+    language = campaign.owner.language
+    return language if language in dict(settings.LANGUAGES) else settings.LANGUAGE_CODE
+
+
 def in_language(campaign: Campaign, text) -> str:
-    """Texto que se guarda en la partida: siempre en su idioma, no en el del navegador."""
-    with translation.override(campaign.language):
+    """Texto que se guarda en la partida, en el idioma del jugador."""
+    with translation.override(campaign_language(campaign)):
         return str(text)
 
 
 def localized(campaign: Campaign, name: str) -> str:
-    """Nombre del catálogo (enemigo, habilidad…) en el idioma de la partida."""
-    with translation.override(campaign.language):
+    """Nombre del catálogo (enemigo, habilidad…) en el idioma del jugador."""
+    with translation.override(campaign_language(campaign)):
         return translation.gettext(name)
 
 
@@ -89,7 +99,7 @@ def _interpret_context(campaign: Campaign) -> InterpretContext:
     foes = tuple(VisibleFoe(f.ref, localized(campaign, f.name))
                  for f in campaign.foes.filter(active=True).order_by('id'))
     skills = tuple((key, localized(campaign, skill.name)) for key, skill in SKILLS.items())
-    return InterpretContext(hero_name=campaign.hero.name, foes=foes, skills=skills, language=campaign.language)
+    return InterpretContext(hero_name=campaign.hero.name, foes=foes, skills=skills, language=campaign_language(campaign))
 
 
 def _claim(campaign: Campaign, request_id: uuid.UUID, text: str, expected_revision: int):
@@ -181,7 +191,7 @@ def narrate_turn(turn: Turn, gm=None) -> Turn:
     context = NarrationContext(
         hero_name=turn.campaign.hero.name, player_text=turn.player_text,
         intent=turn.intent or {}, events=_localized_events(turn.campaign, turn.events),
-        language=turn.campaign.language,
+        language=campaign_language(turn.campaign),
     )
     try:
         text = gm.narrate(context)

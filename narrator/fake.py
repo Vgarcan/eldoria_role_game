@@ -1,7 +1,7 @@
 """Maestro de Juego falso: reglas por palabras clave. Determinista; sin red ni modelo.
 
 Sirve para pruebas y para desarrollar sin Ollama. No pretende ser bueno narrando.
-Entiende palabras clave en español y en inglés; responde en el idioma de la partida.
+Entiende palabras clave en español y en inglés; responde en el idioma del jugador.
 """
 from __future__ import annotations
 

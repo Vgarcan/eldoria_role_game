@@ -1,0 +1,7 @@
+{% load ui %}
+{# Retrato del usuario: su foto o, si no tiene, un blasón con su silueta. #}
+{% if user.avatar %}
+  <img class="portrait{% if size %} portrait--{{ size }}{% endif %}" src="{{ user.avatar.url }}" alt="" width="256" height="256"{% if preview %} data-avatar-preview{% endif %}>
+{% else %}
+  <span class="crest{% if size == 'lg' %} crest--lg{% endif %} portrait-crest"{% if preview %} data-avatar-preview{% endif %}>{% icon 'user' %}</span>
+{% endif %}

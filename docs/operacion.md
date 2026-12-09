@@ -52,9 +52,9 @@ Regla de oro del proyecto: **el motor decide, la IA solo propone y cuenta.**
 |---|---|
 | `_core/` | Proyecto Django: `settings.py` (configuración), `urls.py` (rutas raíz), `wsgi.py`/`asgi.py` |
 | `main/` | Páginas generales (portada, 404, 500), **layout base** `main/templates/main/base.html` con sus parciales (cabecera, pie, avisos, estilos, sprite de iconos) y las etiquetas `{% icon %}`, `{% ui_strings %}` y el filtro `t` (`main/templatetags/ui.py`) |
-| `main/middleware.py` | Elige el idioma de cada visita según el navegador (sección 14) |
+| `main/language.py`, `main/middleware.py` | Regla de idioma de cada visita (perfil, selector, navegador) y la cookie del selector (sección 14) |
 | `main/js_strings.py` | Textos que usa el JS, traducidos en el servidor |
-| `accounts/` | Usuario propio (`accounts.User`, email único) y plantillas que sustituyen las de allauth (`templates/allauth/…`) |
+| `accounts/` | Usuario propio (`accounts.User`: email único, idioma y foto), **perfil** con KPI (`stats.py`) y ajustes (`forms.py`, `avatars.py`), adaptador de registro (`adapter.py`) y plantillas que sustituyen las de allauth (`templates/allauth/…`) |
 | `game/` | Partidas: modelos, formularios, vistas, servicio de turnos, admin, comandos de gestión y sus pruebas |
 | `game/services.py` | **Corazón de la aplicación**: `submit_turn`, `narrate_turn`, `spawn_foe` |
 | `game/scenes.py` | Imágenes de cada escenario (escena del chat, mapa, exterior) según `Campaign.scenario` |
@@ -86,7 +86,10 @@ Regla de oro del proyecto: **el motor decide, la IA solo propone y cuenta.**
 | URL | Vista | Qué hace |
 |---|---|---|
 | `/` | `main:landing` | Portada |
-| `/accounts/…` | allauth | Registro, login, logout, verificación de email, recuperar contraseña |
+| `/accounts/…` | allauth | Registro, login, logout, verificación de email, recuperar y cambiar contraseña, correos |
+| `/perfil/` | `accounts:profile` | Perfil: retrato, KPI («Tus hazañas») y aventuras recientes |
+| `/perfil/ajustes/` | `accounts:settings` | Cambiar la foto y el idioma |
+| `/idioma/` | `main:set_language` | (POST) Selector de idioma de la cabecera |
 | `/partidas/` | `game:campaign_list` | Mis partidas |
 | `/partidas/nueva/` | `game:campaign_create` | Crear partida y héroe |
 | `/partidas/<id>/` | `game:campaign_detail` | Pantalla de juego: Chat, Mundo, Héroe, Bolsa y Diario (`#chat`, `#mundo`… abre cada pestaña en móvil) |
@@ -102,6 +105,7 @@ En Windows, desde la carpeta del proyecto y con Git Bash (en PowerShell, cambia 
 # 1. Entorno virtual y dependencias (el entorno actual usa Python 3.14)
 python -m venv .venv
 .venv/Scripts/python.exe -m pip install -r requirements.txt
+#    → si ya tenías el entorno, repite este paso al actualizar: Pillow (fotos de perfil) es nuevo
 
 # 2. Configuración
 cp .env.example .env
@@ -146,14 +150,16 @@ Tu `.env` actual: `DJANGO_DEBUG=True`, Maestro de Juego Ollama con `qwen3.5:9b` 
 - **Redirecciones:** tras el login va a `/partidas/` y tras el logout a la portada.
 - **Base de datos:** SQLite en `db.sqlite3`. PostgreSQL está previsto, aún sin configurar.
 - **Email:** backend de consola (`MAILERS`).
-- **Idioma:** español e inglés (`LANGUAGES`). Los textos se escriben en español (`LANGUAGE_CODE = 'es'`) y el navegador decide cuál se muestra; si no acepta ninguno de los dos, inglés (`LANGUAGE_FALLBACK = 'en'`). Detalle en la sección 14.
+- **Idioma:** español e inglés (`LANGUAGES`). Los textos se escriben en español (`LANGUAGE_CODE = 'es'`). Manda el idioma del perfil; sin sesión, el selector o el navegador; si no, inglés (`LANGUAGE_FALLBACK = 'en'`). El middleware de idioma va **después** de `AuthenticationMiddleware` porque necesita al usuario. Detalle en la sección 14.
+- **Registro:** `ACCOUNT_ADAPTER = 'accounts.adapter.AccountAdapter'` guarda en el usuario el idioma con el que veía la web.
+- **Fotos de perfil:** se guardan en `media/avatars/` (`MEDIA_ROOT`, fuera de Git). En desarrollo las sirve `runserver` (solo con `DEBUG=True`); en producción tendrá que servirlas el servidor web.
 - **Hora:** UTC.
 - **Estáticos:** `static/` en desarrollo; `collectstatic` los copia a `staticfiles/` para desplegar.
 - **Solo al ejecutar `manage.py test`:** se usa un hasher de contraseñas rápido y el Maestro de Juego falso, para que **las pruebas nunca llamen a Ollama**. Además, el idioma por defecto pasa a español (`LANGUAGE_FALLBACK = 'es'`), porque las pruebas no envían cabecera de idioma; `main/test_i18n.py` prueba el inglés de forma explícita.
 
 ## 5. Qué puede hacer hoy un jugador
 
-1. Registrarse, confirmar el email e iniciar sesión.
+1. Elegir idioma en la cabecera si hace falta (ES / EN), registrarse, confirmar el email e iniciar sesión. La cuenta se crea con el idioma con el que se veía la web.
 2. Crear una partida. Elige nombre, raza y clase, y el atributo racial si su raza lo pide (humano, elfo, semielfo). El servidor tira los atributos (4d6 sin el menor, el mayor al atributo principal de la clase), los PV (FUE + 1d6) y da el kit de equipo de la clase.
 3. Jugar en la pantalla de partida, con cinco secciones (en móvil, pestañas en la barra inferior; en pantallas de 1200 px o más, tres columnas: Héroe y Bolsa, Chat, Mundo y Diario):
    - **Chat:** escena con el nombre del lugar y el turno encima (se puede plegar y la preferencia se recuerda), conversación con el Maestro de Juego, tiradas con los dados reales y cuadro de acción con ideas rápidas.
@@ -168,10 +174,12 @@ Tu `.env` actual: `DJANGO_DEBUG=True`, Maestro de Juego Ollama con `qwen3.5:9b` 
    - **Descansar** sin enemigos a la vista: recupera todos los PV y el maná.
    - **Conversar**: no tiene efecto mecánico.
    - Si la acción es ambigua o imposible, el Maestro de Juego hace una **pregunta de aclaración**.
-   Si una acción se rechaza (o falla el envío), el texto vuelve al cuadro de acción para corregirlo.
+    Si una acción se rechaza (o falla el envío), el texto vuelve al cuadro de acción para corregirlo.
+   Los turnos se envían sin recargar la página: la respuesta aparece en el chat y se actualizan los demás paneles. Sin JS, o si falla el envío, se usa el formulario normal.
 6. Si cae a 0 PV o menos, solo puede «Intentar estabilizarse»: prueba de Sanación/Hierbas contra 10. Con éxito vuelve con 1 PV; si falla pierde 1 PV. A −10 muere.
 
-7. Jugar en español o en inglés: lo decide el idioma del navegador (sección 14). Cada partida queda en el idioma en que se creó.
+7. Jugar en español o en inglés (sección 14). El idioma del perfil manda en la web y en el Maestro de Juego: se puede escribir en cualquiera de los dos y siempre responde en el elegido.
+8. Ver su **perfil** (`/perfil/`, desde su nombre en la cabecera): retrato, KPI (aventuras, turnos, enemigos derrotados, nivel más alto, pruebas superadas, acierto en combate, veces al borde de la muerte, clase favorita) y aventuras recientes. En **Ajustes** cambia la foto y el idioma.
 
 **Todavía no hay mundo.** No hay lugares, NPC ni misiones, y los enemigos no aparecen solos: para probar combates se añaden a mano con `spawn_foe` (sección 10).
 
@@ -214,7 +222,7 @@ PYTHONIOENCODING=utf8 .venv/Scripts/python.exe manage.py benchmark_gm qwen3.5:9b
 
 Resultado de la última comparación (9-dic-2026), con `qwen3.5:9b` como elegido: 18/18 intenciones correctas, unos 1,1 s por interpretación y unos 1,5 s por narración. El banco de pruebas está solo en español; en inglés se probó a mano (sección 14).
 
-**Prompts:** viven en `narrator/ollama.py`: `INTERPRET_SYSTEM` y `NARRATE_SYSTEM` en español, `INTERPRET_SYSTEM_EN` y `NARRATE_SYSTEM_EN` en inglés, y las etiquetas de los mensajes en `PROMPTS`. Se elige el juego según `language` del contexto. Versión actual: `v4`. Si los cambias, cambia los dos idiomas, sube `PROMPT_VERSION` y vuelve a pasar el banco de pruebas.
+**Prompts:** viven en `narrator/ollama.py`: `INTERPRET_SYSTEM` y `NARRATE_SYSTEM` en español, `INTERPRET_SYSTEM_EN` y `NARRATE_SYSTEM_EN` en inglés, y las etiquetas de los mensajes en `PROMPTS`. Se elige según `language` del contexto, que es el idioma del perfil del jugador. Los prompts piden entender la acción en cualquier idioma y responder (narración y aclaraciones) siempre en el del jugador. Versión actual: `v5`. Si los cambias, cambia los dos idiomas, sube `PROMPT_VERSION` y vuelve a pasar el banco de pruebas.
 
 **Frases de hechos:** `narrator/facts.py` las tiene en los dos idiomas (`_TEXTS`). Los nombres de enemigos y habilidades llegan ya traducidos desde `game/services.py`.
 
@@ -235,6 +243,8 @@ Después de cualquier cambio, pasa las pruebas (sección 9). Si cambias una regl
 | Añadir una acción nueva (p. ej. huir) | `engine/actions.py` (esquema y resolución), `narrator/` (prompts y frases de hecho en los dos idiomas, versión falsa), plantilla `_turn_events.html` | Cada `ActionError` lleva un código; su texto traducido va en `ACTION_ERROR_TEXTS` (`game/services.py`). Sube `PROMPT_VERSION` y pasa el banco de pruebas |
 | Cambiar el texto de las pantallas | `game/templates/game/…` y `main/templates/main/…` | Todo texto va dentro de `{% translate %}` o `{% blocktranslate %}`; después, `tools/i18n.py update`, traducir y `compile` (sección 14) |
 | Añadir un texto que use el JS | `main/js_strings.py` y `t('clave')` de `static/js/core/i18n.js` | Nunca escribas textos visibles directamente en el JS |
+| Añadir un KPI al perfil | `accounts/stats.py` (`PlayerStats` y `player_stats`) y `accounts/templates/accounts/profile.html` | Se calculan con los eventos de los turnos; pruebas en `accounts/test_profile.py` |
+| Cambiar los límites de la foto (tamaño, formatos, píxeles) | `accounts/avatars.py` | Siempre se recodifica a WebP de 256 px: así no se guardan metadatos ni otros tipos de archivo |
 | Cambiar colores, tipografías o texturas | `static/css/base/variables.css` | Es la única fuente de tokens; el resto de CSS los usa |
 | Cambiar estilos de una pieza | `static/css/<capa>/<pieza>.css` (sección 13) | Cada página carga solo su CSS en `{% block css %}` |
 | Añadir o cambiar un icono | `main/templates/main/partials/_icons.html` | Se usa con `{% load ui %}{% icon 'nombre' %}`; trazo de 24×24 |
@@ -246,7 +256,7 @@ Después de cualquier cambio, pasa las pruebas (sección 9). Si cambias una regl
 ## 9. Pruebas
 
 ```bash
-# Todo (motor + Django + narrador): 244 pruebas, unos 6 s
+# Todo (motor + Django + narrador): 266 pruebas, unos 5 s
 PYTHONIOENCODING=utf8 .venv/Scripts/python.exe manage.py test
 
 # Solo el motor, sin Django
@@ -257,8 +267,9 @@ PYTHONIOENCODING=utf8 .venv/Scripts/python.exe -m unittest discover -s engine/te
 |---|---|
 | `engine/tests/test_*.py` | Dados, catálogo, fórmulas, reglas, acciones e independencia del motor |
 | `accounts/tests.py` | Usuario, páginas de allauth con nuestro diseño, flujo de registro, verificación y login |
+| `accounts/test_profile.py` | KPI del perfil, aislamiento entre jugadores, ajustes de idioma y foto (recorte, WebP sin metadatos, formatos y tamaños rechazados, borrado de la anterior) |
 | `main/tests.py` | Portada, estáticos referenciados, página 404 y etiqueta de iconos |
-| `main/test_i18n.py` | Idioma según el navegador y la cookie, catálogo completo y compilado al día, partida en inglés (creación, rechazo, combate y pantalla) |
+| `main/test_i18n.py` | Regla de idioma (perfil, cookie, navegador), selector de la cabecera, idioma al registrarse, catálogo completo y compilado al día, IA en el idioma del perfil aunque se escriba en el otro |
 | `game/tests.py` | Modelos y restricciones, aislamiento entre usuarios, creación de héroe, equipo, habilidades |
 | `game/test_turns.py` | Servicio de turnos: idempotencia, revisión obsoleta, fallos del modelo, narración pendiente, moribundo, descanso, vistas, trazas |
 | `game/test_ui.py` | Pantalla de juego: cinco pestañas, borrador conservado, rechazos sin duplicar, crónica, escenarios, escena plegable, enemigos numerados y primero en combate, filtros de presentación |
@@ -287,7 +298,8 @@ Las pruebas usan una base de datos temporal y **nunca** llaman a Ollama. El banc
 ## 11. Base de datos y migraciones
 
 - **Desarrollo:** `db.sqlite3`, fuera de Git. Tiene 1 superusuario y ninguna partida (9-dic-2026).
-- **Migraciones de `game`:** `0001` inicial, `0002` héroe según el reglamento, `0003` equipo, `0004` enemigos y turnos, `0005` trazas de IA, `0006` idioma de la partida.
+- **Migraciones de `game`:** `0001` inicial, `0002` héroe según el reglamento, `0003` equipo, `0004` enemigos y turnos, `0005` trazas de IA, `0006` idioma de la partida, `0007` lo quita: el idioma pasa al perfil (cada usuario hereda el de su partida más reciente).
+- **Migraciones de `accounts`:** `0001` inicial, `0002` idioma y foto del usuario.
 - **Empezar de cero en desarrollo:** borra `db.sqlite3`, ejecuta `migrate` y `createsuperuser`.
 - **Comprobar que no faltan migraciones:** `manage.py makemigrations --check --dry-run`.
 
@@ -306,8 +318,10 @@ Las pruebas usan una base de datos temporal y **nunca** llaman a Ollama. El banc
 | En el móvil solo se ve una sección de la partida | Es lo previsto: se cambia con la barra inferior. Sin JS se ven todas seguidas |
 | La 404 propia no aparece | Con `DJANGO_DEBUG=True` Django muestra su página técnica; la propia (`main/templates/404.html`) sale con DEBUG desactivado |
 | Un cambio de CSS o JS no se ve | El navegador guarda en caché los estáticos: recarga forzada (Ctrl+F5) |
-| La web sale en un idioma inesperado | Manda el idioma preferido del navegador; si hay cookie `django_language`, manda la cookie. Comprueba con `curl -H "Accept-Language: en" http://127.0.0.1:8000/` |
-| La pantalla sale en inglés y la narración en español (o al revés) | Es lo previsto: la narración sigue el idioma en que se creó la partida (`Campaign.language`) |
+| La web sale en un idioma inesperado | Con sesión manda el idioma del perfil (cámbialo con ES / EN o en Ajustes). Sin sesión, la cookie `django_language` del selector y, si no hay, el navegador. Comprueba con `curl -H "Accept-Language: en" http://127.0.0.1:8000/` |
+| Parte de la crónica está en un idioma y parte en otro | Es lo previsto: al cambiar de idioma, lo nuevo sale en el idioma nuevo y lo ya narrado no se traduce |
+| La foto de perfil no se ve | En desarrollo hace falta `DJANGO_DEBUG=True` para que `runserver` sirva `media/`. En producción la debe servir el servidor web |
+| «Seleccione una imagen válida» o «Usa una imagen JPG…» al subir la foto | El archivo no es una imagen o es de otro formato (BMP, HEIC…). Se admiten JPG, PNG, WebP y GIF de hasta 5 MB |
 | Un texto sale en español con el navegador en inglés | Falta su traducción o falta compilar: `tools/i18n.py check` lo lista. Los textos escritos por el jugador o guardados de una partida en español no se traducen |
 
 ## 13. Interfaz: plantillas, CSS, JS y recursos
@@ -322,6 +336,8 @@ Estilo fantasía alineado con el POC (`docs/poc/`) y las referencias (`docs/refe
 | Portada | `main/landing.html` | Cielo nocturno con ascuas, «Así se juega», ejemplo de partida |
 | Errores | `main/templates/404.html`, `500.html` | La 500 se pinta sin contexto: no usa `user` ni avisos |
 | Login, registro… | `accounts/templates/allauth/layouts/base.html` | `elements/` adapta los botones y campos de allauth |
+| Perfil y ajustes | `accounts/profile.html`, `accounts/profile_settings.html` | `_portrait` (foto o blasón), `game/partials/_campaign_card` |
+| Cabecera | `main/partials/_header.html` | `_language_switch` (ES / EN), enlace al perfil con la foto |
 | Mis partidas | `game/campaign_list.html` | `_campaign_card` |
 | Crear héroe | `game/campaign_form.html` | `_choice_cards` (raza y clase como tarjetas) |
 | Partida | `game/campaign_detail.html` | `_chat_panel` (escena con título y turno encima, `_mini_hero`, `_status_banner`, `_turn`, `_turn_events`, `_dice`, `_gm_bubble`, `_composer`), `_hero_panel` (`_attr`), `_foes_panel` (primero en combate), `_world_panel`, `_bag_panel`, `_journal_panel`, `_bottom_nav`. La cabecera es más fina en esta página |
@@ -334,7 +350,7 @@ Estilo fantasía alineado con el POC (`docs/poc/`) y las referencias (`docs/refe
 | `base/` | `variables.css` (tokens y texturas de ruido SVG), `fonts.css`, `reset.css` (iconos, foco visible, movimiento reducido), `typography.css` (texto dorado `.gilded`), `textures.css` (superficies pergamino y noche) |
 | `layout/` | `container.css`, `header.css` (paisaje animado y menú), `footer.css`, `game-shell.css` (pestañas en móvil y tres columnas desde 75rem; el ancho de las columnas laterales es `--side`), `bottom-nav.css` |
 | `components/` | `ornaments.css` (esquinas doradas `.ornate`, títulos, separadores), `buttons.css`, `panels.css`, `forms.css`, `messages.css`, `badges.css`, `crest.css` (blasón de clase), `meters.css` (barras y atributos), `sky.css` (cielo nocturno), `chat.css`, `rolls.css` (tiradas y dados), `composer.css`, `status.css`, `choice-cards.css`, `steppers.css` |
-| `pages/` | `landing.css`, `auth.css`, `campaigns.css` (lista, creación y habilidades), `game.css` (paneles de la partida), `errors.css` |
+| `pages/` | `landing.css`, `auth.css`, `campaigns.css` (lista, creación y habilidades), `game.css` (paneles de la partida), `profile.css` (perfil, KPI y ajustes), `errors.css` |
 
 **JS** (`static/js/`; `main.js` inicializa cada módulo y cada uno comprueba si su marcado existe)
 
@@ -346,6 +362,8 @@ Estilo fantasía alineado con el POC (`docs/poc/`) y las referencias (`docs/refe
 | `components/nav-toggle.js` | Menú móvil (sin JS, el menú se ve siempre) |
 | `components/game-tabs.js` | Pestañas de la partida en móvil; recuerda la pestaña en la URL (`#heroe`) |
 | `components/chat-scroll.js` | Lleva el chat al último mensaje |
+| `components/avatar-preview.js` | Vista previa de la foto elegida en Ajustes, antes de guardar |
+| `components/game-live.js` | Turnos sin recarga: envía el formulario con `fetch`, recibe la pantalla de partida ya renderizada por el servidor y sustituye el contenido de cada panel y la barra inferior. Si la respuesta no es la partida (sesión caducada, error), recurre al envío normal, que es idempotente. Avisa con el evento `game:updated` y `main.js` vuelve a enlazar el cuadro de acción y la escena. La última respuesta se anuncia a los lectores de pantalla (`data-live-announce`) |
 | `components/turn-composer.js` | Cuadro de acción: crece con el texto, Intro envía, ideas rápidas, evita el doble envío, avisa cuando quedan 100 caracteres o menos y muestra al Maestro de Juego escribiendo mientras responde |
 | `components/skill-points.js` | Botones +/− y contador de puntos (el servidor valida igualmente) |
 | `components/race-choices.js` | Muestra solo los atributos raciales que pide la raza elegida |
@@ -355,17 +373,24 @@ Estilo fantasía alineado con el POC (`docs/poc/`) y las referencias (`docs/refe
 
 ## 14. Idiomas: español e inglés
 
-**La regla:** si el navegador acepta español, todo sale en español; si no, en inglés. Solo hay dos idiomas.
+**La regla:** solo hay dos idiomas. El del perfil del jugador manda en todo: la web y el Maestro de Juego. El jugador puede escribir sus acciones en cualquiera de los dos y la IA le entiende, pero responde siempre en el idioma elegido.
 
-**Cómo se elige** (`main/middleware.py`, en cada visita):
+**Cómo se elige** (`main/language.py`, en cada visita):
 
-1. Si hay cookie `django_language` con `es` o `en`, manda la cookie. Hoy no hay selector de idioma que la escriba.
-2. Si no, la cabecera `Accept-Language` del navegador, en su orden de preferencia: gana el primer idioma que sea español o inglés (`es-MX`, `en-GB`… también valen).
-3. Si no aparece ninguno, inglés (`LANGUAGE_FALLBACK`).
+1. Con sesión iniciada: el idioma del perfil (`User.language`).
+2. Sin sesión: la cookie `django_language`, que escribe el selector ES / EN de la cabecera.
+3. Si no hay cookie: el navegador (`Accept-Language`), en su orden de preferencia. Gana el primer idioma que sea español o inglés (`es-MX`, `en-GB`… también valen).
+4. Si no aparece ninguno: inglés (`LANGUAGE_FALLBACK`).
 
 La respuesta lleva `Content-Language` y `Vary: Accept-Language`, y `<html lang>` cambia con el idioma.
 
-**El idioma de una partida:** al crearla se guarda el idioma de ese momento en `Campaign.language`. La narración, las preguntas de aclaración y los motivos de rechazo usan siempre ese idioma, aunque luego se abra con otro navegador. La pantalla (botones, paneles, nombres de razas, clases, armas, enemigos) sigue al navegador. Así una crónica nunca mezcla idiomas.
+**Dónde se cambia:**
+
+- **Al registrarse** la cuenta toma el idioma con el que se veía la web (`accounts/adapter.py`). Un hispanohablante que la ve en inglés puede pulsar ES antes de registrarse.
+- **Selector ES / EN** de la cabecera (`main:set_language`, por POST): sin sesión guarda la cookie; con sesión también cambia el perfil.
+- **Ajustes del perfil** (`/perfil/ajustes/`): cambia el perfil y la cookie, así el navegador lo recuerda tras cerrar sesión.
+
+**El idioma en la partida:** cada turno se interpreta y se narra en el idioma del perfil en ese momento (`campaign_language` en `game/services.py`). Al cambiarlo, lo nuevo sale en el idioma nuevo; lo ya narrado se queda como está.
 
 **Dónde viven los textos**
 
@@ -376,7 +401,7 @@ La respuesta lleva `Content-Language` y `Vary: Accept-Language`, y `<html lang>`
 | Nombres del reglamento (razas, clases, armas, escudos, habilidades, monstruos) | Datos en español en `engine/` | En pantalla con el filtro `\|t`; el extractor los añade al catálogo. Los tamaños de escudo usan el contexto `escudo` (`\|t:'escudo'`), porque «Mediano» también es una raza |
 | Errores del motor | `ActionError(mensaje, código)` en `engine/actions.py` | El motor no conoce Django: `game/services.py` traduce por código con `ACTION_ERROR_TEXTS` |
 | JS | `main/js_strings.py` | `{% ui_strings %}` los deja en la página y `t('clave')` los lee |
-| Maestro de Juego | `narrator/facts.py`, `narrator/fake.py`, `narrator/ollama.py` | Diccionarios propios por idioma, sin Django |
+| Maestro de Juego | `narrator/facts.py`, `narrator/fake.py`, `narrator/ollama.py` | Diccionarios propios por idioma, sin Django. El falso entiende palabras clave de los dos idiomas |
 
 Los textos se escriben en español; el catálogo solo tiene inglés.
 
@@ -393,10 +418,15 @@ Sube a Git el `.po` y el `.mo`. Una prueba falla si falta alguna traducción o s
 
 **Probar el inglés:**
 
-- En el navegador: pon el inglés como idioma preferido (o quita el español) y recarga.
-- Desde la terminal: `curl -H "Accept-Language: en" http://127.0.0.1:8000/`.
+- En el navegador: pulsa EN en la cabecera, o cámbialo en Ajustes.
+- Desde la terminal, sin sesión: `curl -H "Accept-Language: en" http://127.0.0.1:8000/`.
 - Pruebas: `main/test_i18n.py` y `EnglishNarratorTests` en `narrator/tests.py`.
 
-**Prueba con Ollama real en inglés (9-dic-2026):** «I shoot an arrow at the second wolf» → ataque a `lobo_2`; «I look for footprints» → prueba de Rastrear; narración en inglés en unos 1,4 s. Con dos lobos, «I attack the wolf» a veces elige el primero en vez de preguntar cuál.
+**Prueba con Ollama real (9-dic-2026, prompt `v5`):**
+
+- Perfil en inglés y acción en español: «Disparo una flecha al segundo lobo» → ataque a `lobo_2`; «Busco huellas en el barro» → Rastrear; la narración sale en inglés.
+- Perfil en español y acción en inglés: «I shoot an arrow at the second wolf» → `lobo_2`; la narración sale en español.
+- Las aclaraciones también salen en el idioma del perfil («Ataco al dragón» → pregunta en inglés).
+- Unos 1–1,4 s por llamada. Con dos lobos, «I attack the wolf» a veces elige el primero en vez de preguntar cuál.
 
 **Traducciones aprobadas (9-dic-2026):** «Villa del Roble» → «Oak Village». Los nombres del reglamento siguen el uso habitual en inglés (Halfling, Ranger, Wizard…).

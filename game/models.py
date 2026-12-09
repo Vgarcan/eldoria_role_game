@@ -28,9 +28,6 @@ class Campaign(models.Model):
     )
     title = models.CharField('título', max_length=80)
     scenario = models.CharField('escenario', max_length=50, default='villa_del_roble')
-    # Idioma de la historia, fijado al crearla según el navegador. La narración, las
-    # aclaraciones y los motivos de rechazo se guardan en él (la interfaz sigue al navegador).
-    language = models.CharField('idioma', max_length=5, choices=settings.LANGUAGES, default='es')
     revision = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

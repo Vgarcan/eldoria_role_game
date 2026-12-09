@@ -1,0 +1,13 @@
+{% load i18n ui %}
+{# Selector de idioma: sin JS, un formulario con un botón por idioma. Con sesión iniciada #}
+{# también guarda el idioma en el perfil (afecta a la web y al Maestro de Juego). #}
+{% get_current_language as current %}
+<form class="lang-switch" method="post" action="{% url 'main:set_language' %}">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <span class="lang-switch__label">{% icon 'globe' %}<span class="visually-hidden">{% translate 'Idioma' %}</span></span>
+  <button class="lang-switch__option" type="submit" name="language" value="es" lang="es" title="Español"
+          aria-pressed="{% if current == 'es' %}true{% else %}false{% endif %}">ES</button>
+  <button class="lang-switch__option" type="submit" name="language" value="en" lang="en" title="English"
+          aria-pressed="{% if current == 'en' %}true{% else %}false{% endif %}">EN</button>
+</form>

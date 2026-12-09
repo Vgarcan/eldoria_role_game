@@ -3,6 +3,7 @@
 import { qs, qsa } from '../core/dom.js';
 import { scrollChatToEnd } from './chat-scroll.js';
 import { t } from '../core/i18n.js';
+import { sendTurn } from './game-live.js';
 
 const MAX = 500;
 
@@ -40,7 +41,8 @@ export function initTurnComposer() {
   // Cualquier formulario de turno (incluido «Intentar estabilizarse»): sin doble envío.
   qsa('[data-turn-form]').forEach((form) => {
     form.addEventListener('submit', (event) => {
-      if (form.dataset.sending) { event.preventDefault(); return; }
+      event.preventDefault();
+      if (form.dataset.sending) return;
       form.dataset.sending = '1';
       form.closest('.composer')?.classList.add('is-sending');
       qsa('button[type="submit"]', form).forEach((b) => b.setAttribute('aria-disabled', 'true'));
@@ -51,6 +53,8 @@ export function initTurnComposer() {
         log.append(typingBubble());
         scrollChatToEnd(true);
       }
+      // Sin recargar; si falla (red, sesión…), envío normal del mismo formulario.
+      sendTurn(form).catch(() => form.submit());
     });
   });
 

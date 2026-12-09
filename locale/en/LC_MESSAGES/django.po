@@ -9,9 +9,163 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: accounts/templates/allauth/layouts/base.html:5 game/templates/game/campaign_detail.html:4 game/templates/game/campaign_form.html:4 game/templates/game/campaign_list.html:4
+#: accounts/templates/accounts/profile.html:4 accounts/templates/accounts/profile.html:17 accounts/templates/accounts/profile_settings.html:17 main/templates/main/partials/_header.html:21
+msgid "Tu perfil"
+msgstr "Your profile"
+
+#: accounts/templates/accounts/profile.html:4 accounts/templates/accounts/profile_settings.html:4 accounts/templates/allauth/layouts/base.html:5 game/templates/game/campaign_detail.html:4
 msgid "Crónicas de Eldoria"
 msgstr "Chronicles of Eldoria"
+
+#: accounts/templates/accounts/profile.html:18
+msgid "Salón del aventurero"
+msgstr "Adventurer's hall"
+
+#: accounts/templates/accounts/profile.html:30
+msgid "Aventurero desde"
+msgstr "Adventurer since"
+
+#: accounts/templates/accounts/profile.html:31 accounts/templates/accounts/profile_settings.html:45 main/templates/main/partials/_language_switch.html:8 accounts/forms.py:19
+msgid "Idioma"
+msgstr "Language"
+
+#: accounts/templates/accounts/profile.html:33
+msgid "Editar perfil"
+msgstr "Edit profile"
+
+#: accounts/templates/accounts/profile.html:34
+msgid "Cuenta"
+msgstr "Account"
+
+#: accounts/templates/accounts/profile.html:35
+msgid "Cambiar contraseña"
+msgstr "Change password"
+
+#: accounts/templates/accounts/profile.html:36
+msgid "Correo electrónico"
+msgstr "Email"
+
+#: accounts/templates/accounts/profile.html:42
+msgid "Tus hazañas"
+msgstr "Your deeds"
+
+#: accounts/templates/accounts/profile.html:46
+msgid "Aventuras"
+msgstr "Adventures"
+
+#: accounts/templates/accounts/profile.html:48
+msgid "%(n)s en marcha"
+msgid_plural "%(n)s en marcha"
+msgstr[0] "%(n)s ongoing"
+msgstr[1] "%(n)s ongoing"
+
+#: accounts/templates/accounts/profile.html:48
+msgid "%(n)s caído"
+msgid_plural "%(n)s caídos"
+msgstr[0] "%(n)s fallen"
+msgstr[1] "%(n)s fallen"
+
+#: accounts/templates/accounts/profile.html:51
+msgid "Turnos jugados"
+msgstr "Turns played"
+
+#: accounts/templates/accounts/profile.html:55
+msgid "Enemigos derrotados"
+msgstr "Foes defeated"
+
+#: accounts/templates/accounts/profile.html:59
+msgid "Nivel más alto"
+msgstr "Highest level"
+
+#: accounts/templates/accounts/profile.html:63
+msgid "Pruebas superadas"
+msgstr "Checks passed"
+
+#: accounts/templates/accounts/profile.html:67
+msgid "%(passed)s de %(total)s"
+msgstr "%(passed)s of %(total)s"
+
+#: accounts/templates/accounts/profile.html:70
+msgid "Aún sin pruebas"
+msgstr "No checks yet"
+
+#: accounts/templates/accounts/profile.html:74
+msgid "Acierto en combate"
+msgstr "Combat accuracy"
+
+#: accounts/templates/accounts/profile.html:78
+msgid "%(hits)s de %(total)s"
+msgstr "%(hits)s of %(total)s"
+
+#: accounts/templates/accounts/profile.html:78
+msgid "%(n)s crítico"
+msgid_plural "%(n)s críticos"
+msgstr[0] "%(n)s critical"
+msgstr[1] "%(n)s criticals"
+
+#: accounts/templates/accounts/profile.html:81
+msgid "Aún sin combates"
+msgstr "No fights yet"
+
+#: accounts/templates/accounts/profile.html:85
+msgid "Al borde de la muerte"
+msgstr "Brushes with death"
+
+#: accounts/templates/accounts/profile.html:89
+msgid "Clase favorita"
+msgstr "Favourite class"
+
+#: accounts/templates/accounts/profile.html:96
+msgid "Tus hazañas aparecerán aquí cuando empieces tu primera aventura."
+msgstr "Your deeds will appear here once you start your first adventure."
+
+#: accounts/templates/accounts/profile.html:97 game/templates/game/campaign_list.html:34
+msgid "Crear mi héroe"
+msgstr "Create my hero"
+
+#: accounts/templates/accounts/profile.html:105
+msgid "Aventuras recientes"
+msgstr "Recent adventures"
+
+#: accounts/templates/accounts/profile.html:106
+msgid "Ver todas"
+msgstr "See all"
+
+#: accounts/templates/accounts/profile_settings.html:4 accounts/templates/accounts/profile_settings.html:18
+msgid "Ajustes"
+msgstr "Settings"
+
+#: accounts/templates/accounts/profile_settings.html:20
+msgid "Volver al perfil"
+msgstr "Back to profile"
+
+#: accounts/templates/accounts/profile_settings.html:28
+msgid "Tu foto"
+msgstr "Your photo"
+
+#: accounts/templates/accounts/profile_settings.html:32
+msgid "Cambiar foto"
+msgstr "Change photo"
+
+#: accounts/templates/accounts/profile_settings.html:32
+msgid "Subir foto"
+msgstr "Upload photo"
+
+#: accounts/templates/accounts/profile_settings.html:35
+msgid "JPG, PNG, WebP o GIF de hasta 5 MB. Se recorta en cuadrado y se guarda sin datos de ubicación ni otros metadatos."
+msgstr "JPG, PNG, WebP or GIF up to 5 MB. It is cropped to a square and saved without location data or other metadata."
+
+#: accounts/templates/accounts/profile_settings.html:46
+msgid "Cambia la web y el Maestro de Juego. Puedes escribir tus acciones en cualquiera de los dos idiomas: te entenderá igual, pero siempre responderá en el que elijas aquí. Lo ya narrado no se traduce."
+msgstr "Changes the website and the Game Master. You can write your actions in either language: it will understand you all the same, but it will always reply in the one you choose here. What has already been narrated is not translated."
+
+#: accounts/templates/accounts/profile_settings.html:60 game/templates/game/campaign_form.html:55 game/templates/game/hero_skills.html:35
+msgid "Cancelar"
+msgstr "Cancel"
+
+#: accounts/templates/accounts/profile_settings.html:61
+msgid "Guardar ajustes"
+msgstr "Save settings"
 
 #: game/templates/game/campaign_form.html:4 game/templates/game/campaign_form.html:17 game/templates/game/campaign_list.html:19 main/templates/main/landing.html:34
 msgid "Nueva partida"
@@ -29,7 +183,7 @@ msgstr "My adventures"
 msgid "La aventura y el héroe"
 msgstr "The adventure and the hero"
 
-#: game/templates/game/campaign_form.html:36 game/forms.py:50
+#: game/templates/game/campaign_form.html:36 game/forms.py:49
 msgid "Raza"
 msgstr "Race"
 
@@ -37,7 +191,7 @@ msgstr "Race"
 msgid "Cada raza modifica tus atributos. El trasfondo lo escribirás tú."
 msgstr "Each race modifies your attributes. You will write the backstory yourself."
 
-#: game/templates/game/campaign_form.html:48 game/forms.py:50
+#: game/templates/game/campaign_form.html:48 game/forms.py:49
 msgid "Clase"
 msgstr "Class"
 
@@ -48,10 +202,6 @@ msgstr "Your class decides your starting gear and how your attribute rolls are a
 #: game/templates/game/campaign_form.html:51
 msgid "Al comenzar, el motor tira tus atributos y tu salud con dados reales. Sin trampas."
 msgstr "When you begin, the engine rolls your attributes and health with real dice. No cheating."
-
-#: game/templates/game/campaign_form.html:55 game/templates/game/hero_skills.html:35
-msgid "Cancelar"
-msgstr "Cancel"
 
 #: game/templates/game/campaign_form.html:56
 msgid "Comenzar aventura"
@@ -72,10 +222,6 @@ msgstr "Your first page is blank"
 #: game/templates/game/campaign_list.html:33
 msgid "Aún no tienes ninguna aventura. ¡Crea tu héroe y empieza!"
 msgstr "You have no adventures yet. Create your hero and begin!"
-
-#: game/templates/game/campaign_list.html:34
-msgid "Crear mi héroe"
-msgstr "Create my hero"
 
 #: game/templates/game/hero_skills.html:4 game/templates/game/hero_skills.html:18
 msgid "Habilidades de %(name)s"
@@ -281,15 +427,15 @@ msgstr "XP"
 msgid "Experiencia"
 msgstr "Experience"
 
-#: game/templates/game/partials/_hero_panel.html:19 game/forms.py:16
+#: game/templates/game/partials/_hero_panel.html:19 game/forms.py:15
 msgid "Fuerza"
 msgstr "Strength"
 
-#: game/templates/game/partials/_hero_panel.html:19 game/forms.py:16
+#: game/templates/game/partials/_hero_panel.html:19 game/forms.py:15
 msgid "Destreza"
 msgstr "Dexterity"
 
-#: game/templates/game/partials/_hero_panel.html:19 game/forms.py:16
+#: game/templates/game/partials/_hero_panel.html:19 game/forms.py:15
 msgid "Mente"
 msgstr "Mind"
 
@@ -735,63 +881,87 @@ msgstr "Main"
 msgid "Inicio"
 msgstr "Home"
 
-#: main/templates/main/partials/_header.html:22
+#: main/templates/main/partials/_header.html:25
 msgid "Salir"
 msgstr "Log out"
 
-#: main/templates/main/partials/_header.html:24
+#: main/templates/main/partials/_header.html:27
 msgid "Iniciar sesión"
 msgstr "Log in"
 
-#: main/templates/main/partials/_header.html:25
+#: main/templates/main/partials/_header.html:28
 msgid "Registrarse"
 msgstr "Sign up"
 
-#: game/forms.py:24
+#: accounts/forms.py:9
+msgid "La imagen es demasiado grande. Máximo: %(mb)s MB."
+msgstr "The image is too large. Maximum: %(mb)s MB."
+
+#: accounts/forms.py:10
+msgid "Usa una imagen JPG, PNG, WebP o GIF."
+msgstr "Use a JPG, PNG, WebP or GIF image."
+
+#: accounts/forms.py:11
+msgid "No se ha podido leer la imagen. Prueba con otra."
+msgstr "The image could not be read. Try another one."
+
+#: accounts/forms.py:16
+msgid "Foto"
+msgstr "Photo"
+
+#: accounts/forms.py:18
+msgid "Quitar la foto"
+msgstr "Remove photo"
+
+#: accounts/views.py:33
+msgid "Ajustes guardados."
+msgstr "Settings saved."
+
+#: game/forms.py:23
 msgid "Esta raza no elige atributos: deja los campos en blanco."
 msgstr "This race does not choose attributes: leave the fields blank."
 
-#: game/forms.py:20
+#: game/forms.py:19
 msgid "El humano elige dos atributos distintos."
 msgstr "A human chooses two different attributes."
 
-#: game/forms.py:21
+#: game/forms.py:20
 msgid "El elfo elige Mente o Destreza."
 msgstr "An elf chooses Mind or Dexterity."
 
-#: game/forms.py:22
+#: game/forms.py:21
 msgid "El semielfo elige un atributo distinto de Destreza."
 msgstr "A half-elf chooses an attribute other than Dexterity."
 
-#: game/forms.py:16
+#: game/forms.py:15
 msgid "Elige un atributo"
 msgstr "Choose an attribute"
 
-#: game/forms.py:34
+#: game/forms.py:33
 msgid "Nombre de la aventura"
 msgstr "Adventure name"
 
-#: game/forms.py:36
+#: game/forms.py:35
 msgid "Atributo racial"
 msgstr "Racial attribute"
 
-#: game/forms.py:37
+#: game/forms.py:36
 msgid "Humano: dos atributos distintos (+1 a cada uno). Elfo: Mente o Destreza (+2). Semielfo: un atributo distinto de Destreza (+1; además +1 a Destreza). Enano, mediano y gnomo: déjalo en blanco."
 msgstr "Human: two different attributes (+1 to each). Elf: Mind or Dexterity (+2). Half-elf: an attribute other than Dexterity (+1; plus +1 to Dexterity). Dwarf, halfling and gnome: leave it blank."
 
-#: game/forms.py:42
+#: game/forms.py:41
 msgid "Segundo atributo racial (solo humano)"
 msgstr "Second racial attribute (human only)"
 
-#: game/forms.py:50
+#: game/forms.py:49
 msgid "Nombre del héroe"
 msgstr "Hero name"
 
-#: game/forms.py:122
+#: game/forms.py:120
 msgid "Reparte al menos un punto."
 msgstr "Spend at least one point."
 
-#: game/forms.py:118
+#: game/forms.py:116
 msgid "Has repartido más puntos de los que tienes (%(available)d)."
 msgstr "You spent more points than you have (%(available)d)."
 
@@ -831,15 +1001,15 @@ msgstr "%(hero)s is not dying."
 msgid "No hay ningún objetivo «%(target)s» a la vista."
 msgstr "There is no target “%(target)s” in sight."
 
-#: game/services.py:206
+#: game/services.py:216
 msgid "Escribe qué quieres hacer."
 msgstr "Write what you want to do."
 
-#: game/services.py:208
+#: game/services.py:218
 msgid "La acción no puede superar %(max)d caracteres."
 msgstr "The action cannot be longer than %(max)d characters."
 
-#: game/services.py:215
+#: game/services.py:225
 msgid "Este identificador de petición ya se usó con otra acción."
 msgstr "This request identifier was already used for another action."
 
@@ -859,23 +1029,23 @@ msgstr "arcane magic"
 msgid "magia divina"
 msgstr "divine magic"
 
-#: game/views.py:21
+#: game/views.py:20
 msgid "FUE"
 msgstr "STR"
 
-#: game/views.py:21
+#: game/views.py:20
 msgid "DES"
 msgstr "DEX"
 
-#: game/views.py:21
+#: game/views.py:20
 msgid "MEN"
 msgstr "MND"
 
-#: game/views.py:119
+#: game/views.py:117
 msgid "Puntos de habilidad repartidos."
 msgstr "Skill points spent."
 
-#: game/views.py:84
+#: game/views.py:82
 msgid "Petición no válida. Recarga la página e inténtalo de nuevo."
 msgstr "Invalid request. Reload the page and try again."
 

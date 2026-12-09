@@ -1,0 +1,66 @@
+{% extends 'main/base.html' %}
+{% load static i18n ui %}
+
+{% block title %}{% translate 'Ajustes' %} · {% translate 'Crónicas de Eldoria' %}{% endblock %}
+{% block body_class %}page-profile{% endblock %}
+
+{% block css %}
+  <link rel="stylesheet" href="{% static 'css/pages/campaigns.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages/profile.css' %}">
+{% endblock %}
+
+{% block content %}
+  <section class="section">
+    <div class="container container--form">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">{% icon 'cog' %}{% translate 'Tu perfil' %}</p>
+          <h1>{% translate 'Ajustes' %}</h1>
+        </div>
+        <a class="btn btn--ghost btn--sm" href="{% url 'accounts:profile' %}">{% icon 'arrow-left' %}{% translate 'Volver al perfil' %}</a>
+      </div>
+
+      <form class="form" method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        <div class="panel ornate create-step">
+          <div class="create-step__head"><span class="create-step__num">{% icon 'camera' %}</span><h2>{% translate 'Tu foto' %}</h2></div>
+          <div class="avatar-field">
+            <div class="crest-frame">{% include 'accounts/_portrait.html' with size='lg' preview=True %}</div>
+            <div class="avatar-field__controls">
+              <label class="btn btn--primary avatar-field__pick" for="{{ form.avatar.id_for_label }}">{% icon 'camera' %}{% if user.avatar %}{% translate 'Cambiar foto' %}{% else %}{% translate 'Subir foto' %}{% endif %}</label>
+              {{ form.avatar }}
+              <p class="avatar-field__name" data-avatar-name aria-live="polite"></p>
+              <p class="create-step__note">{% translate 'JPG, PNG, WebP o GIF de hasta 5 MB. Se recorta en cuadrado y se guarda sin datos de ubicación ni otros metadatos.' %}</p>
+              {{ form.avatar.errors }}
+              {% if user.avatar %}
+                <div class="field--inline">{{ form.remove_avatar }}{{ form.remove_avatar.label_tag }}</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <div class="panel ornate create-step">
+          <div class="create-step__head"><span class="create-step__num">{% icon 'globe' %}</span><h2 id="titulo-idioma">{% translate 'Idioma' %}</h2></div>
+          <p class="create-step__note">{% translate 'Cambia la web y el Maestro de Juego. Puedes escribir tus acciones en cualquiera de los dos idiomas: te entenderá igual, pero siempre responderá en el que elijas aquí. Lo ya narrado no se traduce.' %}</p>
+          <div class="lang-options" role="radiogroup" aria-labelledby="titulo-idioma">
+            {% for radio in form.language %}
+              <label class="lang-option" for="{{ radio.id_for_label }}" lang="{{ radio.data.value }}">
+                {{ radio.tag }}
+                <span class="lang-option__code">{{ radio.data.value|upper }}</span>
+                <span class="lang-option__name">{{ radio.choice_label }}</span>
+              </label>
+            {% endfor %}
+          </div>
+          {{ form.language.errors }}
+        </div>
+
+        <div class="form__actions form__actions--split">
+          <a class="btn btn--ghost" href="{% url 'accounts:profile' %}">{% translate 'Cancelar' %}</a>
+          <button class="btn btn--gold btn--lg" type="submit">{% icon 'check' %}{% translate 'Guardar ajustes' %}</button>
+        </div>
+      </form>
+    </div>
+  </section>
+{% endblock %}

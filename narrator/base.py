@@ -18,7 +18,7 @@ class InterpretContext:
     hero_name: str
     foes: tuple[VisibleFoe, ...]
     skills: tuple[tuple[str, str], ...]  # (clave, nombre) de las habilidades disponibles
-    language: str = 'es'  # idioma de la partida: el de las aclaraciones ('es' | 'en')
+    language: str = 'es'  # idioma del jugador: el de las aclaraciones ('es' | 'en')
 
 
 @dataclass(frozen=True)
@@ -29,7 +29,7 @@ class NarrationContext:
     player_text: str
     intent: dict
     events: tuple[dict, ...]
-    language: str = 'es'  # idioma de la partida: el de la narración ('es' | 'en')
+    language: str = 'es'  # idioma del jugador: el de la narración ('es' | 'en')
 
 
 class GameMaster(Protocol):

@@ -1,5 +1,4 @@
 from django import forms
-from django.conf import settings
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
@@ -51,12 +50,11 @@ class NewCampaignForm(forms.ModelForm):
         # Se pintan como tarjetas elegibles en la plantilla (game/partials/_choice_cards.html).
         widgets = {'race': forms.RadioSelect, 'hero_class': forms.RadioSelect}
 
-    def __init__(self, *args, owner, dice=None, language=None, **kwargs):
+    def __init__(self, *args, owner, dice=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.owner = owner
         self.dice = dice or RandomDice()
         # Idioma de la historia (el del navegador al crearla).
-        self.language = language if language in dict(settings.LANGUAGES) else settings.LANGUAGE_CODE
 
     def _race_choices(self):
         data = self.cleaned_data
@@ -81,7 +79,7 @@ class NewCampaignForm(forms.ModelForm):
         hp = initial_hp(self.dice, attrs.fue)
         mana = max_mana(attrs, 1) if CLASSES[data['hero_class']].spellcasting else 0
 
-        campaign = Campaign.objects.create(owner=self.owner, title=data['title'], language=self.language)
+        campaign = Campaign.objects.create(owner=self.owner, title=data['title'])
         hero = super().save(commit=False)
         hero.campaign = campaign
         hero.strength, hero.dexterity, hero.mind = attrs.fue, attrs.des, attrs.men

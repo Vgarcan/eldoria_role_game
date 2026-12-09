@@ -4,7 +4,6 @@ import uuid
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import translation
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
@@ -35,8 +34,7 @@ def campaign_list(request):
 
 @login_required
 def campaign_create(request):
-    # La historia se cuenta en el idioma del navegador con el que se crea.
-    form = NewCampaignForm(request.POST or None, owner=request.user, language=translation.get_language())
+    form = NewCampaignForm(request.POST or None, owner=request.user)
     if request.method == 'POST' and form.is_valid():
         campaign = form.save()
         return redirect('game:campaign_detail', pk=campaign.pk)

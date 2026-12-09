@@ -6,4 +6,5 @@ app_name = 'main'
 
 urlpatterns = [
     path('', views.landing, name='landing'),
+    path('idioma/', views.set_language, name='set_language'),
 ]

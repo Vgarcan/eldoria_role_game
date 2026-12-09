@@ -1,0 +1,119 @@
+{% extends 'main/base.html' %}
+{% load static i18n ui %}
+
+{% block title %}{% translate 'Tu perfil' %} · {% translate 'Crónicas de Eldoria' %}{% endblock %}
+{% block body_class %}page-profile{% endblock %}
+
+{% block css %}
+  <link rel="stylesheet" href="{% static 'css/pages/campaigns.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages/profile.css' %}">
+{% endblock %}
+
+{% block content %}
+  <section class="section">
+    <div class="container">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">{% icon 'user' %}{% translate 'Tu perfil' %}</p>
+          <h1>{% translate 'Salón del aventurero' %}</h1>
+        </div>
+      </div>
+
+      <div class="profile">
+        <aside class="profile-card panel ornate" aria-labelledby="perfil-nombre">
+          <div class="crest-frame profile-card__portrait">
+            {% include 'accounts/_portrait.html' with size='lg' %}
+          </div>
+          <h2 class="profile-card__name" id="perfil-nombre">{{ user.username }}</h2>
+          <p class="profile-card__email">{{ user.email }}</p>
+          <dl class="profile-card__facts">
+            <div><dt>{% icon 'hourglass' %}{% translate 'Aventurero desde' %}</dt><dd>{{ user.date_joined|date:'j M Y' }}</dd></div>
+            <div><dt>{% icon 'globe' %}{% translate 'Idioma' %}</dt><dd>{{ user.get_language_display }}</dd></div>
+          </dl>
+          <a class="btn btn--gold btn--block" href="{% url 'accounts:settings' %}">{% icon 'cog' %}{% translate 'Editar perfil' %}</a>
+          <nav class="profile-card__links" aria-label="{% translate 'Cuenta' %}">
+            <a href="{% url 'account_change_password' %}">{% icon 'shield' %}{% translate 'Cambiar contraseña' %}</a>
+            <a href="{% url 'account_email' %}">{% icon 'scroll' %}{% translate 'Correo electrónico' %}</a>
+          </nav>
+        </aside>
+
+        <div class="profile__main">
+          <section class="panel ornate" aria-labelledby="titulo-hazanas">
+            <h2 class="panel__title" id="titulo-hazanas">{% icon 'crown' %}{% translate 'Tus hazañas' %}</h2>
+            {% if stats.adventures %}
+              <dl class="kpis">
+                <div class="kpi">
+                  <dt>{% icon 'scroll' %}{% translate 'Aventuras' %}</dt>
+                  <dd class="kpi__value">{{ stats.adventures }}</dd>
+                  <dd class="kpi__note">{% blocktranslate count n=stats.heroes_alive %}{{ n }} en marcha{% plural %}{{ n }} en marcha{% endblocktranslate %}{% if stats.heroes_fallen %} · {% blocktranslate count n=stats.heroes_fallen %}{{ n }} caído{% plural %}{{ n }} caídos{% endblocktranslate %}{% endif %}</dd>
+                </div>
+                <div class="kpi">
+                  <dt>{% icon 'hourglass' %}{% translate 'Turnos jugados' %}</dt>
+                  <dd class="kpi__value">{{ stats.turns }}</dd>
+                </div>
+                <div class="kpi">
+                  <dt>{% icon 'skull' %}{% translate 'Enemigos derrotados' %}</dt>
+                  <dd class="kpi__value">{{ stats.foes_defeated }}</dd>
+                </div>
+                <div class="kpi">
+                  <dt>{% icon 'star' %}{% translate 'Nivel más alto' %}</dt>
+                  <dd class="kpi__value">{{ stats.best_level }}</dd>
+                </div>
+                <div class="kpi">
+                  <dt>{% icon 'dice' %}{% translate 'Pruebas superadas' %}</dt>
+                  {% if stats.check_rate is not None %}
+                    <dd class="kpi__value">{{ stats.check_rate }}<small>%</small></dd>
+                    <dd class="kpi__bar"><span class="meter meter--xp meter--sm" style="--fill: {{ stats.check_rate }}%"></span></dd>
+                    <dd class="kpi__note">{% blocktranslate with passed=stats.checks_passed total=stats.checks %}{{ passed }} de {{ total }}{% endblocktranslate %}</dd>
+                  {% else %}
+                    <dd class="kpi__value kpi__value--empty">—</dd>
+                    <dd class="kpi__note">{% translate 'Aún sin pruebas' %}</dd>
+                  {% endif %}
+                </div>
+                <div class="kpi">
+                  <dt>{% icon 'target' %}{% translate 'Acierto en combate' %}</dt>
+                  {% if stats.hit_rate is not None %}
+                    <dd class="kpi__value">{{ stats.hit_rate }}<small>%</small></dd>
+                    <dd class="kpi__bar"><span class="meter meter--sm" style="--fill: {{ stats.hit_rate }}%"></span></dd>
+                    <dd class="kpi__note">{% blocktranslate with hits=stats.hits total=stats.attacks %}{{ hits }} de {{ total }}{% endblocktranslate %}{% if stats.criticals %} · {% blocktranslate count n=stats.criticals %}{{ n }} crítico{% plural %}{{ n }} críticos{% endblocktranslate %}{% endif %}</dd>
+                  {% else %}
+                    <dd class="kpi__value kpi__value--empty">—</dd>
+                    <dd class="kpi__note">{% translate 'Aún sin combates' %}</dd>
+                  {% endif %}
+                </div>
+                <div class="kpi">
+                  <dt>{% icon 'heart' %}{% translate 'Al borde de la muerte' %}</dt>
+                  <dd class="kpi__value">{{ stats.times_down }}</dd>
+                </div>
+                <div class="kpi">
+                  <dt>{% icon 'sparkle' %}{% translate 'Clase favorita' %}</dt>
+                  <dd class="kpi__value kpi__value--text">{{ favourite_class }}</dd>
+                </div>
+              </dl>
+            {% else %}
+              <div class="empty-state">
+                {% icon 'quill' %}
+                <p>{% translate 'Tus hazañas aparecerán aquí cuando empieces tu primera aventura.' %}</p>
+                <a class="btn btn--gold" href="{% url 'game:campaign_create' %}">{% icon 'quill' %}{% translate 'Crear mi héroe' %}</a>
+              </div>
+            {% endif %}
+          </section>
+
+          {% if recent %}
+            <section class="profile__recent" aria-labelledby="titulo-recientes">
+              <div class="profile__recent-head">
+                <h2 id="titulo-recientes">{% icon 'map' %}{% translate 'Aventuras recientes' %}</h2>
+                <a class="btn btn--ghost btn--sm" href="{% url 'game:campaign_list' %}">{% translate 'Ver todas' %}</a>
+              </div>
+              <div class="campaign-grid">
+                {% for campaign in recent %}
+                  {% include 'game/partials/_campaign_card.html' %}
+                {% endfor %}
+              </div>
+            </section>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

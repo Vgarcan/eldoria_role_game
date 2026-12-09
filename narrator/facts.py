@@ -1,7 +1,7 @@
 """Frases de hechos confirmados (en español o en inglés) a partir de los eventos del motor.
 
 No depende de Django: el idioma llega como parámetro ('es' | 'en'; otro valor = español).
-Los nombres de los eventos deben llegar ya en el idioma de la partida (lo hace game.services).
+Los nombres de los eventos deben llegar ya en el idioma del jugador (lo hace game.services).
 """
 from __future__ import annotations
 

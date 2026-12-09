@@ -1,7 +1,7 @@
-"""Idiomas: regla del navegador, catálogo de traducciones completo y partidas en inglés.
+"""Idiomas: perfil, selector, navegador, catálogo de traducciones y partidas en inglés.
 
 El resto de la batería corre en español (LANGUAGE_FALLBACK='es' en pruebas); aquí se prueba
-la regla real: inglés salvo que el navegador acepte español.
+la regla real (main/language.py): perfil > cookie del selector > navegador > inglés.
 """
 import importlib.util
 import tempfile
@@ -13,7 +13,7 @@ from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
-from game.models import Campaign
+from game.models import Campaign, Turn
 from game.services import spawn_foe, submit_turn
 from game.test_turns import make_game
 
@@ -66,6 +66,55 @@ class BrowserLanguageTests(TestCase):
         self.assertIn('Accept-Language', response['Vary'])
         self.assertEqual(response['Content-Language'], 'en')
 
+    def test_el_idioma_del_perfil_manda_sobre_cookie_y_navegador(self):
+        user = User.objects.create_user('a', 'a@example.com', 'x', language='en')
+        self.client.force_login(user)
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = 'es'
+        self.assertEnglish(self.landing('es-ES'))
+        user.language = 'es'
+        user.save()
+        self.assertSpanish(self.landing('en-US'))
+
+
+@override_settings(LANGUAGE_FALLBACK='en')
+class LanguageSwitchTests(TestCase):
+    url = reverse('main:set_language')
+
+    def test_sin_sesion_guarda_la_cookie_y_vuelve_a_la_pagina(self):
+        response = self.client.post(self.url, {'language': 'es', 'next': '/partidas/'}, headers=ENGLISH)
+        self.assertRedirects(response, '/partidas/', fetch_redirect_response=False)
+        self.assertEqual(response.cookies[settings.LANGUAGE_COOKIE_NAME].value, 'es')
+        self.assertContains(self.client.get(reverse('main:landing'), headers=ENGLISH), '<html lang="es">')
+
+    def test_con_sesion_tambien_cambia_el_perfil(self):
+        user = User.objects.create_user('a', 'a@example.com', 'x', language='es')
+        self.client.force_login(user)
+        self.client.post(self.url, {'language': 'en', 'next': '/'})
+        user.refresh_from_db()
+        self.assertEqual(user.language, 'en')
+
+    def test_idioma_no_soportado_no_cambia_nada(self):
+        response = self.client.post(self.url, {'language': 'fr', 'next': '/'})
+        self.assertNotIn(settings.LANGUAGE_COOKIE_NAME, response.cookies)
+
+    def test_no_redirige_fuera_del_sitio(self):
+        response = self.client.post(self.url, {'language': 'en', 'next': 'https://malicioso.example/'})
+        self.assertRedirects(response, '/', fetch_redirect_response=False)
+
+    def test_solo_por_post(self):
+        self.assertEqual(self.client.get(self.url).status_code, 405)
+
+    def test_la_cabecera_muestra_el_selector(self):
+        response = self.client.get(reverse('main:landing'), headers=ENGLISH)
+        self.assertContains(response, 'name="language" value="es"')
+        self.assertContains(response, 'value="en" lang="en" title="English"\n          aria-pressed="true"')
+
+    def test_el_registro_guarda_el_idioma_con_el_que_se_ve_la_web(self):
+        signup = {'email': 'h@example.com', 'username': 'heroe',
+                  'password1': 'Clave-segura-8472', 'password2': 'Clave-segura-8472'}
+        self.client.post(reverse('account_signup'), signup, headers=ENGLISH)
+        self.assertEqual(User.objects.get(username='heroe').language, 'en')
+
 
 class CatalogTests(SimpleTestCase):
     def test_todo_texto_tiene_traduccion_al_ingles(self):
@@ -82,47 +131,51 @@ class CatalogTests(SimpleTestCase):
 
 @override_settings(LANGUAGE_FALLBACK='en')
 class EnglishGameTests(TestCase):
+    """La IA responde en el idioma del perfil, escriba el jugador en el que escriba."""
+
     def setUp(self):
-        self.user = User.objects.create_user('a', 'a@example.com', 'x')
+        self.user = User.objects.create_user('a', 'a@example.com', 'x', language='en')
         self.client.force_login(self.user)
 
-    def test_una_partida_creada_en_ingles_se_narra_en_ingles(self):
+    def game_with_wolf(self):
+        campaign = make_game(self.user)
+        spawn_foe(campaign, 'lobo')
+        return Campaign.objects.get(pk=campaign.pk)
+
+    def play(self, campaign, text):
+        campaign.refresh_from_db()
+        return submit_turn(campaign, request_id=uuid.uuid4(), text=text, expected_revision=campaign.revision)
+
+    def test_con_el_perfil_en_ingles_se_narra_en_ingles(self):
         data = {'title': 'The hunters', 'name': 'Thalion', 'race': 'enano', 'hero_class': 'guerrero'}
-        self.client.post(reverse('game:campaign_create'), data, headers=ENGLISH)
-        campaign = Campaign.objects.get()
-        self.assertEqual(campaign.language, 'en')
-        turn = submit_turn(campaign, request_id=uuid.uuid4(), text='Hello there', expected_revision=campaign.revision)
+        self.client.post(reverse('game:campaign_create'), data)
+        turn = self.play(Campaign.objects.get(), 'Hello there')
         self.assertEqual(turn.narration, 'Thalion thinks it over, and nothing changes the situation.')
 
-    def test_una_partida_creada_en_espanol_sigue_en_espanol(self):
-        data = {'title': 'Los cazadores', 'name': 'Thalion', 'race': 'enano', 'hero_class': 'guerrero'}
-        self.client.post(reverse('game:campaign_create'), data, headers={'accept-language': 'es-ES'})
-        self.assertEqual(Campaign.objects.get().language, 'es')
-
-    def test_los_rechazos_van_en_el_idioma_de_la_partida(self):
-        campaign = make_game(self.user)
-        Campaign.objects.filter(pk=campaign.pk).update(language='en')
-        campaign.refresh_from_db()
-        spawn_foe(campaign, 'lobo')
-        campaign.refresh_from_db()
-        turn = submit_turn(campaign, request_id=uuid.uuid4(), text='I rest by the fire', expected_revision=campaign.revision)
-        self.assertEqual(turn.rejection_reason, 'You cannot rest with enemies nearby.')
-
-    def test_el_combate_se_narra_con_nombres_en_ingles(self):
-        campaign = make_game(self.user)
-        Campaign.objects.filter(pk=campaign.pk).update(language='en')
-        campaign.refresh_from_db()
-        spawn_foe(campaign, 'lobo')
-        campaign.refresh_from_db()
-        turn = submit_turn(campaign, request_id=uuid.uuid4(), text='I attack wolf 1 (lobo_1)', expected_revision=campaign.revision)
+    def test_escribir_en_espanol_con_el_juego_en_ingles_responde_en_ingles(self):
+        turn = self.play(self.game_with_wolf(), 'Ataco al lobo (lobo_1)')
         self.assertEqual(turn.intent, {'action': 'attack', 'target_id': 'lobo_1'})
         self.assertIn('Aria attacks Wolf', turn.narration)
         self.assertNotIn('Lobo', turn.narration)
 
+    def test_cambiar_el_idioma_del_perfil_cambia_la_ia_desde_el_siguiente_turno(self):
+        campaign = self.game_with_wolf()
+        spawn_foe(campaign, 'lobo')  # dos lobos: el primero podría morir en el primer turno
+        first = self.play(campaign, 'I attack wolf 1 (lobo_1)')
+        self.user.language = 'es'
+        self.user.save()
+        second = self.play(Campaign.objects.get(pk=campaign.pk), 'Ataco al lobo 2 (lobo_2)')
+        self.assertIn('Aria attacks Wolf', first.narration)
+        self.assertIn('Aria ataca a Lobo', second.narration)
+        self.assertEqual(Turn.objects.get(pk=first.pk).narration, first.narration)  # lo ya narrado no se reescribe
+
+    def test_los_rechazos_van_en_el_idioma_del_perfil(self):
+        turn = self.play(self.game_with_wolf(), 'Descanso junto al fuego')
+        self.assertEqual(turn.rejection_reason, 'You cannot rest with enemies nearby.')
+
     def test_la_pantalla_de_juego_en_ingles(self):
-        campaign = make_game(self.user)
-        spawn_foe(campaign, 'lobo')
-        response = self.client.get(reverse('game:campaign_detail', args=[campaign.pk]), headers=ENGLISH)
+        campaign = self.game_with_wolf()
+        response = self.client.get(reverse('game:campaign_detail', args=[campaign.pk]))
         for text in ('Oak Village', 'Attack wolf 1', 'In sight', 'Strength', 'Human warrior', 'Medium shield',
                      'Longsword', '"gm": "Game Master"', 'What do you do?'):
             self.assertContains(response, text)

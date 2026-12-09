@@ -73,10 +73,10 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
-    'main.middleware.BrowserLanguageMiddleware',  # español o inglés según el navegador
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'main.middleware.BrowserLanguageMiddleware',  # idioma del perfil, cookie o navegador
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'allauth.account.middleware.AccountMiddleware',
@@ -131,6 +131,7 @@ LOGOUT_REDIRECT_URL = 'main:landing'
 ACCOUNT_LOGIN_METHODS = {'email'}
 ACCOUNT_SIGNUP_FIELDS = ['email*', 'username*', 'password1*', 'password2*']
 ACCOUNT_EMAIL_VERIFICATION = 'mandatory'
+ACCOUNT_ADAPTER = 'accounts.adapter.AccountAdapter'  # guarda el idioma al registrarse
 
 DEFAULT_FROM_EMAIL = os.getenv('DJANGO_DEFAULT_FROM_EMAIL', 'Crónicas de Eldoria <no-reply@localhost>')
 
@@ -167,8 +168,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # españoles que no tienen entrada en un catálogo español (que no existe ni hace falta).
 LANGUAGE_CODE = 'es'
 
-# Solo dos idiomas. La regla la aplica main.middleware.BrowserLanguageMiddleware: si el
-# navegador acepta español, todo en español; si no, en inglés (LANGUAGE_FALLBACK).
+# Solo dos idiomas. Regla completa en main/language.py: idioma del perfil si hay sesión;
+# si no, la cookie del selector; si no, el navegador (si acepta español, español); si no,
+# inglés (LANGUAGE_FALLBACK).
 LANGUAGES = [
     ('es', 'Español'),
     ('en', 'English'),
@@ -194,6 +196,11 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 
 # Destino de collectstatic (despliegue). No se versiona.
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+# Archivos que suben los usuarios (fotos de perfil). En desarrollo los sirve runserver;
+# en producción, el servidor web (ver roadmap, etapa 7).
+MEDIA_URL = 'media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 
 
 # Email
