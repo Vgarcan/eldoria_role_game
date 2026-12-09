@@ -6,7 +6,9 @@ docs/reglas_aventuras_epicas.md.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
+from types import MappingProxyType
 
 from .dice import DiceSpec
 
@@ -141,13 +143,17 @@ class ClassDef:
     name: str
     armors: frozenset[str]
     shields: frozenset[str]
-    skill_bonuses: dict[str, int] = field(default_factory=dict)
+    skill_bonuses: Mapping[str, int] = field(default_factory=dict)
     spellcasting: str | None = None        # 'arcane' | 'divine'
     light_weapon_uses_dex: bool = False    # ataca con DES con dagas/espadas cortas
     two_weapon_penalty: int | None = None  # None = no puede usar dos armas
     # Orden de atributos para repartir las tres tiradas (mayor primero). DECISIÓN DE
     # DISEÑO (el manual deja asignar «a gusto»): reparto automático por clase.
     attribute_order: tuple[str, ...] = ('fue', 'des', 'men')
+
+    def __post_init__(self):
+        # Solo lectura: el catálogo se comparte en todo el proceso.
+        object.__setattr__(self, 'skill_bonuses', MappingProxyType(dict(self.skill_bonuses)))
 
 
 _ALL_ARMOR = frozenset(ARMORS)

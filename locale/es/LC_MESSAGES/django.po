@@ -1,0 +1,340 @@
+# Sobrescrituras en español de textos de Django y django-allauth para tratar de «tú» al jugador.
+# Los textos propios del juego ya están en español (idioma fuente) y no van aquí.
+# Se mantiene a mano: `python tools/i18n.py compile` genera el .mo y `check` avisa si algún
+# msgid deja de existir al actualizar Django o allauth.
+msgid ""
+msgstr ""
+"Project-Id-Version: cronicas-eldoria\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# ---- allauth · entrar, registrarse y salir
+msgid "Forgot your password?"
+msgstr "¿Has olvidado tu contraseña?"
+
+msgid "If you have not created an account yet, then please %(link)ssign up%(end_link)s first."
+msgstr "Si aún no tienes cuenta, %(link)sregístrate%(end_link)s primero."
+
+msgid "Already have an account? Then please %(link)ssign in%(end_link)s."
+msgstr "¿Ya tienes cuenta? Entonces %(link)sinicia sesión%(end_link)s."
+
+msgid "The email address and/or password you specified are not correct."
+msgstr "El correo electrónico o la contraseña que has indicado no son correctos."
+
+msgid "The username and/or password you specified are not correct."
+msgstr "El usuario o la contraseña que has indicado no son correctos."
+
+msgid "Too many failed login attempts. Try again later."
+msgstr "Demasiados intentos fallidos. Inténtalo más tarde."
+
+msgid "Username can not be used. Please use other username."
+msgstr "Ese nombre de usuario no se puede usar. Elige otro."
+
+msgid "You must type the same password each time."
+msgstr "Tienes que escribir la misma contraseña las dos veces."
+
+msgid "You must type the same email each time."
+msgstr "Tienes que escribir el mismo correo electrónico las dos veces."
+
+msgid "Are you sure you want to sign out?"
+msgstr "¿Seguro que quieres cerrar sesión?"
+
+msgid "You are already logged in as %(user_display)s."
+msgstr "Ya has iniciado sesión como %(user_display)s."
+
+msgid "Successfully signed in as %(name)s."
+msgstr "Has iniciado sesión como %(name)s."
+
+msgid "You have signed out."
+msgstr "Has cerrado sesión."
+
+msgid "You will receive a special code for a password-free sign-in."
+msgstr "Recibirás un código especial para entrar sin contraseña."
+
+msgid "Request Code"
+msgstr "Pedir código"
+
+msgid "Enter Sign-In Code"
+msgstr "Introduce el código de inicio de sesión"
+
+# ---- allauth · verificar el correo
+msgid "Verify Your Email Address"
+msgstr "Verifica tu dirección de correo electrónico"
+
+msgid "We have sent an email to you for verification. Follow the link provided to finalize the signup process. If you do not see the verification email in your main inbox, check your spam folder. Please contact us if you do not receive the verification email within a few minutes."
+msgstr "Te hemos enviado un correo para verificar tu dirección. Sigue el enlace que contiene para terminar el registro. Si no lo ves en tu bandeja de entrada, mira en la carpeta de correo no deseado. Si en unos minutos sigue sin llegar, escríbenos."
+
+msgid "This part of the site requires us to verify that\nyou are who you claim to be. For this purpose, we require that you\nverify ownership of your email address. "
+msgstr "Para esta parte de la web necesitamos comprobar que\neres quien dices ser. Para ello, tienes que\nverificar que la dirección de correo electrónico es tuya. "
+
+msgid "We have sent an email to you for\nverification. Please click on the link inside that email. If you do not see the verification email in your main inbox, check your spam folder. Otherwise\ncontact us if you do not receive it within a few minutes."
+msgstr "Te hemos enviado un correo para\nverificar tu dirección. Pulsa el enlace que contiene. Si no lo ves en tu bandeja de entrada, mira en la carpeta de correo no deseado. Si en unos minutos\nsigue sin llegar, escríbenos."
+
+msgid "Please confirm that <a href=\"mailto:%(email)s\">%(email)s</a> is an email address for user %(user_display)s."
+msgstr "Confirma que <a href=\"mailto:%(email)s\">%(email)s</a> es una dirección de correo electrónico del usuario %(user_display)s."
+
+msgid "This email confirmation link expired or is invalid. Please <a href=\"%(email_url)s\">issue a new email confirmation request</a>."
+msgstr "Este enlace de confirmación ha caducado o no es válido. <a href=\"%(email_url)s\">Pide un nuevo correo de confirmación</a>."
+
+msgid "You have confirmed %(email)s."
+msgstr "Has confirmado %(email)s."
+
+msgid "Your primary email address must be verified."
+msgstr "Tu correo electrónico principal tiene que estar verificado."
+
+# ---- allauth · contraseña
+msgid "Forgotten your password? Enter your email address below, and we'll send you an email allowing you to reset it."
+msgstr "¿Has olvidado tu contraseña? Escribe tu correo electrónico y te enviaremos un mensaje para restablecerla."
+
+msgid "Please contact us if you have any trouble resetting your password."
+msgstr "Si tienes algún problema para restablecer tu contraseña, escríbenos."
+
+msgid "We have sent you an email. If you have not received it please check your spam folder. Otherwise contact us if you do not receive it in a few minutes."
+msgstr "Te hemos enviado un correo. Si no lo ves, mira en la carpeta de correo no deseado. Si en unos minutos sigue sin llegar, escríbenos."
+
+msgid "The password reset link was invalid, possibly because it has already been used.  Please request a <a href=\"%(passwd_reset_url)s\">new password reset</a>."
+msgstr "El enlace para restablecer la contraseña no es válido; puede que ya se haya usado. <a href=\"%(passwd_reset_url)s\">Pide otro</a>."
+
+msgid "Your password is now changed."
+msgstr "Tu contraseña ya está cambiada."
+
+msgid "Please type your current password."
+msgstr "Escribe tu contraseña actual."
+
+msgid "Please reauthenticate to safeguard your account."
+msgstr "Vuelve a identificarte para proteger tu cuenta."
+
+msgid "Enter your password:"
+msgstr "Escribe tu contraseña:"
+
+msgid "Use your password"
+msgstr "Usa tu contraseña"
+
+# ---- allauth · direcciones de correo
+msgid "The following email addresses are associated with your account:"
+msgstr "Estas direcciones de correo electrónico están asociadas a tu cuenta:"
+
+msgid "Do you really want to remove the selected email address?"
+msgstr "¿Seguro que quieres eliminar la dirección de correo electrónico seleccionada?"
+
+msgid "You cannot remove your primary email address."
+msgstr "No puedes eliminar tu correo electrónico principal."
+
+msgid "You cannot remove your primary email address (%(email)s)."
+msgstr "No puedes eliminar tu correo electrónico principal (%(email)s)."
+
+msgid "You cannot add more than %d email addresses."
+msgstr "No puedes añadir más de %d direcciones de correo electrónico."
+
+msgid "Your email address is still pending verification."
+msgstr "Tu dirección de correo electrónico sigue pendiente de verificación."
+
+msgid "You currently do not have any email address set up. You should really add an email address so you can receive notifications, reset your password, etc."
+msgstr "Ahora mismo no tienes ninguna dirección de correo electrónico. Deberías añadir una para recibir avisos, restablecer tu contraseña, etc."
+
+# ---- allauth · correos que se envían
+msgid "Please Confirm Your Email Address"
+msgstr "Confirma tu dirección de correo electrónico"
+
+msgid "To confirm this is correct, go to %(activate_url)s"
+msgstr "Para confirmar que es correcto, entra en %(activate_url)s"
+
+msgid "You're receiving this email because you or someone else has requested a password reset for your user account.\nIt can be safely ignored if you did not request a password reset. Click the link below to reset your password."
+msgstr "Recibes este correo porque alguien (seguramente tú) ha pedido restablecer la contraseña de tu cuenta.\nSi no lo has pedido, puedes ignorarlo sin problema. Pulsa el enlace de abajo para restablecer tu contraseña."
+
+msgid "In case you forgot, your username is %(username)s."
+msgstr "Por si lo has olvidado, tu nombre de usuario es %(username)s."
+
+msgid "You are receiving this email because you or someone else tried to signup for an\naccount using email address:\n\n%(email)s\n\nHowever, an account using that email address already exists.  In case you have\nforgotten about this, please use the password forgotten procedure to recover\nyour account:\n\n%(password_reset_url)s"
+msgstr "Recibes este correo porque alguien (seguramente tú) ha intentado crear una\ncuenta con esta dirección de correo electrónico:\n\n%(email)s\n\nPero ya existe una cuenta con esa dirección. Si lo habías olvidado,\nusa el enlace de contraseña olvidada para recuperar tu cuenta:\n\n%(password_reset_url)s"
+
+msgid "You are receiving this email because you, or someone else, tried to access an account with email %(email)s. However, we do not have any record of such an account in our database."
+msgstr "Recibes este correo porque alguien (seguramente tú) ha intentado entrar en una cuenta con el correo %(email)s, pero no tenemos ninguna cuenta con esa dirección."
+
+msgid "If it was you, you can sign up for an account using the link below."
+msgstr "Si has sido tú, puedes crearte una cuenta con el enlace de abajo."
+
+msgid "Your sign-in code is listed below. Please enter it in your open browser window."
+msgstr "Aquí tienes tu código de inicio de sesión. Introdúcelo en la ventana abierta de tu navegador."
+
+msgid "Your password reset code is listed below. Please enter it in your open browser window."
+msgstr "Aquí tienes tu código para restablecer la contraseña. Introdúcelo en la ventana abierta de tu navegador."
+
+msgid "This mail can be safely ignored if you did not initiate this action."
+msgstr "Si no has sido tú, puedes ignorar este correo sin problema."
+
+msgid "You are receiving this mail because the following change was made to your account:"
+msgstr "Recibes este correo porque se ha hecho el siguiente cambio en tu cuenta:"
+
+msgid "If you do not recognize this change then please take proper security precautions immediately. The change to your account originates from:\n\n- IP address: %(ip)s\n- Browser: %(user_agent)s\n- Date: %(timestamp)s"
+msgstr "Si no reconoces este cambio, toma de inmediato las precauciones de seguridad necesarias. El cambio en tu cuenta se hizo desde:\n\n- Dirección IP: %(ip)s\n- Navegador: %(user_agent)s\n- Fecha: %(timestamp)s"
+
+msgid "Your email has been confirmed."
+msgstr "Tu correo electrónico se ha confirmado."
+
+msgid "Your password has been changed."
+msgstr "Tu contraseña se ha cambiado."
+
+msgid "Your password has been reset."
+msgstr "Tu contraseña se ha restablecido."
+
+msgid "Your password has been set."
+msgstr "Tu contraseña se ha establecido."
+
+# ---- Django · contraseñas y nombre de usuario
+msgid "Your password must contain at least %(min_length)d character."
+msgid_plural "Your password must contain at least %(min_length)d characters."
+msgstr[0] "Tu contraseña tiene que tener al menos %(min_length)d carácter."
+msgstr[1] "Tu contraseña tiene que tener al menos %(min_length)d caracteres."
+
+msgid "Your password can’t be too similar to your other personal information."
+msgstr "Tu contraseña no puede parecerse demasiado a tus datos personales."
+
+msgid "Your password can’t be a commonly used password."
+msgstr "Tu contraseña no puede ser una de las más usadas."
+
+msgid "Your password can’t be entirely numeric."
+msgstr "Tu contraseña no puede ser solo números."
+
+msgid "Enter a valid username. This value may contain only letters, numbers, and @/./+/-/_ characters."
+msgstr "Introduce un nombre de usuario válido: solo puede llevar letras, números y los caracteres @/./+/-/_."
+
+# ---- Django · errores de formulario
+msgid "Enter a valid value."
+msgstr "Introduce un valor válido."
+
+msgid "Enter a valid email address."
+msgstr "Introduce una dirección de correo electrónico válida."
+
+msgid "Enter a valid integer."
+msgstr "Introduce un número entero válido."
+
+msgid "Enter a whole number."
+msgstr "Introduce un número entero."
+
+msgid "Enter a number."
+msgstr "Introduce un número."
+
+msgid "Ensure this value is less than or equal to %(limit_value)s."
+msgstr "Asegúrate de que este valor sea menor o igual que %(limit_value)s."
+
+msgid "Ensure this value is greater than or equal to %(limit_value)s."
+msgstr "Asegúrate de que este valor sea mayor o igual que %(limit_value)s."
+
+msgid "Ensure this value has at least %(limit_value)d character (it has %(show_value)d)."
+msgid_plural "Ensure this value has at least %(limit_value)d characters (it has %(show_value)d)."
+msgstr[0] "Asegúrate de que este valor tenga al menos %(limit_value)d carácter (tiene %(show_value)d)."
+msgstr[1] "Asegúrate de que este valor tenga al menos %(limit_value)d caracteres (tiene %(show_value)d)."
+
+msgid "Ensure this value has at most %(limit_value)d character (it has %(show_value)d)."
+msgid_plural "Ensure this value has at most %(limit_value)d characters (it has %(show_value)d)."
+msgstr[0] "Asegúrate de que este valor tenga como mucho %(limit_value)d carácter (tiene %(show_value)d)."
+msgstr[1] "Asegúrate de que este valor tenga como mucho %(limit_value)d caracteres (tiene %(show_value)d)."
+
+msgid "Select a valid choice. %(value)s is not one of the available choices."
+msgstr "Elige una opción válida. %(value)s no está entre las disponibles."
+
+msgid "Select a valid choice. That choice is not one of the available choices."
+msgstr "Elige una opción válida. Esa opción no está entre las disponibles."
+
+msgid "Please correct the duplicate data for %(field)s, which must be unique."
+msgstr "Corrige el dato duplicado de %(field)s, que tiene que ser único."
+
+msgid "No file was submitted. Check the encoding type on the form."
+msgstr "No se ha enviado ningún archivo. Comprueba el tipo de codificación del formulario."
+
+msgid "Ensure this filename has at most %(max)d character (it has %(length)d)."
+msgid_plural "Ensure this filename has at most %(max)d characters (it has %(length)d)."
+msgstr[0] "Asegúrate de que el nombre del archivo tenga como mucho %(max)d carácter (tiene %(length)d)."
+msgstr[1] "Asegúrate de que el nombre del archivo tenga como mucho %(max)d caracteres (tiene %(length)d)."
+
+msgid "Upload a valid image. The file you uploaded was either not an image or a corrupted image."
+msgstr "Sube una imagen válida. El archivo que has subido no era una imagen o estaba dañado."
+
+msgid "Enter a valid domain name."
+msgstr "Introduce un nombre de dominio válido."
+
+msgid "Enter a valid URL."
+msgstr "Introduce una URL válida."
+
+msgid "Enter a valid “slug” consisting of letters, numbers, underscores or hyphens."
+msgstr "Introduce un «slug» válido: solo letras, números, guiones bajos o guiones."
+
+msgid "Enter a valid “slug” consisting of Unicode letters, numbers, underscores, or hyphens."
+msgstr "Introduce un «slug» válido: solo letras Unicode, números, guiones bajos o guiones."
+
+msgid "Enter a valid %(protocol)s address."
+msgstr "Introduce una dirección %(protocol)s válida."
+
+msgid "Enter only digits separated by commas."
+msgstr "Introduce solo dígitos separados por comas."
+
+msgid "Ensure this value is %(limit_value)s (it is %(show_value)s)."
+msgstr "Asegúrate de que este valor sea %(limit_value)s (ahora es %(show_value)s)."
+
+msgid "Ensure this value is a multiple of step size %(limit_value)s."
+msgstr "Asegúrate de que este valor sea múltiplo de %(limit_value)s."
+
+msgid "Ensure this value is a multiple of step size %(limit_value)s, starting from %(offset)s, e.g. %(offset)s, %(valid_value1)s, %(valid_value2)s, and so on."
+msgstr "Asegúrate de que este valor sea múltiplo de %(limit_value)s empezando en %(offset)s: por ejemplo %(offset)s, %(valid_value1)s, %(valid_value2)s, etc."
+
+msgid "Ensure that there are no more than %(max)s digit in total."
+msgid_plural "Ensure that there are no more than %(max)s digits in total."
+msgstr[0] "Asegúrate de que no haya más de %(max)s dígito en total."
+msgstr[1] "Asegúrate de que no haya más de %(max)s dígitos en total."
+
+msgid "Ensure that there are no more than %(max)s decimal place."
+msgid_plural "Ensure that there are no more than %(max)s decimal places."
+msgstr[0] "Asegúrate de que no haya más de %(max)s decimal."
+msgstr[1] "Asegúrate de que no haya más de %(max)s decimales."
+
+msgid "Ensure that there are no more than %(max)s digit before the decimal point."
+msgid_plural "Ensure that there are no more than %(max)s digits before the decimal point."
+msgstr[0] "Asegúrate de que no haya más de %(max)s dígito antes de la coma decimal."
+msgstr[1] "Asegúrate de que no haya más de %(max)s dígitos antes de la coma decimal."
+
+msgid "Enter a valid date."
+msgstr "Introduce una fecha válida."
+
+msgid "Enter a valid time."
+msgstr "Introduce una hora válida."
+
+msgid "Enter a valid date/time."
+msgstr "Introduce una fecha y hora válidas."
+
+msgid "Enter a valid duration."
+msgstr "Introduce una duración válida."
+
+msgid "Enter a list of values."
+msgstr "Introduce una lista de valores."
+
+msgid "Enter a complete value."
+msgstr "Introduce un valor completo."
+
+msgid "Enter a valid UUID."
+msgstr "Introduce un UUID válido."
+
+msgid "Please correct the duplicate data for %(field)s."
+msgstr "Corrige el dato duplicado de %(field)s."
+
+msgid "Please correct the duplicate data for %(field_name)s which must be unique for the %(lookup)s in %(date_field)s."
+msgstr "Corrige el dato duplicado de %(field_name)s, que tiene que ser único para %(lookup)s en %(date_field)s."
+
+msgid "Please correct the duplicate values below."
+msgstr "Corrige los valores duplicados de abajo."
+
+# ---- Django · página de error CSRF
+msgid "You are seeing this message because this HTTPS site requires a “Referer header” to be sent by your web browser, but none was sent. This header is required for security reasons, to ensure that your browser is not being hijacked by third parties."
+msgstr "Ves este mensaje porque esta web HTTPS necesita que tu navegador envíe la cabecera «Referer», y no la ha enviado. Se exige por seguridad, para asegurar que nadie está secuestrando tu navegador."
+
+msgid "If you have configured your browser to disable “Referer” headers, please re-enable them, at least for this site, or for HTTPS connections, or for “same-origin” requests."
+msgstr "Si has configurado tu navegador para no enviar la cabecera «Referer», vuelve a activarla, al menos para esta web, para las conexiones HTTPS o para las peticiones del «mismo origen»."
+
+msgid "If you are using the <meta name=\"referrer\" content=\"no-referrer\"> tag or including the “Referrer-Policy: no-referrer” header, please remove them. The CSRF protection requires the “Referer” header to do strict referer checking. If you’re concerned about privacy, use alternatives like <a rel=\"noreferrer\" …> for links to third-party sites."
+msgstr "Si usas la etiqueta <meta name=\"referrer\" content=\"no-referrer\"> o envías la cabecera «Referrer-Policy: no-referrer», quítalas. La protección CSRF necesita la cabecera «Referer» para hacer una comprobación estricta. Si te preocupa la privacidad, usa alternativas como <a rel=\"noreferrer\" …> en los enlaces a otras webs."
+
+msgid "If you have configured your browser to disable cookies, please re-enable them, at least for this site, or for “same-origin” requests."
+msgstr "Si has configurado tu navegador para bloquear las cookies, vuelve a activarlas, al menos para esta web o para las peticiones del «mismo origen»."

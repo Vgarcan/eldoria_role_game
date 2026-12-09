@@ -109,6 +109,9 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        # IMMEDIATE: cada transacción reserva la escritura al empezar y, si otra la tiene, espera
+        # hasta `timeout` segundos. Sin esto, dos pestañas actuando a la vez dan «database is locked».
+        'OPTIONS': {'transaction_mode': 'IMMEDIATE', 'timeout': 20},
     }
 }
 
@@ -203,6 +206,26 @@ MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 
+# Registro (logging): errores y avisos a la consola (stderr) también con DEBUG desactivado.
+# Sin esto, con DEBUG=False un error 500 no dejaría ningún rastro.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'simple': {'format': '{asctime} {levelname} {name}: {message}', 'style': '{'},
+    },
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'simple'},
+    },
+    'root': {'handlers': ['console'], 'level': 'WARNING'},
+    'loggers': {
+        # Errores de peticiones (500) y avisos (404, CSRF…); sin duplicar con la raíz.
+        'django': {'handlers': ['console'], 'level': os.getenv('DJANGO_LOG_LEVEL', 'WARNING'), 'propagate': False},
+        'game': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
+        'narrator': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
+    },
+}
+
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
@@ -223,3 +246,6 @@ if 'test' in sys.argv:  # las pruebas nunca llaman a un servidor real
     # El cliente de pruebas no envía Accept-Language: la batería comprueba los textos en
     # español. La regla real (inglés por defecto) se prueba en main/test_i18n.py.
     LANGUAGE_FALLBACK = 'es'
+    # Las pruebas provocan errores a propósito: que no ensucien la salida. assertLogs sigue
+    # funcionando porque añade su propio manejador.
+    LOGGING['handlers']['console']['level'] = 'CRITICAL'

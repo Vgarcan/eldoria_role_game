@@ -33,6 +33,15 @@ class Ruleset:
     skill_points_per_level: int = 4
     extra_action_every: int = 5
 
+    def __post_init__(self):
+        for name in ('xp_per_level', 'max_level', 'attribute_point_every', 'skill_points_per_level',
+                     'extra_action_every'):
+            if not isinstance(getattr(self, name), int) or getattr(self, name) < 1:
+                raise ValueError(f'{name} debe ser un entero >= 1')
+        natural_max = self.attack_dice.count * self.attack_dice.sides
+        if not self.attack_dice.count <= self.crit_min <= natural_max:
+            raise ValueError(f'crit_min debe estar entre {self.attack_dice.count} y {natural_max}')
+
 
 AE_RULESET = Ruleset()
 
@@ -95,7 +104,7 @@ def resolve_attack(
         damage_roll=damage_roll,
         damage=damage,
         target_before=target,
-        target_after=target.with_hp(target.hp - damage),
+        target_after=target.with_hp(target.hp - damage),  # with_hp no baja del umbral de muerte
     )
 
 
@@ -142,9 +151,14 @@ def grant_xp(
     """
     if amount < 0:
         raise ValueError('Los PX ganados no pueden ser negativos')
+    if hero.level > rules.max_level:
+        raise ValueError(f'Nivel {hero.level} por encima del máximo ({rules.max_level})')
+    if hero.level < rules.max_level and hero.xp >= xp_to_next_level(hero.level, rules):
+        raise ValueError('Progreso incoherente: los PX ya alcanzaban el siguiente nivel')
 
     level, xp, hp, max_hp = hero.level, hero.xp, hero.hp, hero.max_hp
     level_ups = []
+    gained = amount if level < rules.max_level else 0  # en el nivel máximo no se acumulan
     if level < rules.max_level:
         xp += amount
         while level < rules.max_level and xp >= xp_to_next_level(level, rules):
@@ -165,4 +179,4 @@ def grant_xp(
             xp = 0
 
     after = HeroProgress(level=level, xp=xp, hp=hp, max_hp=max_hp)
-    return ProgressResult(before=hero, after=after, xp_gained=amount, level_ups=tuple(level_ups))
+    return ProgressResult(before=hero, after=after, xp_gained=gained, level_ups=tuple(level_ups))

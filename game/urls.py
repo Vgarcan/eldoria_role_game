@@ -9,5 +9,6 @@ urlpatterns = [
     path('nueva/', views.campaign_create, name='campaign_create'),
     path('<int:pk>/', views.campaign_detail, name='campaign_detail'),
     path('<int:pk>/turno/', views.turn_submit, name='turn_submit'),
+    path('<int:pk>/turno/<int:turn_pk>/narrar/', views.turn_narrate, name='turn_narrate'),
     path('<int:pk>/habilidades/', views.hero_skills, name='hero_skills'),
 ]

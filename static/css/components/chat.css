@@ -139,6 +139,7 @@ html:not(.js) .scene__toggle { display: none; }
 
 /* El Maestro de Juego escribe / narración pendiente */
 .bubble--typing .bubble__text, .bubble--pending .bubble__text { display: flex; align-items: center; gap: 0.6rem; color: var(--ink-soft); font-style: italic; }
+.bubble__action { margin: var(--space-2) 0 0; }  /* «Reintentar narración» */
 .quill-loader .icon { width: 1.4rem; height: 1.4rem; color: var(--gold-deep); animation: quill-write 1.1s ease-in-out infinite; transform-origin: 10% 90%; }
 @keyframes quill-write { 0%, 100% { transform: rotate(-8deg) translateX(0); } 50% { transform: rotate(6deg) translateX(3px); } }
 .dots { display: inline-flex; gap: 0.25rem; }

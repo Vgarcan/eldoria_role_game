@@ -415,7 +415,7 @@ msgstr "AC %(ac)s"
 msgid "No hay enemigos a la vista. Todo está en calma."
 msgstr "No enemies in sight. All is calm."
 
-#: game/templates/game/partials/_gm_bubble.html:5 game/templates/game/partials/_turn.html:17 game/templates/game/partials/_turn.html:31 main/templates/main/landing.html:106
+#: game/templates/game/partials/_gm_bubble.html:5 game/templates/game/partials/_turn.html:17 game/templates/game/partials/_turn.html:31 game/templates/game/partials/_turn.html:43
 msgid "Maestro de Juego"
 msgstr "Game Master"
 
@@ -598,8 +598,16 @@ msgid "No es posible"
 msgstr "Not possible"
 
 #: game/templates/game/partials/_turn.html:32
-msgid "La narración se está preparando. Este es el resultado confirmado."
-msgstr "The narration is being prepared. This is the confirmed result."
+msgid "El resultado de arriba ya es definitivo, pero el Maestro de Juego no ha podido narrarlo."
+msgstr "The result above is final, but the Game Master could not narrate it."
+
+#: game/templates/game/partials/_turn.html:35
+msgid "Reintentar narración"
+msgstr "Retry narration"
+
+#: game/templates/game/partials/_turn.html:44
+msgid "El Maestro de Juego está pensando…"
+msgstr "The Game Master is thinking…"
 
 #: game/templates/game/partials/_turn_events.html:2
 msgid "Resultado de las reglas"
@@ -969,47 +977,71 @@ msgstr "You spent more points than you have (%(available)d)."
 msgid "Villa del Roble"
 msgstr "Oak Village"
 
-#: game/services.py:30
+#: game/services.py:38
 msgid "No he entendido bien la acción. ¿Puedes reformularla?"
 msgstr "I didn't quite understand the action. Can you rephrase it?"
 
-#: game/services.py:31
+#: game/services.py:39
 msgid "El estado de la partida cambió mientras actuabas. Vuelve a intentarlo."
 msgstr "The adventure changed while you were acting. Please try again."
 
-#: game/services.py:35
+#: game/services.py:40
+msgid "El Maestro de Juego no está disponible ahora mismo. Tu acción no ha tenido efecto: inténtalo de nuevo en un momento."
+msgstr "The Game Master is not available right now. Your action had no effect: try again in a moment."
+
+#: game/services.py:42
+msgid "Ya hay una acción en curso en esta partida. Espera a que termine."
+msgstr "An action is already in progress in this game. Wait for it to finish."
+
+#: game/services.py:43
+msgid "La acción se interrumpió antes de resolverse y no ha tenido efecto."
+msgstr "The action was interrupted before it was resolved and had no effect."
+
+#: game/services.py:44
+msgid "Algo falló al resolver tu acción y no ha tenido ningún efecto. Inténtalo de nuevo."
+msgstr "Something went wrong while resolving your action, and it had no effect. Try again."
+
+#: game/services.py:49
 msgid "No puedes descansar con enemigos cerca."
 msgstr "You cannot rest with enemies nearby."
 
-#: game/services.py:36
+#: game/services.py:50
 msgid "%(hero)s ya está completamente descansado."
 msgstr "%(hero)s is already fully rested."
 
-#: game/services.py:37
+#: game/services.py:51
 msgid "%(hero)s ha muerto."
 msgstr "%(hero)s has died."
 
-#: game/services.py:38
+#: game/services.py:52
 msgid "%(hero)s está inconsciente y moribundo: solo puede intentar estabilizarse."
 msgstr "%(hero)s is unconscious and dying: they can only try to stabilize."
 
-#: game/services.py:39
+#: game/services.py:53
 msgid "%(hero)s no está moribundo."
 msgstr "%(hero)s is not dying."
 
-#: game/services.py:40
+#: game/services.py:54
 msgid "No hay ningún objetivo «%(target)s» a la vista."
 msgstr "There is no target “%(target)s” in sight."
 
-#: game/services.py:216
+#: game/services.py:55
+msgid "%(target)s ya está fuera de combate."
+msgstr "%(target)s is already out of the fight."
+
+#: game/services.py:56
+msgid "Esa acción todavía no se puede hacer en el juego."
+msgstr "That action is not available in the game yet."
+
+#: game/services.py:282
 msgid "Escribe qué quieres hacer."
 msgstr "Write what you want to do."
 
-#: game/services.py:218
+#: game/services.py:284
 msgid "La acción no puede superar %(max)d caracteres."
 msgstr "The action cannot be longer than %(max)d characters."
 
-#: game/services.py:225
+#: game/services.py:291
 msgid "Este identificador de petición ya se usó con otra acción."
 msgstr "This request identifier was already used for another action."
 
@@ -1029,25 +1061,33 @@ msgstr "arcane magic"
 msgid "magia divina"
 msgstr "divine magic"
 
-#: game/views.py:20
+#: game/views.py:22
 msgid "FUE"
 msgstr "STR"
 
-#: game/views.py:20
+#: game/views.py:22
 msgid "DES"
 msgstr "DEX"
 
-#: game/views.py:20
+#: game/views.py:22
 msgid "MEN"
 msgstr "MND"
 
-#: game/views.py:117
-msgid "Puntos de habilidad repartidos."
-msgstr "Skill points spent."
-
-#: game/views.py:82
+#: game/views.py:87
 msgid "Petición no válida. Recarga la página e inténtalo de nuevo."
 msgstr "Invalid request. Reload the page and try again."
+
+#: game/views.py:112
+msgid "El Maestro de Juego sigue sin poder narrar. Inténtalo de nuevo en un momento."
+msgstr "The Game Master still cannot narrate. Try again in a moment."
+
+#: game/views.py:135
+msgid "Esos puntos ya estaban repartidos."
+msgstr "Those points had already been spent."
+
+#: game/views.py:137
+msgid "Puntos de habilidad repartidos."
+msgstr "Skill points spent."
 
 #: main/js_strings.py:11
 msgid "Las reglas deciden y el Maestro de Juego escribe"

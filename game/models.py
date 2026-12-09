@@ -7,7 +7,7 @@ from engine.catalog import ARMORS, CLASSES, RACES, SHIELDS, WEAPONS
 from engine.character import Attributes, attack_profile, equipped_armor_class
 from engine.rules import AE_RULESET, xp_to_next_level
 from engine.dice import DiceSpec
-from engine.state import Combatant, FoeState, HeroState
+from engine.state import HERO_DIES_AT, Combatant, FoeState, HeroState
 
 RACE_CHOICES = [(key, race.name) for key, race in RACES.items()]
 CLASS_CHOICES = [(key, cls.name) for key, cls in CLASSES.items()]
@@ -78,7 +78,7 @@ class Hero(models.Model):
     class Meta:
         constraints = [
             models.CheckConstraint(condition=Q(hp__lte=F('max_hp')), name='hero_hp_lte_max_hp'),
-            models.CheckConstraint(condition=Q(hp__gte=-10), name='hero_hp_gte_minus_10'),
+            models.CheckConstraint(condition=Q(hp__gte=HERO_DIES_AT), name='hero_hp_gte_minus_10'),
             models.CheckConstraint(condition=Q(max_hp__gte=1), name='hero_max_hp_gte_1'),
             models.CheckConstraint(condition=Q(mp__lte=F('max_mp')), name='hero_mp_lte_max_mp'),
             models.CheckConstraint(condition=Q(level__gte=1), name='hero_level_gte_1'),
@@ -102,7 +102,7 @@ class Hero(models.Model):
 
     @property
     def is_dead(self) -> bool:
-        return self.hp <= -10
+        return self.hp <= HERO_DIES_AT
 
     @property
     def status(self) -> str:
@@ -139,7 +139,7 @@ class Hero(models.Model):
         profile = self.attack
         return Combatant(
             name=self.name, hp=self.hp, max_hp=self.max_hp, armor_class=self.armor_class,
-            attack_bonus=profile.attack_bonus, damage=profile.damage, dies_at=-10,
+            attack_bonus=profile.attack_bonus, damage=profile.damage, dies_at=HERO_DIES_AT,
         )
 
 
@@ -168,12 +168,11 @@ class Foe(models.Model):
         return f'{self.name} ({self.ref})'
 
     def to_state(self) -> FoeState:
-        # Los monstruos mueren a 0 PV (el manual solo define la muerte de personajes).
-        combatant = Combatant(
-            name=self.name, hp=self.hp, max_hp=self.max_hp, armor_class=self.armor_class,
-            attack_bonus=self.attack_bonus, damage=DiceSpec.parse(self.damage), dies_at=0,
+        # Cuándo muere un monstruo lo decide el motor (FoeState.monster).
+        return FoeState.monster(
+            self.ref, name=self.name, hp=self.hp, max_hp=self.max_hp, armor_class=self.armor_class,
+            attack_bonus=self.attack_bonus, damage=DiceSpec.parse(self.damage), xp_reward=self.xp_reward,
         )
-        return FoeState(ref=self.ref, combatant=combatant, xp_reward=self.xp_reward)
 
 
 class Turn(models.Model):

@@ -1,34 +1,48 @@
 """Servicio de partida y turnos (capa de aplicación).
 
-Flujo (README §7): reclamar la petición → interpretar SIN bloqueos → transacción corta con
-la partida bloqueada (revisión vigente, motor, efectos, evento, revisión+1) → narrar tras el
-commit. Un fallo del Maestro de Juego nunca revierte ni repite efectos ya confirmados.
+Flujo (README §7): reclamar la petición → comprobar sin gastar modelo (revisión, muerte,
+otro turno en curso) → interpretar SIN bloqueos → transacción corta con la partida bloqueada
+(revisión vigente, motor, efectos, evento, revisión+1) → narrar tras el commit. Un fallo del
+Maestro de Juego nunca revierte ni repite efectos ya confirmados, y ningún turno se queda
+atascado: o se resuelve, o se rechaza sin efectos, o queda con la narración por reintentar.
 """
 from __future__ import annotations
 
 import logging
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
-from django.utils import translation
+from django.utils import timezone, translation
 from django.utils.module_loading import import_string
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
-from engine.actions import STABILIZE, ActionError, Intent, resolve_intent, validate_intent
+from engine.actions import STABILIZE, EngineError, Intent, IntentError, resolve_intent, validate_intent
 from engine.bestiary import MONSTERS
 from engine.catalog import SKILLS
 from engine.dice import DiceRoller, RandomDice
-from narrator.base import InterpretContext, NarrationContext, VisibleFoe
+from engine.state import HERO_DIES_AT
+from narrator.base import GameMasterUnavailable, InterpretContext, NarrationContext, VisibleFoe
 
 from .models import AIInvocation, Campaign, Foe, Hero, Turn
 
 logger = logging.getLogger(__name__)
 
 MAX_TEXT_LEN = 500
+# Un turno que sigue «recibido» pasado este tiempo se da por interrumpido (proceso caído, etc.).
+# Debe superar el tiempo máximo de interpretar (OLLAMA_TIMEOUT).
+STUCK_AFTER = timedelta(minutes=5)
+
 FALLBACK_CLARIFICATION = gettext_lazy('No he entendido bien la acción. ¿Puedes reformularla?')
 STALE_REASON = gettext_lazy('El estado de la partida cambió mientras actuabas. Vuelve a intentarlo.')
+GM_UNAVAILABLE = gettext_lazy('El Maestro de Juego no está disponible ahora mismo. Tu acción no ha tenido '
+                              'efecto: inténtalo de nuevo en un momento.')
+BUSY_REASON = gettext_lazy('Ya hay una acción en curso en esta partida. Espera a que termine.')
+INTERRUPTED_REASON = gettext_lazy('La acción se interrumpió antes de resolverse y no ha tenido efecto.')
+INTERNAL_ERROR = gettext_lazy('Algo falló al resolver tu acción y no ha tenido ningún efecto. '
+                              'Inténtalo de nuevo.')
 
 # Motivos de rechazo del motor (ActionError.code), con sus datos como %(nombre)s.
 ACTION_ERROR_TEXTS = {
@@ -38,6 +52,8 @@ ACTION_ERROR_TEXTS = {
     'hero_down': gettext_lazy('%(hero)s está inconsciente y moribundo: solo puede intentar estabilizarse.'),
     'not_down': gettext_lazy('%(hero)s no está moribundo.'),
     'no_target': gettext_lazy('No hay ningún objetivo «%(target)s» a la vista.'),
+    'target_down': gettext_lazy('%(target)s ya está fuera de combate.'),
+    'unknown_action': gettext_lazy('Esa acción todavía no se puede hacer en el juego.'),
 }
 
 
@@ -76,11 +92,14 @@ def _localized_events(campaign: Campaign, events) -> tuple[dict, ...]:
     return tuple(result)
 
 
-def action_error_text(campaign: Campaign, error: ActionError) -> str:
-    template = ACTION_ERROR_TEXTS.get(error.code)
+def action_error_text(campaign: Campaign, error: EngineError) -> str:
+    template = ACTION_ERROR_TEXTS.get(getattr(error, 'code', ''))
     if template is None:  # código nuevo sin traducir: mejor el mensaje del motor que nada
         return str(error)
-    return in_language(campaign, template) % error.params
+    params = dict(error.params)
+    if 'target' in params:  # nombre del bestiario: en el idioma del jugador
+        params['target'] = localized(campaign, params['target'])
+    return in_language(campaign, template) % params
 
 
 class TurnError(Exception):
@@ -146,21 +165,29 @@ def _resolve(turn: Turn, intent: Intent, dice: DiceRoller) -> Turn:
         if campaign.revision != turn.revision_seen:
             return _reject(turn, in_language(campaign, STALE_REASON), intent)
 
-        hero = campaign.hero
+        # El héroe también se bloquea: un reparto de habilidades simultáneo espera a este turno.
+        hero = Hero.objects.select_for_update().get(campaign=campaign)
         foes = list(campaign.foes.select_for_update().filter(active=True).order_by('id'))
         try:
             outcome = resolve_intent(dice, hero.to_state(), [f.to_state() for f in foes], intent)
-        except ActionError as error:
+        except EngineError as error:
             return _reject(turn, action_error_text(campaign, error), intent)
 
         if outcome.state_changed:
             hero.level, hero.xp = outcome.hero.level, outcome.hero.xp
-            hero.hp, hero.max_hp = max(outcome.hero.hp, -10), outcome.hero.max_hp  # -10 = muerte
+            hero.hp, hero.max_hp = outcome.hero.hp, outcome.hero.max_hp  # el motor ya limita a la muerte
+            changed = ['level', 'xp', 'hp', 'max_hp']
+            if outcome.max_mp is not None:
+                hero.max_mp = outcome.max_mp
+                changed.append('max_mp')
             if outcome.mp is not None:
                 hero.mp = outcome.mp
-            hero.skill_points += sum(lu.skill_points for lu in outcome.level_ups)
-            hero.attribute_points += sum(lu.attribute_points for lu in outcome.level_ups)
-            hero.save()
+                changed.append('mp')
+            if outcome.level_ups:
+                hero.skill_points += sum(lu.skill_points for lu in outcome.level_ups)
+                hero.attribute_points += sum(lu.attribute_points for lu in outcome.level_ups)
+                changed += ['skill_points', 'attribute_points']
+            hero.save(update_fields=changed)  # solo lo que cambia: no pisa las habilidades
             after = {f.ref: f.combatant for f in outcome.foes}
             for foe in foes:
                 foe.hp = after[foe.ref].hp
@@ -206,6 +233,45 @@ def narrate_turn(turn: Turn, gm=None) -> Turn:
     return turn
 
 
+def expire_stuck_turns(campaign: Campaign) -> int:
+    """Rechaza (sin efectos) los turnos que llevan demasiado tiempo «recibidos».
+
+    Solo puede pasar si el proceso murió a mitad de turno: lo resuelto siempre sale de
+    «recibido» en la misma transacción que aplica los efectos.
+    """
+    return (Turn.objects
+            .filter(campaign=campaign, status=Turn.Status.RECEIVED, created_at__lt=timezone.now() - STUCK_AFTER)
+            .update(status=Turn.Status.REJECTED, rejection_reason=in_language(campaign, INTERRUPTED_REASON),
+                    updated_at=timezone.now()))
+
+
+def _precheck(turn: Turn, campaign: Campaign) -> str | None:
+    """Motivo para rechazar el turno antes de gastar una llamada al modelo (o None)."""
+    expire_stuck_turns(campaign)
+    if Campaign.objects.filter(pk=campaign.pk).values_list('revision', flat=True).get() != turn.revision_seen:
+        return in_language(campaign, STALE_REASON)
+    if Hero.objects.filter(campaign=campaign, hp__lte=HERO_DIES_AT).exists():
+        return in_language(campaign, ACTION_ERROR_TEXTS['hero_dead']) % {'hero': campaign.hero.name}
+    if Turn.objects.filter(campaign=campaign, status=Turn.Status.RECEIVED).exclude(pk=turn.pk).exists():
+        return in_language(campaign, BUSY_REASON)
+    return None
+
+
+def _interpret(turn: Turn, campaign: Campaign, gm, text: str) -> Intent | str:
+    """Intención propuesta y validada, o el motivo de rechazo si el Maestro de Juego no responde."""
+    try:
+        return validate_intent(gm.interpret(_interpret_context(campaign), text))
+    except GameMasterUnavailable:
+        logger.warning('Maestro de Juego no disponible en el turno %s', turn.pk, exc_info=True)
+        return in_language(campaign, GM_UNAVAILABLE)
+    except Exception as error:  # noqa: BLE001 - IntentError o respuesta inutilizable del modelo
+        level = logging.INFO if isinstance(error, IntentError) else logging.WARNING
+        logger.log(level, 'Intención inválida o error del intérprete en el turno %s', turn.pk, exc_info=True)
+        return Intent('clarify', clarification=in_language(campaign, FALLBACK_CLARIFICATION))
+    finally:
+        _record_call(turn, gm)
+
+
 def submit_turn(
     campaign: Campaign, *, request_id: uuid.UUID, text: str, expected_revision: int,
     gm=None, dice: DiceRoller | None = None,
@@ -225,22 +291,29 @@ def submit_turn(
             raise TurnConflict(_('Este identificador de petición ya se usó con otra acción.'))
         return turn  # reenvío idempotente: no se repiten efectos
 
+    if reason := _precheck(turn, campaign):
+        return _reject(turn, reason)
+
     # Se lee el estado fresco de la BD (la instancia recibida puede estar en caché).
-    if Hero.objects.filter(campaign=campaign, hp__lte=0, hp__gt=-10).exists():
+    if Hero.objects.filter(campaign=campaign, hp__lte=0).exists():
         # Héroe moribundo: la única acción posible es intentar estabilizarse; no se interpreta
         # el texto (ni se gasta una llamada al modelo).
         intent = Intent(STABILIZE)
     else:
-        # Interpretación sin bloqueos de BD. Cualquier fallo del modelo o intención inválida
-        # se convierte en una aclaración sin efectos.
-        try:
-            intent = validate_intent(gm.interpret(_interpret_context(campaign), text))
-        except Exception:  # noqa: BLE001 - IntentError o fallo del adaptador
-            logger.warning('Intención inválida o error del intérprete en el turno %s', turn.pk, exc_info=True)
-            intent = Intent('clarify', clarification=in_language(campaign, FALLBACK_CLARIFICATION))
-        _record_call(turn, gm)
+        intent = _interpret(turn, campaign, gm, text)  # sin bloqueos de BD
+        if isinstance(intent, str):
+            return _reject(turn, intent)
 
-    turn = _resolve(turn, intent, dice)
+    try:
+        turn = _resolve(turn, intent, dice)
+    except Exception:  # noqa: BLE001 - la transacción se deshizo: el turno no tuvo efectos
+        logger.exception('Error interno al resolver el turno %s', turn.pk)
+        return _reject(Turn.objects.get(pk=turn.pk), in_language(campaign, INTERNAL_ERROR), intent)
+    return narrate_turn(turn, gm)
+
+
+def retry_narration(turn: Turn, gm=None) -> Turn:
+    """Vuelve a pedir la narración de un turno ya resuelto (botón «Reintentar narración»)."""
     return narrate_turn(turn, gm)
 
 
@@ -251,7 +324,10 @@ def spawn_foe(campaign: Campaign, monster_key: str) -> Foe:
     monster = MONSTERS[monster_key]
     with transaction.atomic():
         locked = Campaign.objects.select_for_update().get(pk=campaign.pk)
-        number = locked.foes.filter(monster=monster_key).count() + 1
+        # Siguiente número libre (no «cuántos hay + 1»: si se borró uno, chocaría).
+        taken = [ref.removeprefix(f'{monster_key}_') for ref in
+                 locked.foes.filter(ref__startswith=f'{monster_key}_').values_list('ref', flat=True)]
+        number = max((int(n) for n in taken if n.isdigit()), default=0) + 1
         foe = Foe.objects.create(
             campaign=locked, ref=f'{monster_key}_{number}', monster=monster_key, name=monster.name,
             hp=monster.hp, max_hp=monster.hp, armor_class=monster.armor_class,

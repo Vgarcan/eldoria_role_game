@@ -128,6 +128,55 @@ class CatalogTests(SimpleTestCase):
             tool.write_mo(tool.read_po(), fresh)
             self.assertEqual(fresh.read_bytes(), tool.MO_PATH.read_bytes(), 'Ejecuta `python tools/i18n.py compile`.')
 
+    def test_el_mo_espanol_esta_compilado_con_su_po(self):
+        tool = i18n_tool()
+        with tempfile.TemporaryDirectory() as tmp:
+            fresh = Path(tmp) / 'django.mo'
+            tool.write_mo(tool.read_po(tool.ES_PO_PATH), fresh, tool.ES_HEADER)
+            self.assertEqual(fresh.read_bytes(), tool.ES_MO_PATH.read_bytes(), 'Ejecuta `python tools/i18n.py compile`.')
+
+    def test_cada_sobrescritura_existe_en_django_o_allauth(self):
+        # Si una actualización cambia un msgid, la sobrescritura deja de aplicarse sin avisar.
+        self.assertEqual(i18n_tool().stale_overrides(), [])
+
+
+class TuteoTests(TestCase):
+    """U17: en español tratamos de «tú», también en los textos de allauth y Django."""
+
+    USTED = ('Ha olvidado', 'regístrese', 'inicie sesión', 'Introduzca', 'usted', 'Usted', ' su ', 'Su ',
+             'Asegúrese', 'Le hemos', 'Inténtelo', 'tiene una cuenta')
+
+    def assert_tuteo(self, response, *expected):
+        for text in expected:
+            self.assertContains(response, text)
+        for text in self.USTED:
+            self.assertNotContains(response, text)
+
+    def test_entrar(self):
+        self.assert_tuteo(self.client.get(reverse('account_login')), '¿Has olvidado tu contraseña?', 'regístrate')
+
+    def test_registro_y_sus_errores(self):
+        self.assert_tuteo(self.client.get(reverse('account_signup')), '¿Ya tienes cuenta?', 'inicia sesión')
+        response = self.client.post(reverse('account_signup'), {
+            'email': 'no-es-un-correo', 'username': 'heroe', 'password1': '12345678', 'password2': '1234',
+        })
+        self.assert_tuteo(response, 'Introduce una dirección de correo electrónico válida.')
+
+    def test_recuperar_la_contrasena(self):
+        self.assert_tuteo(self.client.get(reverse('account_reset_password')), 'Escribe tu correo electrónico')
+        done = self.client.post(reverse('account_reset_password'), {'email': 'nadie@example.com'}, follow=True)
+        self.assert_tuteo(done, 'Te hemos enviado un correo.')
+
+    def test_salir(self):
+        self.client.force_login(User.objects.create_user('a', 'a@example.com', 'x'))
+        self.assert_tuteo(self.client.get(reverse('account_logout')), '¿Seguro que quieres cerrar sesión?')
+
+    def test_las_contrasenas_debiles_se_explican_de_tu(self):
+        from django.contrib.auth.password_validation import password_validators_help_texts
+        texts = ' '.join(str(t) for t in password_validators_help_texts())
+        self.assertIn('Tu contraseña no puede ser solo números.', texts)
+        self.assertNotIn('Su contraseña', texts)
+
 
 @override_settings(LANGUAGE_FALLBACK='en')
 class EnglishGameTests(TestCase):

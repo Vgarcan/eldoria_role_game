@@ -7,7 +7,7 @@ Plan de trabajo a partir de la [auditoría del 9 de diciembre de 2026](auditoria
 | Fase del README | Estado | Qué hay / qué falta |
 |---|---|---|
 | 0. Recuperación | Hecha | Visión, POC y referencias en `docs/` |
-| 1. Base técnica | En parte | Hecho: Django, settings con `.env`, usuario propio, allauth y aislamiento probado. Git con primer commit (9-dic, solo local). Falta: PostgreSQL y CI |
+| 1. Base técnica | En parte | Hecho: Django, settings con `.env`, usuario propio, allauth y aislamiento probado. Git publicado en GitHub (9-dic). Falta: PostgreSQL y CI |
 | 2. Motor mínimo | En parte | Hecho: dados, héroe, combate contra un enemigo, pruebas de habilidad, PX y niveles, moribundo, descanso. Falta: inventario, comercio, movimiento y varios enemigos |
 | 3. Aventura vertical | Sin empezar | No hay lugares, NPC, misiones ni encuentros |
 | 4. IA real | Hecha (adelantada) | Adaptador Ollama, `qwen3.5:9b` elegido con banco de pruebas, trazas. Falta robustez (límites y reintentos) |
@@ -16,49 +16,49 @@ Plan de trabajo a partir de la [auditoría del 9 de diciembre de 2026](auditoria
 ## Orden recomendado
 
 ```text
-Etapa 1  Asegurar lo construido      ← sin decisiones tuyas
+Etapa 1  Asegurar lo construido      ← HECHA (9-dic)
 Etapa 2  Motor listo para el mundo
 Etapa 3  Bucle jugable en móvil      ← HECHA (9-dic), salvo revisión en móvil real
 Etapa 4  Aventura vertical: Villa del Roble   ← necesita tu trasfondo
-Etapa 5  Identidad visual del POC    ← casi hecha (9-dic): falta el trato de «tú»
+Etapa 5  Identidad visual del POC    ← casi hecha (9-dic): falta la consulta periódica de la narración
 Etapa 6  IA robusta                  ← imprescindible antes de que juegue otra gente
 Etapa 7  Producción                  ← imprescindible antes de publicar
 ```
 
-Las etapas 1 y 2 van primero porque construir el mundo sobre los fallos actuales los multiplicaría. Por ejemplo, el combate solo admite un enemigo y una acción desconocida se resuelve como un ataque.
+La etapa 2 va antes que el mundo porque construirlo sobre los fallos actuales los multiplicaría. Por ejemplo, el combate solo admite un enemigo.
 
 ---
 
 ## Etapa 1: Asegurar lo construido
 
-**Objetivo:** que nada de lo que ya existe falle, se atasque o mienta.
+**Objetivo:** que nada de lo que ya existe falle, se atasque o mienta. **Hecha el 9-dic.**
 
-- [x] Poner el proyecto en git y hacer un primer commit (H1): hecho el 9-dic, solo en local.
-- [ ] Opcional: un repositorio remoto privado.
-- [ ] **Motor:**
-  - [ ] Resolver las acciones con una tabla explícita y rechazar las desconocidas (M2).
-  - [ ] Validar `Intent` al construirla y lanzar solo errores del motor (M3, M9).
-  - [ ] Recalcular el maná máximo al subir de nivel, nunca por debajo de 0, y llevar la regla "solo lanzadores" al motor (M1, M5).
-  - [ ] Victoria = el enemigo pasa de en pie a caído en esta ronda; la muerte a 0 de los monstruos pasa al motor (M4).
-  - [ ] Limitar los PV a −10 dentro del motor para que eventos y BD coincidan (M6).
-  - [ ] Validar `HeroProgress`, `HeroState` y `Ruleset`; hacer inmutables los diccionarios (M7, M8).
-- [ ] **Servicio de turnos:**
-  - [ ] Comprobar revisión y muerte **antes** de llamar al modelo (S1, en parte).
-  - [ ] Un solo turno en curso por partida (S1, en parte).
-  - [ ] Separar "el narrador no está disponible" de "no te he entendido" (S5).
-  - [ ] Marcar como fallidos los turnos atascados y añadir el botón "Reintentar narración" (S2, U5).
-  - [ ] Guardar el héroe con bloqueo y solo los campos cambiados (S3).
-- [ ] **Errores 500:**
-  - [ ] `revision` fuera de rango (S9).
-  - [ ] Doble envío de habilidades (S10).
-  - [ ] Alta de usuario en el admin (S11).
-  - [ ] Numeración de `spawn_foe` (S13).
-- [ ] **Configuración:**
-  - [ ] SQLite en modo `IMMEDIATE` con espera, para que dos pestañas no den error (S4).
-  - [ ] `LOGGING` para que los errores queden registrados con DEBUG desactivado (S6).
-- [ ] **Pruebas:**
-  - [ ] Que la prueba de independencia del motor detecte `urllib` y `socket` (M14).
-  - [ ] Pruebas de cada fallo anterior.
+- [x] Poner el proyecto en git y hacer un primer commit (H1): hecho el 9-dic.
+- [x] Repositorio remoto en GitHub (9-dic). Falta confirmar que es privado.
+- [x] **Motor:**
+  - [x] Resolver las acciones con una tabla explícita y rechazar las desconocidas (M2).
+  - [x] Validar `Intent` al construirla y lanzar solo errores del motor (M3, M9).
+  - [x] Recalcular el maná máximo al subir de nivel, nunca por debajo de 0, y llevar la regla "solo lanzadores" al motor (M1, M5).
+  - [x] Victoria = el enemigo pasa de en pie a caído en esta ronda; la muerte a 0 de los monstruos pasa al motor (M4).
+  - [x] Limitar los PV a −10 dentro del motor para que eventos y BD coincidan (M6).
+  - [x] Validar `HeroProgress`, `HeroState` y `Ruleset`; hacer inmutables los diccionarios (M7, M8).
+- [x] **Servicio de turnos:**
+  - [x] Comprobar revisión y muerte **antes** de llamar al modelo (S1, en parte).
+  - [x] Un solo turno en curso por partida (S1, en parte).
+  - [x] Separar "el narrador no está disponible" de "no te he entendido" (S5).
+  - [x] Marcar como fallidos los turnos atascados y añadir el botón "Reintentar narración" (S2, U5).
+  - [x] Guardar el héroe con bloqueo y solo los campos cambiados (S3).
+- [x] **Errores 500:**
+  - [x] `revision` fuera de rango (S9).
+  - [x] Doble envío de habilidades (S10).
+  - [x] Alta de usuario en el admin (S11).
+  - [x] Numeración de `spawn_foe` (S13).
+- [x] **Configuración:**
+  - [x] SQLite en modo `IMMEDIATE` con espera, para que dos pestañas no den error (S4).
+  - [x] `LOGGING` para que los errores queden registrados con DEBUG desactivado (S6).
+- [x] **Pruebas:**
+  - [x] Que la prueba de independencia del motor detecte `urllib` y `socket` (M14). Ahora analiza el código (AST) y también detecta `http`, `ssl`, `asyncio`, `subprocess`, `importlib`, `__import__`, `exec` y `eval`.
+  - [x] Pruebas de cada fallo anterior: `engine/tests/test_hardening.py` y `game/test_hardening.py`.
 
 **Terminado cuando:** cada hallazgo de la lista tiene una prueba que antes fallaba y ahora pasa, y ningún turno puede quedarse atascado sin salida.
 
@@ -125,9 +125,9 @@ Las etapas 1 y 2 van primero porque construir el mundo sobre los fallos actuales
   - [x] Navegación inferior en móvil.
 - [x] Las cinco secciones del README (Chat, Mundo, Héroe, Bolsa, Diario). Bolsa y parte de Mundo muestran estados vacíos hasta la etapa 4.
 - [x] Turnos sin recargar la página (9-dic): envío por `fetch` y sustitución de los paneles con la pantalla que devuelve el servidor, con envío normal como respaldo.
-- [ ] Consulta periódica de la narración pendiente (README §9) y botón de reintento si el narrador falla.
+- [ ] Consulta periódica de la narración pendiente (README §9). El botón «Reintentar narración» ya existe (Etapa 1).
 - [x] Limpieza de modularidad CSS y páginas 404/500 propias (U14).
-- [ ] Trato de "tú" en los textos de allauth, que hoy usan "usted" (U17).
+- [x] Trato de «tú» en los textos de allauth y en los de Django que ve el jugador (9-dic, U17): catálogo `locale/es` de sobrescrituras. Guía operativa, sección 14.
 - [x] Diseño de escritorio con varios paneles: tres columnas desde 1200 px. Aprobado (9-dic).
 - [x] Pantalla de partida despejada (9-dic): la escena lleva encima el lugar y el turno y se puede plegar, cuadro de acción compacto, enemigos primero y numerados en combate, tarjeta del héroe en horizontal, paneles más densos y cabecera más fina.
 - [x] Juego en español e inglés según el navegador (9-dic): textos de la web, Maestro de Juego (falso y Ollama), nombres del reglamento y JS. Cada partida guarda su idioma. Guía operativa, sección 14.

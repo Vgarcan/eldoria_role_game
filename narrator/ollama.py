@@ -15,15 +15,11 @@ from dataclasses import dataclass
 from engine.actions import ACTIONS, VALID_DIFFICULTIES
 from engine.catalog import SKILLS
 
-from .base import InterpretContext, NarrationContext
+from .base import GameMasterError, GameMasterUnavailable, InterpretContext, NarrationContext
 from .facts import event_lines
 
 PROMPT_VERSION = 'v5'  # v5: entiende cualquier idioma y responde siempre en el del jugador
 MAX_NARRATION_LEN = 900
-
-
-class GameMasterError(Exception):
-    """El modelo no respondió o respondió algo inutilizable."""
 
 
 @dataclass(frozen=True)
@@ -174,14 +170,14 @@ class OllamaGameMaster:
             data = self._post(payload)
         except urllib.error.HTTPError as error:
             if error.code != 400:
-                raise GameMasterError(f'Ollama respondió HTTP {error.code}') from error
+                raise GameMasterUnavailable(f'Ollama respondió HTTP {error.code}') from error
             payload.pop('think')  # modelos sin modo «pensar»
             try:
                 data = self._post(payload)
             except (urllib.error.URLError, TimeoutError, OSError) as error2:
-                raise GameMasterError(f'Ollama no disponible: {error2}') from error2
+                raise GameMasterUnavailable(f'Ollama no disponible: {error2}') from error2
         except (urllib.error.URLError, TimeoutError, OSError) as error:
-            raise GameMasterError(f'Ollama no disponible: {error}') from error
+            raise GameMasterUnavailable(f'Ollama no disponible: {error}') from error
         try:
             return data['message']['content']
         except (KeyError, TypeError) as error:

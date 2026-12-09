@@ -65,8 +65,9 @@ Regla de oro del proyecto: **el motor decide, la IA solo propone y cuenta.**
 | `static/js/` | `main.js` (entrada), `core/`, `components/` (detalle en la sección 13) |
 | `static/fonts/`, `static/imgs/` | Tipografías Cinzel y Alegreya (OFL, con su licencia) e imágenes: `ui/` (paisajes, textura, Maestro de Juego), `scenes/`, `items/` |
 | `tools/gen_landscape.py` | Genera los paisajes SVG de `static/imgs/ui/` (determinista) |
-| `tools/i18n.py` | Extrae los textos traducibles, compila el catálogo y comprueba que no falte nada (sección 14) |
+| `tools/i18n.py` | Extrae los textos traducibles, compila los catálogos y comprueba que no falte nada (sección 14) |
 | `locale/en/LC_MESSAGES/` | Traducción al inglés: `django.po` (se edita) y `django.mo` (compilado, también en Git) |
+| `locale/es/LC_MESSAGES/` | Textos de allauth y Django reescritos para tratar de «tú» (sección 14) |
 | `docs/` | Documentación: esta guía, reglas, auditoría, roadmap, POC original y referencias visuales |
 
 **Motor (`engine/`)**
@@ -140,6 +141,7 @@ cp .env.example .env
 | `OLLAMA_BASE_URL` | URL del servidor Ollama | `http://localhost:11434` |
 | `OLLAMA_MODEL` | Modelo de Ollama | `qwen3.5:9b` |
 | `OLLAMA_TIMEOUT` | Segundos máximos por llamada al modelo | `60` |
+| `DJANGO_LOG_LEVEL` | Nivel del registro de Django (`INFO`, `WARNING`…) | `WARNING` |
 
 Tu `.env` actual: `DJANGO_DEBUG=True`, Maestro de Juego Ollama con `qwen3.5:9b` en tu servidor de la red local.
 
@@ -148,7 +150,8 @@ Tu `.env` actual: `DJANGO_DEBUG=True`, Maestro de Juego Ollama con `qwen3.5:9b` 
 - **Orden de apps:** `main`, `accounts`, `game` van **antes** que allauth. Así nuestras plantillas sustituyen a las suyas.
 - **Usuario:** `AUTH_USER_MODEL = 'accounts.User'`. Login por email, verificación obligatoria. El registro pide email, nombre de usuario y contraseña dos veces.
 - **Redirecciones:** tras el login va a `/partidas/` y tras el logout a la portada.
-- **Base de datos:** SQLite en `db.sqlite3`. PostgreSQL está previsto, aún sin configurar.
+- **Base de datos:** SQLite en `db.sqlite3`, en modo `IMMEDIATE` con 20 s de espera: si dos pestañas escriben a la vez, la segunda espera en vez de fallar con «database is locked». PostgreSQL está previsto, aún sin configurar.
+- **Registro (`LOGGING`):** todo sale por la consola de `runserver`, también con DEBUG desactivado. `game` y `narrator` registran desde INFO (turnos rechazados por error interno, fallos del Maestro de Juego); Django desde `DJANGO_LOG_LEVEL`. En las pruebas la consola calla.
 - **Email:** backend de consola (`MAILERS`).
 - **Idioma:** español e inglés (`LANGUAGES`). Los textos se escriben en español (`LANGUAGE_CODE = 'es'`). Manda el idioma del perfil; sin sesión, el selector o el navegador; si no, inglés (`LANGUAGE_FALLBACK = 'en'`). El middleware de idioma va **después** de `AuthenticationMiddleware` porque necesita al usuario. Detalle en la sección 14.
 - **Registro:** `ACCOUNT_ADAPTER = 'accounts.adapter.AccountAdapter'` guarda en el usuario el idioma con el que veía la web.
@@ -189,11 +192,12 @@ Todo ocurre en `game/services.py → submit_turn`:
 
 1. **Validación del texto:** no puede estar vacío ni superar 500 caracteres.
 2. **Reclamar la petición:** se crea un `Turn` en estado `received`, único por partida e identificador de petición (`request_id`). Si la misma petición llega dos veces se devuelve el turno ya existente, sin repetir efectos. El mismo identificador con otro texto da error.
-3. **Interpretar**, sin bloquear la base de datos. El Maestro de Juego propone una intención (`converse`, `skill_check`, `attack`, `rest`, `clarify`) y el motor la valida con `validate_intent`. Si es inválida o el modelo falla, se convierte en una aclaración. Si el héroe está moribundo no se interpreta nada: la acción es siempre `stabilize`.
-4. **Resolver**, en una transacción corta con la partida bloqueada. Si la `revision` de la partida ya no es la que veía el jugador, el turno se **rechaza** (`rejected`). Si no, el motor resuelve con dados reales y se guardan héroe, enemigos y eventos. La `revision` sube solo si cambió el estado. El turno pasa a `pending_narration`.
-5. **Narrar**, ya fuera de la transacción. Si el narrador falla, el turno se queda en `pending_narration`, con el resultado mecánico ya confirmado y visible. Las aclaraciones no pasan por el modelo: se muestran tal cual.
+3. **Comprobaciones previas, sin gastar el modelo:** se rechaza el turno si la `revision` ya no es la que veía el jugador, si el héroe ha muerto o si la partida ya tiene otro turno en curso («Ya hay una acción en curso…»). Antes, los turnos `received` de más de 5 minutos (`STUCK_AFTER`) se dan por interrumpidos y se rechazan, para que ninguno bloquee la partida; también se hace al abrirla.
+4. **Interpretar**, sin bloquear la base de datos. El Maestro de Juego propone una intención (`converse`, `skill_check`, `attack`, `rest`, `clarify`) y el motor la valida al construirla (`validate_intent`). Si la respuesta es inutilizable, se convierte en una aclaración. Si el Maestro de Juego **no está disponible** (Ollama apagado, sin red, error HTTP), el turno se rechaza con «El Maestro de Juego no está disponible ahora mismo…» y el texto vuelve al cuadro de acción. Si el héroe está moribundo no se interpreta nada: la acción es siempre `stabilize`.
+5. **Resolver**, en una transacción corta con la partida y el héroe bloqueados. Si la `revision` cambió mientras tanto, el turno se **rechaza** (`rejected`). Si no, el motor resuelve con dados reales (las acciones van por una tabla explícita; una desconocida es un error, nunca un ataque) y se guardan enemigos, eventos y **solo los campos del héroe que cambian**, para no pisar un reparto de habilidades simultáneo. La `revision` sube solo si cambió el estado. El turno pasa a `pending_narration`. Si algo falla dentro (un error del motor o cualquier excepción), se deshace todo y el turno se rechaza sin efectos.
+6. **Narrar**, ya fuera de la transacción. Si el narrador falla, el turno se queda en `pending_narration`, con el resultado mecánico ya confirmado y visible, y el chat ofrece **«Reintentar narración»** (`retry_narration`, vista `turn_narrate`). Las aclaraciones no pasan por el modelo: se muestran tal cual.
 
-Estados de `Turn`: `received` → `rejected`, o bien `received` → `pending_narration` → `complete`.
+Estados de `Turn`: `received` → `rejected`, o bien `received` → `pending_narration` → `complete`. Ningún turno se queda en `received`: o se rechaza o caduca a los 5 minutos.
 
 ## 7. El Maestro de Juego (falso y Ollama)
 
@@ -226,6 +230,8 @@ Resultado de la última comparación (9-dic-2026), con `qwen3.5:9b` como elegido
 
 **Frases de hechos:** `narrator/facts.py` las tiene en los dos idiomas (`_TEXTS`). Los nombres de enemigos y habilidades llegan ya traducidos desde `game/services.py`.
 
+**Cuando falla:** `narrator/base.py` distingue `GameMasterUnavailable` (no se pudo hablar con el modelo: red, tiempo agotado, error HTTP) de `GameMasterError` (respondió algo inutilizable). Lo primero rechaza el turno sin efectos para que el jugador lo repita; lo segundo pide reformular con una aclaración.
+
 **Trazas:** cada llamada al modelo queda en `AIInvocation`, visible en el admin, con tipo, modelo, versión de prompt, milisegundos y si fue bien o mal. No se guardan prompts ni respuestas completas.
 
 ## 8. Recetas: dónde tocar para cambiar algo
@@ -256,7 +262,7 @@ Después de cualquier cambio, pasa las pruebas (sección 9). Si cambias una regl
 ## 9. Pruebas
 
 ```bash
-# Todo (motor + Django + narrador): 266 pruebas, unos 5 s
+# Todo (motor + Django + narrador): 314 pruebas, unos 12 s
 PYTHONIOENCODING=utf8 .venv/Scripts/python.exe manage.py test
 
 # Solo el motor, sin Django
@@ -265,13 +271,15 @@ PYTHONIOENCODING=utf8 .venv/Scripts/python.exe -m unittest discover -s engine/te
 
 | Archivo | Cubre |
 |---|---|
-| `engine/tests/test_*.py` | Dados, catálogo, fórmulas, reglas, acciones e independencia del motor |
+| `engine/tests/test_*.py` | Dados, catálogo, fórmulas, reglas, acciones e independencia del motor (analiza el código, no busca texto) |
+| `engine/tests/test_hardening.py` | Etapa 1 del motor: intenciones validadas, acciones desconocidas, maná al subir de nivel, muerte de monstruos, PV hasta −10, PX coherentes, datos inmutables |
 | `accounts/tests.py` | Usuario, páginas de allauth con nuestro diseño, flujo de registro, verificación y login |
 | `accounts/test_profile.py` | KPI del perfil, aislamiento entre jugadores, ajustes de idioma y foto (recorte, WebP sin metadatos, formatos y tamaños rechazados, borrado de la anterior) |
 | `main/tests.py` | Portada, estáticos referenciados, página 404 y etiqueta de iconos |
-| `main/test_i18n.py` | Regla de idioma (perfil, cookie, navegador), selector de la cabecera, idioma al registrarse, catálogo completo y compilado al día, IA en el idioma del perfil aunque se escriba en el otro |
+| `main/test_i18n.py` | Regla de idioma (perfil, cookie, navegador), selector de la cabecera, idioma al registrarse, catálogos completos y compilados al día, trato de «tú» en las páginas de cuenta y sus errores, IA en el idioma del perfil aunque se escriba en el otro |
 | `game/tests.py` | Modelos y restricciones, aislamiento entre usuarios, creación de héroe, equipo, habilidades |
 | `game/test_turns.py` | Servicio de turnos: idempotencia, revisión obsoleta, fallos del modelo, narración pendiente, moribundo, descanso, vistas, trazas |
+| `game/test_hardening.py` | Etapa 1 del servicio: comprobaciones sin llamar al modelo, un turno en curso, turnos atascados, error interno, Maestro de Juego caído, reparto de habilidades simultáneo, «Reintentar narración», errores 500 (revisión, habilidades, alta en el admin), `spawn_foe`, SQLite y `LOGGING` |
 | `game/test_ui.py` | Pantalla de juego: cinco pestañas, borrador conservado, rechazos sin duplicar, crónica, escenarios, escena plegable, enemigos numerados y primero en combate, filtros de presentación |
 | `narrator/tests.py` | Maestro de Juego falso y adaptador Ollama con respuestas simuladas, en español y en inglés |
 
@@ -284,7 +292,7 @@ Las pruebas usan una base de datos temporal y **nunca** llaman a Ollama. El banc
 - **Partidas:** cada una con su héroe y sus enemigos en línea, editables.
 - **Turnos:** solo lectura, con texto, estado, revisiones, intención, eventos y narración.
 - **Invocaciones de IA:** solo lectura.
-- **Usuarios y emails:** allauth.
+- **Usuarios y emails:** allauth. El alta de usuario en el admin pide email (es único), además de nombre y contraseña. En la ficha están el idioma y la foto.
 
 **Comandos propios**
 
@@ -311,8 +319,12 @@ Las pruebas usan una base de datos temporal y **nunca** llaman a Ollama. El banc
 | La web sale sin estilos | `DJANGO_DEBUG=False` y `runserver`: con DEBUG desactivado Django no sirve estáticos. En desarrollo usa `True` |
 | `UnicodeEncodeError` en la consola | La consola de Windows no usa UTF-8: antepón `PYTHONIOENCODING=utf8` al comando |
 | No llega el email de verificación | No se envía: está impreso en la terminal de `runserver` |
-| Todas las acciones responden «No he entendido bien la acción…» | El intérprete está fallando: Ollama apagado, inaccesible o lento. Mira `AIInvocation` en el admin y prueba `curl <OLLAMA_BASE_URL>/api/tags` |
-| Turnos con «La narración se está preparando» | El narrador falló tras confirmar el resultado. El resultado es válido. Aún no hay un botón para reintentar (está en el roadmap) |
+| «El Maestro de Juego no está disponible ahora mismo» | Ollama está apagado, inaccesible o tarda más que `OLLAMA_TIMEOUT`. La acción no ha tenido efecto. Prueba `curl <OLLAMA_BASE_URL>/api/tags` y mira la consola de `runserver` |
+| Todas las acciones responden «No he entendido bien la acción…» | El modelo responde, pero algo inutilizable (JSON roto, campos que faltan). Mira `AIInvocation` en el admin y pasa el banco de pruebas (`benchmark_gm`) |
+| Un turno dice «el Maestro de Juego no ha podido narrarlo» | El narrador falló tras confirmar el resultado, que es válido. Pulsa «Reintentar narración» cuando Ollama vuelva |
+| «Ya hay una acción en curso en esta partida» | Otra pestaña o un doble envío está procesando un turno. Espera a que termine. Si se colgó, caduca solo a los 5 minutos |
+| «Algo falló al resolver tu acción…» | Error interno al resolver: el turno se deshizo sin efectos. El detalle está en la consola de `runserver` (logger `game.services`) |
+| «Esos puntos ya estaban repartidos» | Se envió el reparto de habilidades dos veces (o desde dos pestañas). El primero vale; el segundo no cambia nada |
 | «El estado de la partida cambió mientras actuabas» | Se envió una acción desde una página desactualizada (otra pestaña, doble envío). Recarga y repite |
 | Se necesita un enemigo para probar combate | `manage.py spawn_foe <id_partida> lobo` |
 | En el móvil solo se ve una sección de la partida | Es lo previsto: se cambia con la barra inferior. Sin JS se ven todas seguidas |
@@ -321,7 +333,7 @@ Las pruebas usan una base de datos temporal y **nunca** llaman a Ollama. El banc
 | La web sale en un idioma inesperado | Con sesión manda el idioma del perfil (cámbialo con ES / EN o en Ajustes). Sin sesión, la cookie `django_language` del selector y, si no hay, el navegador. Comprueba con `curl -H "Accept-Language: en" http://127.0.0.1:8000/` |
 | Parte de la crónica está en un idioma y parte en otro | Es lo previsto: al cambiar de idioma, lo nuevo sale en el idioma nuevo y lo ya narrado no se traduce |
 | La foto de perfil no se ve | En desarrollo hace falta `DJANGO_DEBUG=True` para que `runserver` sirva `media/`. En producción la debe servir el servidor web |
-| «Seleccione una imagen válida» o «Usa una imagen JPG…» al subir la foto | El archivo no es una imagen o es de otro formato (BMP, HEIC…). Se admiten JPG, PNG, WebP y GIF de hasta 5 MB |
+| «Sube una imagen válida» o «Usa una imagen JPG…» al subir la foto | El archivo no es una imagen o es de otro formato (BMP, HEIC…). Se admiten JPG, PNG, WebP y GIF de hasta 5 MB |
 | Un texto sale en español con el navegador en inglés | Falta su traducción o falta compilar: `tools/i18n.py check` lo lista. Los textos escritos por el jugador o guardados de una partida en español no se traducen |
 
 ## 13. Interfaz: plantillas, CSS, JS y recursos
@@ -403,7 +415,9 @@ La respuesta lleva `Content-Language` y `Vary: Accept-Language`, y `<html lang>`
 | JS | `main/js_strings.py` | `{% ui_strings %}` los deja en la página y `t('clave')` los lee |
 | Maestro de Juego | `narrator/facts.py`, `narrator/fake.py`, `narrator/ollama.py` | Diccionarios propios por idioma, sin Django. El falso entiende palabras clave de los dos idiomas |
 
-Los textos se escriben en español; el catálogo solo tiene inglés.
+Los textos se escriben en español; el catálogo `locale/en` solo tiene inglés.
+
+**Trato de «tú» (`locale/es`):** allauth y Django traen su español en «usted» («¿Ha olvidado su contraseña?», «Introduzca…»). `locale/es/LC_MESSAGES/django.po` sobrescribe los que ve el jugador (entrar, registrarse, contraseña, verificación, correos que se envían, errores de formulario, ayudas de contraseña y la página de error CSRF), porque los catálogos de `LOCALE_PATHS` mandan sobre los de las apps. Se edita a mano: el `msgid` es el texto inglés original de Django o allauth, copiado tal cual. `tools/i18n.py compile` genera su `.mo`, y `check` avisa de las **sobrescrituras huérfanas**: msgid que ya no existen tras actualizar Django o allauth y que, por tanto, ya no sobrescriben nada. Si aparece una página de cuenta en «usted», busca su texto inglés en `.venv/Lib/site-packages/allauth/locale/es/LC_MESSAGES/django.po` y añádelo.
 
 **Añadir o cambiar textos** (no hace falta instalar GNU gettext):
 
@@ -414,7 +428,7 @@ PYTHONIOENCODING=utf8 .venv/Scripts/python.exe tools/i18n.py compile   # genera 
 PYTHONIOENCODING=utf8 .venv/Scripts/python.exe tools/i18n.py check     # lista lo que falte; sale con error si falta algo
 ```
 
-Sube a Git el `.po` y el `.mo`. Una prueba falla si falta alguna traducción o si el `.mo` no está compilado al día.
+Sube a Git los `.po` y los `.mo`. Una prueba falla si falta alguna traducción, si algún `.mo` no está compilado al día o si hay sobrescrituras huérfanas.
 
 **Probar el inglés:**
 

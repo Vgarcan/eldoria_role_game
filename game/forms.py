@@ -2,9 +2,9 @@ from django import forms
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
-from engine.catalog import CLASSES, SKILLS, STARTER_KITS
+from engine.catalog import SKILLS, STARTER_KITS
 from engine.character import (
-    Attributes, apply_race, assign_attributes, initial_hp, max_mana, roll_attribute_set,
+    Attributes, apply_race, assign_attributes, initial_hp, hero_max_mana, roll_attribute_set,
     spend_skill_points,
 )
 from engine.dice import RandomDice
@@ -77,7 +77,7 @@ class NewCampaignForm(forms.ModelForm):
         base = assign_attributes(tuple(r.value for r in rolls), data['hero_class'])
         attrs = apply_race(base, data['race'], self._race_choices())
         hp = initial_hp(self.dice, attrs.fue)
-        mana = max_mana(attrs, 1) if CLASSES[data['hero_class']].spellcasting else 0
+        mana = hero_max_mana(data['hero_class'], attrs, 1)  # el motor decide quién tiene maná
 
         campaign = Campaign.objects.create(owner=self.owner, title=data['title'])
         hero = super().save(commit=False)
@@ -86,7 +86,7 @@ class NewCampaignForm(forms.ModelForm):
         kit = STARTER_KITS[data['hero_class']]
         hero.armor, hero.shield, hero.weapon = kit.armor or '', kit.shield or '', kit.weapon
         hero.hp = hero.max_hp = hp.total
-        hero.mp = hero.max_mp = max(0, mana)
+        hero.mp = hero.max_mp = mana
         # AMBIGUO: se conceden 4 puntos de habilidad en el nivel 1 (el manual solo dice +4 por nivel).
         hero.skill_points = AE_RULESET.skill_points_per_level
         hero.save()
@@ -122,11 +122,15 @@ class SkillPointsForm(forms.Form):
 
     @transaction.atomic
     def save(self):
+        """Reparte los puntos. Devuelve None si ya no quedan (doble envío del formulario)."""
         # Se relee con bloqueo para que dos envíos simultáneos no gasten los mismos puntos.
         hero = Hero.objects.select_for_update().get(pk=self.hero.pk)
-        new_levels, spent = spend_skill_points(
-            hero.skills, {key: self.cleaned_data.get(key) or 0 for key in SKILLS}, hero.skill_points,
-        )
+        try:
+            new_levels, spent = spend_skill_points(
+                hero.skills, {key: self.cleaned_data.get(key) or 0 for key in SKILLS}, hero.skill_points,
+            )
+        except ValueError:
+            return None
         hero.skills = new_levels
         hero.skill_points -= spent
         hero.save(update_fields=['skills', 'skill_points'])

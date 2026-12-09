@@ -1,12 +1,17 @@
-"""Traducciones sin GNU gettext: extraer, compilar y comprobar el catálogo inglés.
+"""Traducciones sin GNU gettext: extraer, compilar y comprobar los catálogos.
 
 Los textos del código están en español (idioma fuente). Este script mantiene
 locale/en/LC_MESSAGES/django.po con sus traducciones al inglés y genera el .mo que lee Django.
 
+Hay un segundo catálogo, locale/es/LC_MESSAGES/django.po, que no traduce el juego: sobrescribe
+textos de Django y django-allauth que en español tratan de «usted» para que tratemos de «tú».
+Se mantiene a mano (msgid en inglés, tal cual aparece en Django o allauth); `compile` también lo
+compila y `check` avisa si algún msgid ya no existe tras actualizar Django o allauth.
+
 Uso (desde la raíz del proyecto, con el entorno virtual):
     python tools/i18n.py update    # añade al .po los textos nuevos (vacíos) y quita los obsoletos
     python tools/i18n.py compile   # .po → .mo (Django solo lee el .mo)
-    python tools/i18n.py check     # lista los textos sin traducir; sale con código 1 si hay alguno
+    python tools/i18n.py check     # textos sin traducir o sobrescrituras huérfanas; código 1 si hay alguno
 
 Flujo normal tras tocar textos: update → traducir los msgstr vacíos del .po → compile.
 El test main/test_i18n.py ejecuta `check`, así que un texto sin traducir rompe la batería.
@@ -31,6 +36,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PO_PATH = ROOT / 'locale' / 'en' / 'LC_MESSAGES' / 'django.po'
 MO_PATH = PO_PATH.with_suffix('.mo')
+ES_PO_PATH = ROOT / 'locale' / 'es' / 'LC_MESSAGES' / 'django.po'
+ES_MO_PATH = ES_PO_PATH.with_suffix('.mo')
 SKIP_DIRS = {'.venv', 'venv', 'node_modules', 'staticfiles', 'static', 'docs', 'locale', 'tools', '.git', 'migrations', '__pycache__'}
 HEADER = (
     'Project-Id-Version: cronicas-eldoria\n'
@@ -40,6 +47,7 @@ HEADER = (
     'Content-Transfer-Encoding: 8bit\n'
     'Plural-Forms: nplurals=2; plural=(n != 1);\n'
 )
+ES_HEADER = HEADER.replace('Language: en', 'Language: es')
 
 # Qué argumentos de cada función son textos: (posición del contexto, del singular, del plural).
 GETTEXT_CALLS = {
@@ -208,9 +216,9 @@ def write_po(catalog, translations, path=PO_PATH):
     path.write_text('\n'.join(out) + '\n', encoding='utf-8', newline='\n')
 
 
-def write_mo(translations, path=MO_PATH):
+def write_mo(translations, path=MO_PATH, header=HEADER):
     """Formato GNU .mo (como msgfmt.py de CPython). Omite las entradas sin traducir."""
-    messages = {b'': HEADER.encode('utf-8')}
+    messages = {b'': header.encode('utf-8')}
     for (ctx, one, many), values in translations.items():
         if not all(values):
             continue
@@ -241,6 +249,31 @@ def missing_translations():
     return [(key, refs) for key, refs in extract().items() if not all(translations.get(key, ['']))]
 
 
+def upstream_keys(language='es'):
+    """Claves de los catálogos de Django y allauth en `language`: lo que se puede sobrescribir."""
+    import gettext
+    import importlib.util
+    keys = set()
+    for package in ('django', 'allauth'):
+        spec = importlib.util.find_spec(package)
+        for root in (spec.submodule_search_locations if spec else []):
+            for mo in Path(root).glob(f'**/locale/{language}/LC_MESSAGES/django.mo'):
+                with mo.open('rb') as fh:
+                    keys.update(gettext.GNUTranslations(fh)._catalog)
+    return keys
+
+
+def stale_overrides():
+    """msgid del catálogo español que ya no existen en Django ni en allauth (no sobrescriben nada)."""
+    known = upstream_keys()
+    stale = []
+    for ctx, one, many in read_po(ES_PO_PATH):
+        source = one if ctx is None else f'{ctx}\x04{one}'
+        if (source if many is None else (source, 0)) not in known:
+            stale.append(one)
+    return stale
+
+
 def main(argv):
     if hasattr(sys.stdout, 'reconfigure'):  # la consola de Windows no es UTF-8 por defecto
         sys.stdout.reconfigure(encoding='utf-8')
@@ -255,12 +288,19 @@ def main(argv):
         translations = read_po()
         write_mo(translations)
         print(f'{MO_PATH.relative_to(ROOT)}: {sum(1 for v in translations.values() if all(v))} traducciones')
+        if ES_PO_PATH.exists():
+            overrides = read_po(ES_PO_PATH)
+            write_mo(overrides, ES_MO_PATH, ES_HEADER)
+            print(f'{ES_MO_PATH.relative_to(ROOT)}: {len(overrides)} textos de Django y allauth con trato de «tú»')
     elif command == 'check':
         missing = missing_translations()
         for (ctx, one, _many), refs in missing:
             print(f'SIN TRADUCIR: {one!r}' + (f' [{ctx}]' if ctx else '') + f'  ({refs[0]})')
         print('Todo traducido.' if not missing else f'{len(missing)} textos sin traducir.')
-        return 1 if missing else 0
+        stale = stale_overrides()
+        for one in stale:
+            print(f'SOBRESCRITURA HUÉRFANA en {ES_PO_PATH.relative_to(ROOT)}: {one!r}')
+        return 1 if missing or stale else 0
     else:
         print(__doc__)
         return 2

@@ -5,6 +5,18 @@ from dataclasses import dataclass
 from typing import Protocol
 
 
+class GameMasterError(Exception):
+    """El modelo no respondió o respondió algo inutilizable."""
+
+
+class GameMasterUnavailable(GameMasterError):
+    """El servicio del modelo no responde (red caída, tiempo agotado, error HTTP).
+
+    Distinto de una respuesta inválida: al jugador no se le pide que reformule, se le dice que
+    lo intente de nuevo más tarde.
+    """
+
+
 @dataclass(frozen=True)
 class VisibleFoe:
     ref: str

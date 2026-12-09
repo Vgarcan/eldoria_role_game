@@ -14,7 +14,9 @@ from engine.character import skill_bonus
 from .forms import NewCampaignForm, SkillPointsForm
 from .models import Campaign, Turn
 from .scenes import scene_for
-from .services import TurnConflict, TurnError, submit_turn
+from .services import TurnConflict, TurnError, expire_stuck_turns, retry_narration, submit_turn
+
+MAX_REVISION = 2**31 - 1  # rango de PositiveIntegerField en todas las bases de datos
 
 # Abreviatura del atributo de cada habilidad.
 ATTRIBUTE_ABBR = {'fue': gettext_lazy('FUE'), 'des': gettext_lazy('DES'), 'men': gettext_lazy('MEN')}
@@ -45,6 +47,7 @@ def campaign_create(request):
 def campaign_detail(request, pk):
     # 404 (no 403) si la partida es de otro usuario: no revela que existe.
     campaign = get_object_or_404(_own_campaigns(request.user), pk=pk)
+    expire_stuck_turns(campaign)  # ningún turno se queda «pensando» para siempre
     hero = campaign.hero
     chronicle, defeated = _chronicle(campaign)
     return render(request, 'game/campaign_detail.html', {
@@ -78,6 +81,8 @@ def turn_submit(request, pk):
     try:
         request_id = uuid.UUID(request.POST.get('request_id', ''))
         revision = int(request.POST.get('revision', ''))
+        if not 0 <= revision <= MAX_REVISION:
+            raise ValueError(revision)
     except ValueError:
         messages.error(request, _('Petición no válida. Recarga la página e inténtalo de nuevo.'))
         return redirect('game:campaign_detail', pk=campaign.pk)
@@ -92,6 +97,19 @@ def turn_submit(request, pk):
         # al cuadro de acción para que el jugador pueda corregirlo y reintentar.
         if turn.status == Turn.Status.REJECTED:
             request.session['turn_draft'] = text[:500]
+    return redirect('game:campaign_detail', pk=campaign.pk)
+
+
+@login_required
+@require_POST
+def turn_narrate(request, pk, turn_pk):
+    """Reintenta la narración de un turno ya resuelto (el resultado no cambia)."""
+    campaign = get_object_or_404(_own_campaigns(request.user), pk=pk)
+    turn = get_object_or_404(campaign.turns, pk=turn_pk)
+    if turn.status == Turn.Status.PENDING_NARRATION:
+        turn = retry_narration(turn)
+        if turn.status == Turn.Status.PENDING_NARRATION:
+            messages.error(request, _('El Maestro de Juego sigue sin poder narrar. Inténtalo de nuevo en un momento.'))
     return redirect('game:campaign_detail', pk=campaign.pk)
 
 
@@ -113,8 +131,10 @@ def hero_skills(request, pk):
     hero = campaign.hero
     form = SkillPointsForm(request.POST or None, hero=hero)
     if request.method == 'POST' and form.is_valid():
-        form.save()
-        messages.success(request, _('Puntos de habilidad repartidos.'))
+        if form.save() is None:  # doble envío: el primero ya gastó los puntos
+            messages.info(request, _('Esos puntos ya estaban repartidos.'))
+        else:
+            messages.success(request, _('Puntos de habilidad repartidos.'))
         return redirect('game:campaign_detail', pk=campaign.pk)
     rows = _skill_rows(hero)
     for row in rows:

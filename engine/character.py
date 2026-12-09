@@ -147,6 +147,15 @@ def max_mana(attrs: Attributes, level: int) -> int:
     return attrs.men + attrs.men_bonus * level
 
 
+def hero_max_mana(class_key: str, attrs: Attributes, level: int) -> int:
+    """Maná máximo de un héroe: solo los lanzadores (magos y clérigos) tienen; nunca negativo."""
+    if class_key not in CLASSES:
+        raise ValueError(f'Clase desconocida: {class_key!r}')
+    if CLASSES[class_key].spellcasting is None:
+        return 0
+    return max(0, max_mana(attrs, level))
+
+
 def spell_mana_cost(spell_level: int, *, favorite: bool = False) -> int:
     """Coste = (nivel de hechizo × 2) + 1; el favorito (nivel >= 1) cuesta 1 menos."""
     if spell_level < 0:

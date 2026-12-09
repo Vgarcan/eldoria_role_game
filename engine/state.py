@@ -3,9 +3,13 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
+from types import MappingProxyType
 
 from .character import Attributes
 from .dice import DiceSpec
+
+HERO_DIES_AT = -10   # los personajes mueren a −10 PV (manual)
+MONSTER_DIES_AT = 0  # AMBIGUO: el manual solo define la muerte de personajes; los monstruos mueren a 0
 
 
 @dataclass(frozen=True)
@@ -23,7 +27,7 @@ class Combatant:
     armor_class: int
     attack_bonus: int
     damage: DiceSpec
-    dies_at: int = -10
+    dies_at: int = HERO_DIES_AT
 
     def __post_init__(self):
         if self.max_hp < 1:
@@ -43,7 +47,8 @@ class Combatant:
         return self.hp <= self.dies_at
 
     def with_hp(self, hp: int) -> Combatant:
-        return replace(self, hp=hp)
+        """Nunca por debajo del umbral de muerte: así el registro y la base de datos coinciden."""
+        return replace(self, hp=max(hp, self.dies_at))
 
 
 @dataclass(frozen=True)
@@ -78,6 +83,18 @@ class HeroState:
     mp: int = 0
     max_mp: int = 0
 
+    def __post_init__(self):
+        if self.level < 1:
+            raise ValueError('level debe ser >= 1')
+        if self.xp < 0:
+            raise ValueError('xp no puede ser negativa')
+        if self.max_mp < 0 or not 0 <= self.mp <= self.max_mp:
+            raise ValueError(f'maná fuera de rango: {self.mp}/{self.max_mp}')
+        if any(not isinstance(v, int) or v < 0 for v in self.skills.values()):
+            raise ValueError('los niveles de habilidad deben ser enteros >= 0')
+        # Copia de solo lectura: cambiar el diccionario original no altera este estado.
+        object.__setattr__(self, 'skills', MappingProxyType(dict(self.skills)))
+
     @property
     def progress(self) -> HeroProgress:
         return HeroProgress(self.level, self.xp, self.combatant.hp, self.combatant.max_hp)
@@ -90,3 +107,11 @@ class FoeState:
     ref: str
     combatant: Combatant
     xp_reward: int
+
+    @classmethod
+    def monster(cls, ref: str, *, name: str, hp: int, max_hp: int, armor_class: int, attack_bonus: int,
+                damage: DiceSpec, xp_reward: int) -> FoeState:
+        """Enemigo con las reglas de los monstruos (mueren a MONSTER_DIES_AT)."""
+        combatant = Combatant(name=name, hp=hp, max_hp=max_hp, armor_class=armor_class,
+                              attack_bonus=attack_bonus, damage=damage, dies_at=MONSTER_DIES_AT)
+        return cls(ref=ref, combatant=combatant, xp_reward=xp_reward)
