@@ -66,6 +66,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'main.middleware.RequestSizeLimitMiddleware',  # 413 antes de leer un cuerpo enorme
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -222,7 +223,7 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
 
 # Carpeta global de estáticos (css/, js/, imgs/). Cada app puede tener además
 # su propio static/<app>/ si algún día hace falta; APP_DIRS lo encuentra solo.
@@ -230,6 +231,17 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 
 # Destino de collectstatic (despliegue). No se versiona.
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+# WhiteNoise sirve los estáticos versionados y comprimidos cuando Gunicorn está
+# detrás de nginx/CWP. El almacenamiento de usuario sigue siendo el normal.
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+    },
+}
 
 # Archivos que suben los usuarios (fotos de perfil). En desarrollo los sirve runserver;
 # en producción, el servidor web (ver roadmap, etapa 7).
