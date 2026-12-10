@@ -1,0 +1,222 @@
+{% extends 'taller/base.html' %}
+{% load i18n ui game_ui taller %}
+
+{% block taller_title %}{% if place %}{{ place.display_name }}{% else %}{% translate 'Nuevo lugar' %}{% endif %}{% endblock %}
+
+{% block messages %}{% include 'main/partials/_messages.html' with messages=top_messages %}{% endblock %}
+
+{% block taller %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">{% icon 'map' %}{% if place %}{{ place|place_kind }}{% else %}{% translate 'Lugares' %}{% endif %}</p>
+      <h1>{% if place %}{{ place.display_name }}{% else %}{% translate 'Nuevo lugar' %}{% endif %}</h1>
+    </div>
+    <a class="btn btn--ghost btn--sm" href="{% url 'taller:place_list' %}">{% icon 'arrow-left' %}{% translate 'Todos los lugares' %}</a>
+  </div>
+
+  <div class="taller-layout">
+    <form class="form taller-layout__main" method="post"{% if place %} action="{% url 'taller:place_edit' place.slug %}"{% endif %} novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="zone_parent" value="{{ zone.owner.slug|default:'' }}">
+      {{ form.non_field_errors }}
+
+      <section class="panel create-step" aria-labelledby="titulo-que-es">
+        <div class="create-step__head"><span class="create-step__num">{% icon 'pin' %}</span><h2 id="titulo-que-es">{% translate 'Qué es y dónde está' %}</h2></div>
+        <div class="taller-fields">
+          <div class="field">{{ form.name.as_field_group }}</div>
+          <div class="field">{{ form.kind.as_field_group }}</div>
+          <div class="field taller-fields__wide">{{ form.parent.as_field_group }}</div>
+          {% if form.slug %}<div class="field taller-fields__wide">{{ form.slug.as_field_group }}</div>{% endif %}
+        </div>
+      </section>
+
+      <section class="panel create-step" aria-labelledby="titulo-zona">
+        <div class="create-step__head"><span class="create-step__num">{% icon 'map' %}</span><h2 id="titulo-zona">{% translate 'Su zona en el mapa' %}</h2></div>
+        {% if zone %}
+          <p class="create-step__note">{% blocktranslate with place=zone.owner.display_name %}Arrastra sobre el mapa de {{ place }} para marcar dónde está. Las zonas con borde discontinuo son las de otros lugares.{% endblocktranslate %}</p>
+          {% include 'taller/partials/_zone_editor.html' %}
+          {{ form.area_x.errors }}
+          <details class="zone-exact" data-zone-exact open>
+            <summary>{% translate 'Medidas exactas' %}</summary>
+            <p class="helptext">{% translate 'Fracciones del ancho y del alto del mapa, de 0 a 1: x e y son la esquina de arriba a la izquierda.' %}</p>
+            <div class="zone-exact__fields">
+              <div class="field">{{ form.area_x.label_tag }}{{ form.area_x }}</div>
+              <div class="field">{{ form.area_y.label_tag }}{{ form.area_y }}</div>
+              <div class="field">{{ form.area_w.label_tag }}{{ form.area_w }}</div>
+              <div class="field">{{ form.area_h.label_tag }}{{ form.area_h }}</div>
+            </div>
+          </details>
+        {% elif form.parent.value %}
+          <p class="panel__text">{% translate 'El lugar de fuera no tiene mapa propio, así que aquí no se puede marcar la zona. Dale un mapa a ese lugar para marcar en él los de dentro.' %}</p>
+        {% else %}
+          <p class="panel__text">{% translate 'No está dentro de ningún lugar: su zona se marcaría en el mapa del lugar de fuera.' %}</p>
+        {% endif %}
+      </section>
+
+      <section class="panel create-step" aria-labelledby="titulo-textos">
+        <div class="create-step__head"><span class="create-step__num">{% icon 'scroll' %}</span><h2 id="titulo-textos">{% translate 'Textos' %}</h2></div>
+        <div class="taller-fields">
+          <div class="field taller-fields__wide">{{ form.description.as_field_group }}</div>
+          <div class="field taller-fields__wide">{{ form.name_en.as_field_group }}</div>
+          <div class="field taller-fields__wide">{{ form.description_en.as_field_group }}</div>
+        </div>
+      </section>
+
+      <section class="panel create-step" aria-labelledby="titulo-imagenes">
+        <div class="create-step__head"><span class="create-step__num">{% icon 'camera' %}</span><h2 id="titulo-imagenes">{% translate 'Imágenes' %}</h2></div>
+        <p class="create-step__note">{% translate 'Se eligen de la biblioteca de imágenes.' %} <a href="{% url 'taller:asset_list' %}">{% translate 'Abrir la biblioteca' %}</a></p>
+        <div class="taller-fields">
+          <div class="field">{{ form.image.as_field_group }}</div>
+          <div class="field">{{ form.map.as_field_group }}</div>
+        </div>
+      </section>
+
+      <section class="panel create-step" aria-labelledby="titulo-movimiento">
+        <div class="create-step__head"><span class="create-step__num">{% icon 'compass' %}</span><h2 id="titulo-movimiento">{% translate 'Movimiento y orden' %}</h2></div>
+        <div class="taller-fields">
+          <div class="field">{{ form.entry_minutes.as_field_group }}</div>
+          <div class="field">{{ form.order.as_field_group }}</div>
+        </div>
+        {% if not place %}<p class="create-step__note">{% translate 'Los caminos a otros lugares se añaden después de crearlo.' %}</p>{% endif %}
+      </section>
+
+      <div class="form__actions form__actions--split">
+        <a class="btn btn--ghost" href="{% if place %}{% url 'taller:place_edit' place.slug %}{% else %}{% url 'taller:place_list' %}{% endif %}">{% translate 'Descartar cambios' %}</a>
+        <button class="btn btn--gold btn--lg" type="submit">{% icon 'check' %}{% if place %}{% translate 'Guardar' %}{% else %}{% translate 'Crear lugar' %}{% endif %}</button>
+      </div>
+    </form>
+
+    {% if place %}
+      <aside class="taller-layout__side">
+        <section class="panel" aria-labelledby="titulo-asi-se-ve">
+          <h2 class="panel__title" id="titulo-asi-se-ve">{% icon 'eye' %}{% translate 'Así se ve en la partida' %}</h2>
+          {% if preview %}
+            {% include 'game/partials/_place_map.html' with view=preview %}
+          {% else %}
+            <p class="panel__text">{% translate 'Sin mapa: ni propio ni con zona en el de fuera.' %}</p>
+          {% endif %}
+          {% with art=place.illustration %}{% if art %}<img class="taller-art" src="{{ art.file.url }}" alt="" loading="lazy">{% endif %}{% endwith %}
+        </section>
+
+        <section class="panel" id="caminos" aria-labelledby="titulo-caminos">
+          <h2 class="panel__title" id="titulo-caminos">{% icon 'compass' %}{% translate 'Caminos' %}</h2>
+          {% include 'main/partials/_messages.html' with messages=panel_messages inside=True %}
+          {% if place.is_container %}
+            <p class="panel__text">{% translate 'En una región o un reino no se puede estar: los caminos unen los lugares de dentro.' %}</p>
+          {% else %}
+            <p class="panel__text">{% translate 'Adónde se puede ir desde aquí: lo mismo que verá el jugador.' %}</p>
+            {% if links %}
+              <ul class="panel-list taller-links">
+                {% for link, minutes_form in links %}
+                  <li class="taller-link{% if not link.counts %} taller-link--off{% endif %}">
+                    <div class="taller-link__head">
+                      <a class="taller-link__name" href="{% url 'taller:place_edit' link.place.slug %}">{{ link.place.display_name }}</a>
+                      <span class="taller-flag">{% if link.kind == 'out' %}{% translate 'Lugar de fuera' %}{% elif link.kind == 'in' %}{% translate 'Dentro' %}{% else %}{% translate 'Camino' %}{% endif %}</span>
+                      <span class="taller-link__time">{{ link.minutes|travel_time }}</span>
+                    </div>
+                    {% if not link.counts %}
+                      <p class="taller-link__why">{% if link.place.is_container %}{% translate 'No cuenta: lleva a una región o un reino.' %}{% else %}{% translate 'No cuenta: hay una manera más corta de llegar ahí.' %}{% endif %}</p>
+                    {% endif %}
+                    {% if link.route %}
+                      <div class="taller-link__actions">
+                        {% if user|has_perm:'world.change_route' %}
+                          <form class="form taller-link__form" method="post" action="{% url 'taller:route_edit' link.route.pk %}#caminos" novalidate>
+                            {% csrf_token %}<input type="hidden" name="desde" value="{{ place.slug }}">
+                            {{ minutes_form.non_field_errors }}
+                            <label class="visually-hidden" for="{{ minutes_form.minutes.id_for_label }}">{% blocktranslate with place=link.place.display_name %}Minutos de viaje hasta {{ place }}{% endblocktranslate %}</label>
+                            <span class="taller-link__minutes">{{ minutes_form.minutes }}</span><span class="taller-link__unit">{% translate 'min' %}</span>
+                            <button class="btn btn--sm" type="submit">{% translate 'Guardar' %}</button>
+                            {{ minutes_form.minutes.errors }}
+                          </form>
+                        {% endif %}
+                        {% if user|has_perm:'world.delete_route' %}
+                          <form method="post" action="{% url 'taller:route_delete' link.route.pk %}">
+                            {% csrf_token %}<input type="hidden" name="desde" value="{{ place.slug }}">
+                            <button class="btn btn--sm btn--danger" type="submit">{% icon 'close' %}{% translate 'Quitar' %}<span class="visually-hidden"> {% blocktranslate with place=link.place.display_name %}el camino a {{ place }}{% endblocktranslate %}</span></button>
+                          </form>
+                        {% endif %}
+                      </div>
+                    {% elif link.kind == 'out' %}
+                      <p class="helptext">{% translate 'Se cambia en «Minutos para entrar o salir», en esta ficha.' %}</p>
+                    {% else %}
+                      <p class="helptext">{% translate 'Se cambia en «Minutos para entrar o salir», en su ficha.' %}</p>
+                    {% endif %}
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="panel__text taller-link__none">{% translate 'Sin salida: desde aquí no se puede ir a ningún sitio. Añade un camino o ponlo dentro de otro lugar.' %}</p>
+            {% endif %}
+            {% if route_form and user|has_perm:'world.add_route' %}
+              <form class="form taller-route-new" method="post" action="{% url 'taller:route_create' place.slug %}#caminos" novalidate>
+                {% csrf_token %}
+                <h3 class="taller-route-new__title">{% translate 'Camino nuevo' %}</h3>
+                {{ route_form.non_field_errors }}
+                {% if route_form.fields.destination.queryset or route_form.errors %}
+                  <div class="field">{{ route_form.destination.as_field_group }}</div>
+                  <div class="field">{{ route_form.minutes.as_field_group }}</div>
+                  <button class="btn btn--sm" type="submit">{% icon 'plus' %}{% translate 'Añadir camino' %}</button>
+                {% else %}
+                  <p class="panel__text">{% translate 'No queda ningún lugar al que llevar un camino desde aquí.' %}</p>
+                {% endif %}
+              </form>
+            {% endif %}
+          {% endif %}
+        </section>
+
+        <section class="panel" aria-labelledby="titulo-dentro">
+          <h2 class="panel__title" id="titulo-dentro">{% icon 'tower' %}{% translate 'Lo que hay dentro' %}</h2>
+          {% if children %}
+            <ul class="panel-list">
+              {% for child in children %}<li><a href="{% url 'taller:place_edit' child.slug %}">{{ child.display_name }}</a> <span class="place-tree__kind">{{ child|place_kind }}</span></li>{% endfor %}
+            </ul>
+          {% else %}
+            <p class="panel__text">{% translate 'Nada todavía.' %}</p>
+          {% endif %}
+          {% if user|has_perm:'world.add_place' %}<a class="btn btn--sm" href="{% url 'taller:place_create' %}?dentro={{ place.slug }}">{% icon 'plus' %}{% translate 'Lugar dentro' %}</a>{% endif %}
+        </section>
+
+        {% if not place.is_container and user|has_perm:'world.view_shop' %}
+          <section class="panel" aria-labelledby="titulo-tiendas">
+            <h2 class="panel__title" id="titulo-tiendas">{% icon 'pouch' %}{% translate 'Tiendas' %}</h2>
+            {% if shops %}
+              <ul class="panel-list">
+                {% for shop in shops %}<li>{% if user|has_perm:'world.change_shop' %}<a href="{% url 'taller:shop_edit' shop.slug %}">{{ shop.display_name }}</a>{% else %}{{ shop.display_name }}{% endif %}</li>{% endfor %}
+              </ul>
+            {% else %}
+              <p class="panel__text">{% translate 'Ninguna.' %}</p>
+            {% endif %}
+            {% if user|has_perm:'world.add_shop' %}<a class="btn btn--sm" href="{% url 'taller:shop_create' %}?lugar={{ place.slug }}">{% icon 'plus' %}{% translate 'Tienda aquí' %}</a>{% endif %}
+          </section>
+        {% endif %}
+
+        {% if user|has_perm:'world.delete_place' %}
+          <section class="panel" id="borrar" aria-labelledby="titulo-borrar">
+            <h2 class="panel__title" id="titulo-borrar">{% icon 'close' %}{% translate 'Borrar el lugar' %}</h2>
+            {% if delete_blockers %}
+              <div class="taller-alert">
+                <p>{% translate 'No se puede borrar:' %}</p>
+                <ul class="taller-reasons">{% for reason in delete_blockers %}<li>{{ reason }}</li>{% endfor %}</ul>
+              </div>
+            {% else %}
+              <details class="taller-danger">
+                <summary class="btn btn--sm btn--ghost">{% translate 'Borrar el lugar' %}</summary>
+                <p class="panel__text">{% if route_count %}{% blocktranslate count n=route_count %}Desaparece del mundo, con su camino.{% plural %}Desaparece del mundo, con sus {{ n }} caminos.{% endblocktranslate %}{% else %}{% translate 'Desaparece del mundo.' %}{% endif %} {% translate 'Sus imágenes se quedan en la biblioteca.' %}</p>
+                {% if delete_stranded %}
+                  <div class="taller-alert">
+                    <p>{% translate 'Se quedarán sin salida (ahora no hay partidas allí):' %}</p>
+                    <ul class="taller-reasons">{% for end in delete_stranded %}<li>{{ end.display_name }}</li>{% endfor %}</ul>
+                  </div>
+                {% endif %}
+                <form method="post" action="{% url 'taller:place_delete' place.slug %}">
+                  {% csrf_token %}
+                  <button class="btn btn--sm btn--danger" type="submit">{% icon 'close' %}{% translate 'Borrar el lugar' %}</button>
+                </form>
+              </details>
+            {% endif %}
+          </section>
+        {% endif %}
+      </aside>
+    {% endif %}
+  </div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% load i18n ui %}{# Editor de zonas: el mapa del lugar de fuera, las zonas de los demás y la de este (la pinta zone-editor.js con los campos de medidas). #}
+<div class="zone-editor" data-zone-editor data-width="{{ zone.width }}" data-height="{{ zone.height }}"
+     data-msg-marked="{% translate 'Zona marcada. Guarda para que se quede.' %}" data-msg-cleared="{% translate 'Zona quitada. Guarda para que se quede así.' %}">
+  <svg class="zone-editor__map" viewBox="0 0 {{ zone.width }} {{ zone.height }}" preserveAspectRatio="xMidYMid meet"
+       role="img" aria-label="{% blocktranslate with place=zone.owner.display_name %}Mapa de {{ place }}{% endblocktranslate %}">
+    <image href="{{ zone.url }}" width="{{ zone.width }}" height="{{ zone.height }}"/>
+    {% for other in zone.others %}
+      <g class="zone-editor__other">
+        <rect x="{{ other.x|stringformat:'.1f' }}" y="{{ other.y|stringformat:'.1f' }}" width="{{ other.w|stringformat:'.1f' }}" height="{{ other.h|stringformat:'.1f' }}"/>
+        <text x="{{ other.label_x|stringformat:'.1f' }}"{% if other.right %} text-anchor="end" dx="-4"{% else %} dx="4"{% endif %} y="{{ other.y|stringformat:'.1f' }}" dy="{{ zone.label_size|stringformat:'.1f' }}" font-size="{{ zone.label_size|stringformat:'.1f' }}">{{ other.name }}</text>
+      </g>
+    {% endfor %}
+    <rect class="zone-editor__zone" data-zone-rect x="0" y="0" width="0" height="0" display="none"/>
+  </svg>
+  <div class="zone-editor__bar">
+    <p class="zone-editor__status" data-zone-status aria-live="polite"></p>
+    <button class="btn btn--ghost btn--sm zone-editor__clear" type="button" data-zone-clear>{% icon 'close' %}{% translate 'Quitar la zona' %}</button>
+  </div>
+</div>

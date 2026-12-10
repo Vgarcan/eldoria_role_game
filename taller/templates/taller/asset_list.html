@@ -1,0 +1,37 @@
+{% extends 'taller/base.html' %}
+{% load i18n ui taller %}
+
+{% block taller_title %}{% translate 'Imágenes' %}{% endblock %}
+
+{% block taller %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">{% icon 'camera' %}{% translate 'Taller del autor' %}</p>
+      <h1>{% translate 'Imágenes' %}</h1>
+    </div>
+    {% if user|has_perm:'world.add_asset' %}<a class="btn btn--gold btn--sm" href="{% url 'taller:asset_create' %}{% if kind %}?tipo={{ kind }}{% endif %}">{% icon 'plus' %}{% translate 'Subir imagen' %}</a>{% endif %}
+  </div>
+
+  <p class="taller-intro">{% translate 'Una misma imagen sirve para varios lugares u objetos: súbela una vez y elígela donde haga falta.' %}</p>
+
+  <nav class="taller-filter" aria-label="{% translate 'Filtrar por tipo' %}">
+    <a class="taller-filter__link" href="{% url 'taller:asset_list' %}"{% if not kind %} aria-current="page"{% endif %}>{% translate 'Todas' %}</a>
+    {% for value, label in kinds %}<a class="taller-filter__link" href="?tipo={{ value }}"{% if kind == value %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+
+  {% if assets %}
+    <ul class="asset-grid">
+      {% for asset in assets %}
+        <li class="asset-card">
+          <a class="asset-card__link" href="{% if user|has_perm:'world.change_asset' %}{% url 'taller:asset_edit' asset.pk %}{% else %}{{ asset.file.url }}{% endif %}">
+            <img class="asset-card__img" src="{{ asset.file.url }}" alt="" loading="lazy" width="{{ asset.width }}" height="{{ asset.height }}">
+            <span class="asset-card__title">{{ asset.title }}</span>
+            <span class="asset-card__meta">{{ asset|asset_kind }} · {{ asset.width }} × {{ asset.height }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="panel empty-state">{% icon 'camera' %}<p><strong>{% translate 'No hay imágenes de este tipo.' %}</strong></p></div>
+  {% endif %}
+{% endblock %}

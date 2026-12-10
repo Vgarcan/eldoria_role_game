@@ -16,16 +16,13 @@ Léelo entero antes de tocar nada. Si algo de aquí choca con lo que pida la per
 - Hechas las etapas 1, 2, 4a, 5 y 6, y la 3 salvo la revisión en un móvil real. La 4a trajo el mundo reutilizable, el movimiento, el inventario, el comercio y el equipo.
 - La Etapa 7 (producción) está casi hecha: falta la Sección 15 de la OGL y terminar el despliegue. El estado real del servidor está en la segunda auditoría.
 - **Lo siguiente es la Etapa 4b:** una aventura completa en Villa del Roble, con NPC, misión, encuentros según el lugar y botín. Sus tareas y el criterio de «terminado» están en [docs/roadmap.md](docs/roadmap.md), sección «Etapa 4b».
-- **Antes de empezar la 4b, pregunta qué va primero** (decisión 7 del roadmap):
-  - NPC y misión (es lo recomendado).
-  - Moverse y comerciar escribiendo, con prompts `v8`.
-  - El editor del mundo en la web.
+- **La 4b empezó por el editor del mundo en la web** (decisión 7 del roadmap, 10-dic): el **Taller del autor** (`/taller/`, app `taller`). Ya cubre todo el mundo: lugares con su zona en el mapa y sus caminos (y borrarlos), imágenes, objetos, tiendas y escenarios; el admin queda para casos raros. Aún no hay historia: el autor quizá deje que los jugadores creen las suyas, así que **todo tiene que ser reutilizable** y no depender de una historia concreta. Quién puede qué se decide solo en `taller/access.py`.
 
 **La visión del autor, que guía el diseño:**
 - Eldoria es una península con cuatro reinos.
 - Hay un mapa grande donde se registran los lugares: reino → ciudad → edificio (casa, posada, castillo, cueva…) → estancia. Cada lugar se ve en el juego como un recorte del mapa del lugar de fuera.
 - Imágenes, objetos, NPC e historias son piezas reutilizables.
-- El administrador lo crea y edita todo sin tocar código. Hoy lo hace en el admin de Django; más adelante, en un editor dentro de la web.
+- El administrador lo crea y edita todo sin tocar código: en el Taller del autor (`/taller/`) lo que ya tiene y en el admin de Django lo demás.
 
 **El proyecto se ha movido a un servidor y el autor ha hecho cambios después de la Etapa 4a.**
 - No des por buena la documentación sin comprobarla. Empieza por `git log`, `git status` y los cambios recientes.
@@ -42,6 +39,7 @@ En este orden:
 | 2 | [docs/roadmap.md](docs/roadmap.md) | Qué está hecho, qué falta y en qué orden; las decisiones pendientes están al final. |
 | 3 | [docs/operacion.md](docs/operacion.md) | **La guía de referencia.** Cómo encaja todo (§1), mapa de archivos (§2), cómo va un turno (§6), recetas para cambiar cosas (§8), pruebas (§9), migraciones (§11), problemas (§12), idiomas (§14) y producción (§15). |
 | 4 | [docs/mundo.md](docs/mundo.md) | El sistema del mundo: lugares, mapas y recortes, movimiento, objetos, tiendas, escenarios y quién decide qué. Al final, lo que falta. |
+| — | [docs/guia_taller.md](docs/guia_taller.md) | Guía del Taller del autor con capturas: cómo se usa, qué protege, qué hay y qué no. Si cambias una pantalla del taller, actualiza su captura (`docs/img/taller/`). |
 | 5 | [docs/reglas_aventuras_epicas.md](docs/reglas_aventuras_epicas.md) | Qué reglas del manual están programadas, dónde vive cada una y **cómo se resolvió cada ambigüedad**. No reinterpretes una regla que ya está decidida ahí. |
 | — | `docs/reglas/`, `docs/references/` | El manual y el material de origen. |
 | 6 | [docs/auditoria_2026-12-09_servidor.md](docs/auditoria_2026-12-09_servidor.md) | **Segunda auditoría**, tras el traspaso al servidor: hallazgos abiertos con código (P, T, E, B, F, D) y un plan («Etapa 0» y tandas). Consúltala antes de tocar algo que salga en ella. Lo ya corregido está en el roadmap, «Correcciones de la segunda auditoría»: a 10-dic quedan los puntos del servidor (P3–P6, D1, D2), que el autor confirme D3, B9 (solo afecta si se sirve con ASGI) y unificar los colores de F9. |
@@ -114,4 +112,4 @@ En este orden:
 2. Revisa `git log` y `git status` para ver lo que cambió el autor en el servidor.
 3. Pasa las pruebas y `ruff check .`, y anota lo que falle sin arreglarlo todavía.
 4. Resume a la persona en qué estado está el proyecto y qué difiere de la documentación.
-5. Pregúntale por dónde empieza la Etapa 4b y si ya tiene el trasfondo de Villa del Roble y el mapa de la península.
+5. Pregúntale qué sigue en el taller (o en la 4b) y si ya tiene el trasfondo de Villa del Roble y el mapa de la península.

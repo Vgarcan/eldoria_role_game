@@ -1,0 +1,29 @@
+{% extends 'main/base.html' %}
+{% load static i18n ui taller %}
+{# Todas las páginas del taller: su navegación propia. #}
+
+{% block title %}{% block taller_title %}{% endblock %} · {% translate 'Taller' %} · {% translate 'Crónicas de Eldoria' %}{% endblock %}
+{% block body_class %}page-taller{% endblock %}
+
+{% block css %}
+  <link rel="stylesheet" href="{% static 'css/pages/campaigns.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/place-map.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components/item.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages/taller.css' %}">
+{% endblock %}
+
+{% block content %}
+  <section class="section section--tight taller">
+    <div class="container">
+      <nav class="taller-nav" aria-label="{% translate 'Secciones del taller' %}">
+        <a class="taller-nav__link" href="{% url 'taller:home' %}"{% if section == 'home' %} aria-current="page"{% endif %}>{% icon 'quill' %}{% translate 'Inicio' %}</a>
+        {% if user|has_perm:'world.view_place' %}<a class="taller-nav__link" href="{% url 'taller:place_list' %}"{% if section == 'places' %} aria-current="page"{% endif %}>{% icon 'map' %}{% translate 'Lugares' %}</a>{% endif %}
+        {% if user|has_perm:'world.view_asset' %}<a class="taller-nav__link" href="{% url 'taller:asset_list' %}"{% if section == 'assets' %} aria-current="page"{% endif %}>{% icon 'camera' %}{% translate 'Imágenes' %}</a>{% endif %}
+        {% if user|has_perm:'world.view_item' %}<a class="taller-nav__link" href="{% url 'taller:item_list' %}"{% if section == 'items' %} aria-current="page"{% endif %}>{% icon 'sword' %}{% translate 'Objetos' %}</a>{% endif %}
+        {% if user|has_perm:'world.view_shop' %}<a class="taller-nav__link" href="{% url 'taller:shop_list' %}"{% if section == 'shops' %} aria-current="page"{% endif %}>{% icon 'pouch' %}{% translate 'Tiendas' %}</a>{% endif %}
+        {% if user|has_perm:'world.view_scenario' %}<a class="taller-nav__link" href="{% url 'taller:scenario_list' %}"{% if section == 'scenarios' %} aria-current="page"{% endif %}>{% icon 'campfire' %}{% translate 'Escenarios' %}</a>{% endif %}
+      </nav>
+      {% block taller %}{% endblock %}
+    </div>
+  </section>
+{% endblock %}

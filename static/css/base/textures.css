@@ -4,12 +4,18 @@
 .surface-page {
   background-color: var(--parchment);
   background-image:
-    radial-gradient(ellipse at 50% 0%, rgb(255 250 235 / 0.65), transparent 60%),
-    radial-gradient(ellipse at 50% 120%, rgb(120 80 30 / 0.22), transparent 55%),
     var(--fibers),
     var(--noise),
     url('../../imgs/ui/paper-texture.webp');
-  background-attachment: fixed, fixed, scroll, scroll, scroll;
+}
+/* La luz de arriba y el viñeteado de abajo se quedan quietos en la pantalla, en una capa fija aparte.
+   Antes eran fondos con `background-attachment: fixed`, que obliga a repintar todo el fondo en cada
+   paso del scroll (en el móvil, de lo que más gastaba); una capa fija la mueve la GPU. */
+.surface-page::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(255 250 235 / 0.65), transparent 60%),
+    radial-gradient(ellipse at 50% 120%, rgb(120 80 30 / 0.22), transparent 55%);
 }
 
 /* Hoja de pergamino para paneles y tarjetas. */

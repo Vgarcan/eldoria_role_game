@@ -9,7 +9,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: accounts/templates/accounts/profile.html:4 accounts/templates/accounts/profile.html:17 accounts/templates/accounts/profile_settings.html:17 main/templates/main/partials/_header.html:21
+#: accounts/templates/accounts/profile.html:4 accounts/templates/accounts/profile.html:17 accounts/templates/accounts/profile_settings.html:17 main/templates/main/partials/_header.html:22
 msgid "Tu perfil"
 msgstr "Your profile"
 
@@ -25,7 +25,7 @@ msgstr "Adventurer's hall"
 msgid "Aventurero desde"
 msgstr "Adventurer since"
 
-#: accounts/templates/accounts/profile.html:31 accounts/templates/accounts/profile_settings.html:45 main/templates/main/partials/_language_switch.html:8 accounts/forms.py:20
+#: accounts/templates/accounts/profile.html:31 accounts/templates/accounts/profile_settings.html:45 main/templates/main/partials/_language_switch.html:8 accounts/forms.py:15
 msgid "Idioma"
 msgstr "Language"
 
@@ -227,11 +227,11 @@ msgstr "You have no adventures yet. Create your hero and begin!"
 msgid "Atributos de %(name)s"
 msgstr "%(name)s's attributes"
 
-#: game/templates/game/hero_attributes.html:20 game/templates/game/hero_skills.html:20 game/templates/game/shop.html:21
+#: game/templates/game/hero_attributes.html:20 game/templates/game/hero_skills.html:20 game/templates/game/shop.html:22
 msgid "Volver a la partida"
 msgstr "Back to the adventure"
 
-#: game/templates/game/hero_attributes.html:23
+#: game/templates/game/hero_attributes.html:23 taller/templates/taller/item_form.html:32 taller/forms.py:308
 msgid "Valor"
 msgstr "Value"
 
@@ -271,11 +271,11 @@ msgstr "Money"
 msgid "No puedes cambiarte de equipo con enemigos cerca"
 msgstr "You cannot change equipment with enemies nearby"
 
-#: game/templates/game/partials/_bag_panel.html:15 game/templates/game/shop.html:66
+#: game/templates/game/partials/_bag_panel.html:15 game/templates/game/shop.html:67
 msgid "Puesto"
 msgstr "Worn"
 
-#: game/templates/game/partials/_bag_panel.html:21
+#: game/templates/game/partials/_bag_panel.html:21 taller/templates/taller/place_form.html:135 taller/templates/taller/shop_form.html:86
 msgid "Quitar"
 msgstr "Remove"
 
@@ -611,7 +611,7 @@ msgstr "Health %(hp)s of %(max)s. View hero"
 msgid "salud"
 msgstr "health"
 
-#: game/templates/game/partials/_place_map.html:3 game/templates/game/partials/_world_panel.html:58
+#: game/templates/game/partials/_place_map.html:3 game/templates/game/partials/_world_panel.html:58 taller/templates/taller/partials/_zone_editor.html:5
 msgid "Mapa de %(place)s"
 msgstr "Map of %(place)s"
 
@@ -767,7 +767,7 @@ msgstr "%(target)s falls unconscious"
 msgid "%(target)s ha muerto"
 msgstr "%(target)s has died"
 
-#: game/templates/game/partials/_world_panel.html:21
+#: game/templates/game/partials/_world_panel.html:21 taller/templates/taller/place_form.html:102
 msgid "Caminos"
 msgstr "Paths"
 
@@ -795,61 +795,61 @@ msgstr "Enter"
 msgid "Escenario de la partida."
 msgstr "Setting of the adventure."
 
-#: game/templates/game/shop.html:25
+#: game/templates/game/shop.html:26
 msgid "Dinero de %(name)s"
 msgstr "%(name)s’s money"
 
-#: game/templates/game/shop.html:26
+#: game/templates/game/shop.html:27
 msgid "No puedes comerciar con enemigos cerca."
 msgstr "You cannot trade with enemies nearby."
 
-#: game/templates/game/shop.html:29
+#: game/templates/game/shop.html:30 taller/templates/taller/shop_form.html:55
 msgid "A la venta"
 msgstr "For sale"
 
-#: game/templates/game/shop.html:37
+#: game/templates/game/shop.html:38
 msgid "queda %(n)s"
 msgid_plural "quedan %(n)s"
 msgstr[0] "%(n)s left"
 msgstr[1] "%(n)s left"
 
-#: game/templates/game/shop.html:38
+#: game/templates/game/shop.html:39
 msgid "Agotado"
 msgstr "Sold out"
 
-#: game/templates/game/shop.html:39
+#: game/templates/game/shop.html:40
 msgid "Te falta %(amount)s"
 msgstr "You need %(amount)s more"
 
-#: game/templates/game/shop.html:44 game/templates/game/shop.html:72
+#: game/templates/game/shop.html:45 game/templates/game/shop.html:73
 msgid "Unidades"
 msgstr "Quantity"
 
-#: game/templates/game/shop.html:46
+#: game/templates/game/shop.html:47
 msgid "Comprar"
 msgstr "Buy"
 
-#: game/templates/game/shop.html:52
+#: game/templates/game/shop.html:53
 msgid "Ahora mismo no tiene nada a la venta."
 msgstr "There is nothing for sale right now."
 
-#: game/templates/game/shop.html:58
+#: game/templates/game/shop.html:59
 msgid "Te compraría"
 msgstr "Would buy from you"
 
-#: game/templates/game/shop.html:66
+#: game/templates/game/shop.html:67
 msgid "Te paga %(price)s por unidad"
 msgstr "Pays you %(price)s each"
 
-#: game/templates/game/shop.html:67
+#: game/templates/game/shop.html:68
 msgid "Quítatelo antes de venderlo"
 msgstr "Take it off before selling it"
 
-#: game/templates/game/shop.html:74
+#: game/templates/game/shop.html:75
 msgid "Vender"
 msgstr "Sell"
 
-#: game/templates/game/shop.html:80
+#: game/templates/game/shop.html:81
 msgid "No llevas nada que vender."
 msgstr "You have nothing to sell."
 
@@ -885,7 +885,7 @@ msgstr "Something failed on the server. Please try again in a few moments."
 msgid "RPG narrativo de fantasía con un Maestro de Juego impulsado por IA local."
 msgstr "Narrative fantasy RPG with a Game Master powered by local AI."
 
-#: main/templates/main/base.html:22
+#: main/templates/main/base.html:24
 msgid "Saltar al contenido"
 msgstr "Skip to content"
 
@@ -1053,43 +1053,663 @@ msgstr "Open menu"
 msgid "Principal"
 msgstr "Main"
 
-#: main/templates/main/partials/_header.html:18
+#: main/templates/main/partials/_header.html:18 taller/templates/taller/base.html:19 taller/templates/taller/home.html:4
 msgid "Inicio"
 msgstr "Home"
 
-#: main/templates/main/partials/_header.html:25
+#: main/templates/main/partials/_header.html:21 taller/templates/taller/base.html:5
+msgid "Taller"
+msgstr "Workshop"
+
+#: main/templates/main/partials/_header.html:26
 msgid "Salir"
 msgstr "Log out"
 
-#: main/templates/main/partials/_header.html:27
+#: main/templates/main/partials/_header.html:28
 msgid "Iniciar sesión"
 msgstr "Log in"
 
-#: main/templates/main/partials/_header.html:28
+#: main/templates/main/partials/_header.html:29
 msgid "Registrarse"
 msgstr "Sign up"
 
-#: accounts/forms.py:9
-msgid "La imagen es demasiado grande. Máximo: %(mb)s MB."
-msgstr "The image is too large. Maximum: %(mb)s MB."
+#: taller/templates/taller/asset_form.html:4 taller/templates/taller/asset_form.html:10 taller/templates/taller/asset_form.html:34 taller/templates/taller/asset_list.html:12
+msgid "Subir imagen"
+msgstr "Upload image"
 
-#: accounts/forms.py:10
-msgid "La imagen tiene demasiada resolución. Redúcela o súbela en JPG."
-msgstr "The image resolution is too high. Make it smaller or upload it as a JPG."
+#: taller/templates/taller/asset_form.html:9 taller/templates/taller/asset_list.html:4 taller/templates/taller/asset_list.html:10 taller/templates/taller/base.html:21
+msgid "Imágenes"
+msgstr "Images"
 
-#: accounts/forms.py:11
-msgid "Usa una imagen JPG, PNG, WebP o GIF."
-msgstr "Use a JPG, PNG, WebP or GIF image."
+#: taller/templates/taller/asset_form.html:12
+msgid "Todas las imágenes"
+msgstr "All images"
+
+#: taller/templates/taller/asset_form.html:28
+msgid "JPG, PNG, WebP o GIF de hasta 5 MB. Se guarda en WebP, sin metadatos y con 4096 px de lado como mucho."
+msgstr "JPG, PNG, WebP or GIF up to 5 MB. It is stored as WebP, without metadata and at most 4096 px per side."
+
+#: taller/templates/taller/asset_form.html:34 taller/templates/taller/item_form.html:53 taller/templates/taller/place_form.html:85 taller/templates/taller/place_form.html:128
+msgid "Guardar"
+msgstr "Save"
+
+#: taller/templates/taller/asset_form.html:41
+msgid "Dónde se usa"
+msgstr "Where it is used"
+
+#: taller/templates/taller/asset_form.html:44
+msgid "Mapa de"
+msgstr "Map of"
+
+#: taller/templates/taller/asset_form.html:45
+msgid "Ilustración de"
+msgstr "Illustration of"
+
+#: taller/templates/taller/asset_form.html:46
+msgid "Imagen del objeto"
+msgstr "Image of the item"
+
+#: taller/templates/taller/asset_form.html:49
+msgid "En ningún sitio todavía."
+msgstr "Nowhere yet."
+
+#: taller/templates/taller/asset_form.html:53
+msgid "Borrar imagen"
+msgstr "Delete image"
+
+#: taller/templates/taller/asset_list.html:9 taller/templates/taller/home.html:9 taller/templates/taller/item_list.html:9 taller/templates/taller/place_list.html:9
+msgid "Taller del autor"
+msgstr "Author's workshop"
+
+#: taller/templates/taller/asset_list.html:15
+msgid "Una misma imagen sirve para varios lugares u objetos: súbela una vez y elígela donde haga falta."
+msgstr "One image can serve several places or items: upload it once and pick it wherever you need it."
+
+#: taller/templates/taller/asset_list.html:17 taller/templates/taller/item_list.html:17
+msgid "Filtrar por tipo"
+msgstr "Filter by type"
+
+#: taller/templates/taller/asset_list.html:18
+msgid "Todas"
+msgstr "All"
+
+#: taller/templates/taller/asset_list.html:35
+msgid "No hay imágenes de este tipo."
+msgstr "There are no images of this type."
+
+#: taller/templates/taller/base.html:18
+msgid "Secciones del taller"
+msgstr "Workshop sections"
+
+#: taller/templates/taller/base.html:20 taller/templates/taller/place_form.html:11 taller/templates/taller/place_list.html:4 taller/templates/taller/place_list.html:10
+msgid "Lugares"
+msgstr "Places"
+
+#: taller/templates/taller/base.html:22 taller/templates/taller/item_form.html:9 taller/templates/taller/item_list.html:4 taller/templates/taller/item_list.html:10
+msgid "Objetos"
+msgstr "Items"
+
+#: taller/templates/taller/base.html:23 taller/templates/taller/place_form.html:181 taller/templates/taller/shop_form.html:11 taller/templates/taller/shop_list.html:4
+msgid "Tiendas"
+msgstr "Shops"
+
+#: taller/templates/taller/base.html:24 taller/templates/taller/scenario_form.html:9 taller/templates/taller/scenario_list.html:4 taller/templates/taller/scenario_list.html:10
+msgid "Escenarios"
+msgstr "Scenarios"
+
+#: taller/templates/taller/home.html:10
+msgid "Tu mundo"
+msgstr "Your world"
+
+#: taller/templates/taller/home.html:16
+msgid "lugares"
+msgstr "places"
+
+#: taller/templates/taller/home.html:17
+msgid "caminos"
+msgstr "paths"
+
+#: taller/templates/taller/home.html:18
+msgid "imágenes"
+msgstr "images"
+
+#: taller/templates/taller/home.html:19
+msgid "objetos"
+msgstr "items"
+
+#: taller/templates/taller/home.html:20
+msgid "tiendas"
+msgstr "shops"
+
+#: taller/templates/taller/home.html:21
+msgid "escenarios"
+msgstr "scenarios"
+
+#: taller/templates/taller/home.html:25 taller/templates/taller/place_form.html:4 taller/templates/taller/place_form.html:12 taller/templates/taller/place_list.html:12
+msgid "Nuevo lugar"
+msgstr "New place"
+
+#: taller/templates/taller/home.html:27 taller/templates/taller/item_form.html:4 taller/templates/taller/item_form.html:10 taller/templates/taller/item_list.html:12
+msgid "Nuevo objeto"
+msgstr "New item"
+
+#: taller/templates/taller/home.html:28 taller/templates/taller/shop_form.html:4 taller/templates/taller/shop_form.html:12 taller/templates/taller/shop_list.html:12
+msgid "Nueva tienda"
+msgstr "New shop"
+
+#: taller/templates/taller/home.html:32
+msgid "Pendiente de revisar"
+msgstr "Waiting for review"
+
+#: taller/templates/taller/home.html:39
+msgid "y %(n)s más"
+msgid_plural "y %(n)s más"
+msgstr[0] "and %(n)s more"
+msgstr[1] "and %(n)s more"
+
+#: taller/templates/taller/home.html:43
+msgid "Nada pendiente: todo lo que hay está completo."
+msgstr "Nothing pending: everything there is is complete."
+
+#: taller/templates/taller/home.html:48
+msgid "Todo el mundo se edita aquí. El admin queda para casos raros, como cambiar muchos a la vez."
+msgstr "The whole world is edited here. The admin is left for rare cases, like changing many at once."
+
+#: taller/templates/taller/home.html:48
+msgid "Abrir el admin del mundo"
+msgstr "Open the world admin"
+
+#: taller/templates/taller/item_form.html:12
+msgid "Todos los objetos"
+msgstr "All items"
+
+#: taller/templates/taller/item_form.html:21
+msgid "Qué es"
+msgstr "What it is"
+
+#: taller/templates/taller/item_form.html:22
+msgid "Su tipo y su mecánica no se pueden cambiar: crea otro objeto con lo nuevo."
+msgstr "Its type and mechanics can’t be changed: create another item with the new ones."
+
+#: taller/templates/taller/item_form.html:37 taller/templates/taller/place_form.html:57 taller/templates/taller/scenario_form.html:30 taller/templates/taller/shop_form.html:38
+msgid "Textos"
+msgstr "Texts"
+
+#: taller/templates/taller/item_form.html:46 taller/forms.py:310 world/forms.py:74
+msgid "Imagen"
+msgstr "Image"
+
+#: taller/templates/taller/item_form.html:47
+msgid "Se elige entre las imágenes de tipo «Objeto» de la biblioteca."
+msgstr "Chosen from the “Item” images in the library."
+
+#: taller/templates/taller/item_form.html:47 taller/templates/taller/place_form.html:67
+msgid "Abrir la biblioteca"
+msgstr "Open the library"
+
+#: taller/templates/taller/item_form.html:52 taller/templates/taller/place_form.html:84 taller/templates/taller/scenario_form.html:39 taller/templates/taller/shop_form.html:48
+msgid "Descartar cambios"
+msgstr "Discard changes"
+
+#: taller/templates/taller/item_form.html:53
+msgid "Crear objeto"
+msgstr "Create item"
+
+#: taller/templates/taller/item_form.html:60 taller/templates/taller/place_form.html:92
+msgid "Así se ve en la partida"
+msgstr "How it looks in the game"
+
+#: taller/templates/taller/item_form.html:72
+msgid "Dónde se vende"
+msgstr "Where it’s sold"
+
+#: taller/templates/taller/item_form.html:80
+msgid "En ninguna tienda. Se pone a la venta desde la ficha de una tienda."
+msgstr "In no shop. It’s put up for sale from a shop’s page."
+
+#: taller/templates/taller/item_form.html:85 taller/templates/taller/scenario_form.html:65
+msgid "En las partidas"
+msgstr "In games"
+
+#: taller/templates/taller/item_form.html:87 taller/views/items.py:29
+msgid "Lo lleva %(n)s héroe."
+msgid_plural "Lo llevan %(n)s héroes."
+msgstr[0] "%(n)s hero carries it."
+msgstr[1] "%(n)s heroes carry it."
+
+#: taller/templates/taller/item_form.html:87
+msgid "%(n)s lo lleva puesto."
+msgid_plural "%(n)s lo llevan puesto."
+msgstr[0] "%(n)s is wearing it."
+msgstr[1] "%(n)s are wearing it."
+
+#: taller/templates/taller/item_form.html:89
+msgid "Ningún héroe lo lleva."
+msgstr "No hero carries it."
+
+#: taller/templates/taller/item_form.html:93 taller/templates/taller/place_form.html:198 taller/templates/taller/scenario_form.html:71
+msgid "No se puede borrar:"
+msgstr "It can’t be deleted:"
+
+#: taller/templates/taller/item_form.html:96 taller/templates/taller/item_form.html:100
+msgid "Borrar el objeto"
+msgstr "Delete the item"
+
+#: taller/templates/taller/item_form.html:97
+msgid "Desaparece del catálogo. Nadie lo lleva ni se vende en ninguna tienda."
+msgstr "It disappears from the catalog. Nobody carries it and no shop sells it."
+
+#: taller/templates/taller/item_list.html:15
+msgid "El catálogo: cada objeto sirve para cualquier tienda y cualquier partida. Las armas, armaduras y escudos sacan su mecánica del manual."
+msgstr "The catalog: every item works for any shop and any game. Weapons, armor and shields take their mechanics from the manual."
+
+#: taller/templates/taller/item_list.html:18
+msgid "Todos"
+msgstr "All"
+
+#: taller/templates/taller/item_list.html:32
+msgid "Pack de inicio"
+msgstr "Starting pack"
+
+#: taller/templates/taller/item_list.html:33
+msgid "En %(n)s tienda"
+msgid_plural "En %(n)s tiendas"
+msgstr[0] "In %(n)s shop"
+msgstr[1] "In %(n)s shops"
+
+#: taller/templates/taller/item_list.html:39
+msgid "No hay objetos de este tipo."
+msgstr "There are no items of this type."
+
+#: taller/templates/taller/partials/_zone_editor.html:3
+msgid "Zona marcada. Guarda para que se quede."
+msgstr "Area marked. Save to keep it."
+
+#: taller/templates/taller/partials/_zone_editor.html:3
+msgid "Zona quitada. Guarda para que se quede así."
+msgstr "Area removed. Save to keep it that way."
+
+#: taller/templates/taller/partials/_zone_editor.html:17
+msgid "Quitar la zona"
+msgstr "Remove the area"
+
+#: taller/templates/taller/place_form.html:14
+msgid "Todos los lugares"
+msgstr "All places"
+
+#: taller/templates/taller/place_form.html:24 taller/templates/taller/shop_form.html:24
+msgid "Qué es y dónde está"
+msgstr "What it is and where it is"
+
+#: taller/templates/taller/place_form.html:34
+msgid "Su zona en el mapa"
+msgstr "Its area on the map"
+
+#: taller/templates/taller/place_form.html:36
+msgid "Arrastra sobre el mapa de %(place)s para marcar dónde está. Las zonas con borde discontinuo son las de otros lugares."
+msgstr "Drag on the map of %(place)s to mark where it is. Areas with a dashed border belong to other places."
+
+#: taller/templates/taller/place_form.html:40
+msgid "Medidas exactas"
+msgstr "Exact measurements"
+
+#: taller/templates/taller/place_form.html:41
+msgid "Fracciones del ancho y del alto del mapa, de 0 a 1: x e y son la esquina de arriba a la izquierda."
+msgstr "Fractions of the map's width and height, from 0 to 1: x and y are the top-left corner."
+
+#: taller/templates/taller/place_form.html:50
+msgid "El lugar de fuera no tiene mapa propio, así que aquí no se puede marcar la zona. Dale un mapa a ese lugar para marcar en él los de dentro."
+msgstr "The place outside has no map of its own, so the area can't be marked here. Give that place a map to mark the places inside it."
+
+#: taller/templates/taller/place_form.html:52
+msgid "No está dentro de ningún lugar: su zona se marcaría en el mapa del lugar de fuera."
+msgstr "It isn't inside any place: its area would be marked on the map of the place outside."
+
+#: taller/templates/taller/place_form.html:67
+msgid "Se eligen de la biblioteca de imágenes."
+msgstr "They are picked from the image library."
+
+#: taller/templates/taller/place_form.html:75
+msgid "Movimiento y orden"
+msgstr "Movement and order"
+
+#: taller/templates/taller/place_form.html:80
+msgid "Los caminos a otros lugares se añaden después de crearlo."
+msgstr "Paths to other places are added after creating it."
+
+#: taller/templates/taller/place_form.html:85
+msgid "Crear lugar"
+msgstr "Create place"
+
+#: taller/templates/taller/place_form.html:96
+msgid "Sin mapa: ni propio ni con zona en el de fuera."
+msgstr "No map: neither its own nor an area on the one outside."
+
+#: taller/templates/taller/place_form.html:105
+msgid "En una región o un reino no se puede estar: los caminos unen los lugares de dentro."
+msgstr "Nobody can be in a region or a kingdom: paths join the places inside them."
+
+#: taller/templates/taller/place_form.html:107
+msgid "Adónde se puede ir desde aquí: lo mismo que verá el jugador."
+msgstr "Where you can go from here: the same as the player will see."
+
+#: taller/templates/taller/place_form.html:114
+msgid "Lugar de fuera"
+msgstr "Place outside"
+
+#: taller/templates/taller/place_form.html:114
+msgid "Dentro"
+msgstr "Inside"
+
+#: taller/templates/taller/place_form.html:114
+msgid "Camino"
+msgstr "Path"
+
+#: taller/templates/taller/place_form.html:118
+msgid "No cuenta: lleva a una región o un reino."
+msgstr "Doesn't count: it leads to a region or a kingdom."
+
+#: taller/templates/taller/place_form.html:118
+msgid "No cuenta: hay una manera más corta de llegar ahí."
+msgstr "Doesn't count: there is a shorter way to get there."
+
+#: taller/templates/taller/place_form.html:126
+msgid "Minutos de viaje hasta %(place)s"
+msgstr "Travel minutes to %(place)s"
+
+#: taller/templates/taller/place_form.html:127
+msgid "min"
+msgstr "min"
+
+#: taller/templates/taller/place_form.html:135
+msgid "el camino a %(place)s"
+msgstr "the path to %(place)s"
+
+#: taller/templates/taller/place_form.html:140
+msgid "Se cambia en «Minutos para entrar o salir», en esta ficha."
+msgstr "Changed in “Minutes to go in or out”, on this page."
+
+#: taller/templates/taller/place_form.html:142
+msgid "Se cambia en «Minutos para entrar o salir», en su ficha."
+msgstr "Changed in “Minutes to go in or out”, on its page."
+
+#: taller/templates/taller/place_form.html:148
+msgid "Sin salida: desde aquí no se puede ir a ningún sitio. Añade un camino o ponlo dentro de otro lugar."
+msgstr "No way out: you can’t go anywhere from here. Add a path or put it inside another place."
+
+#: taller/templates/taller/place_form.html:153
+msgid "Camino nuevo"
+msgstr "New path"
+
+#: taller/templates/taller/place_form.html:158
+msgid "Añadir camino"
+msgstr "Add path"
+
+#: taller/templates/taller/place_form.html:160
+msgid "No queda ningún lugar al que llevar un camino desde aquí."
+msgstr "There is no place left to lead a path to from here."
+
+#: taller/templates/taller/place_form.html:168
+msgid "Lo que hay dentro"
+msgstr "What is inside"
+
+#: taller/templates/taller/place_form.html:174
+msgid "Nada todavía."
+msgstr "Nothing yet."
+
+#: taller/templates/taller/place_form.html:176 taller/templates/taller/place_list.html:28
+msgid "Lugar dentro"
+msgstr "Place inside"
+
+#: taller/templates/taller/place_form.html:187
+msgid "Ninguna."
+msgstr "None."
+
+#: taller/templates/taller/place_form.html:189
+msgid "Tienda aquí"
+msgstr "Shop here"
+
+#: taller/templates/taller/place_form.html:195 taller/templates/taller/place_form.html:203 taller/templates/taller/place_form.html:213
+msgid "Borrar el lugar"
+msgstr "Delete the place"
+
+#: taller/templates/taller/place_form.html:204
+msgid "Desaparece del mundo, con su camino."
+msgid_plural "Desaparece del mundo, con sus %(n)s caminos."
+msgstr[0] "It disappears from the world, along with its path."
+msgstr[1] "It disappears from the world, along with its %(n)s paths."
+
+#: taller/templates/taller/place_form.html:204
+msgid "Desaparece del mundo."
+msgstr "It disappears from the world."
+
+#: taller/templates/taller/place_form.html:204
+msgid "Sus imágenes se quedan en la biblioteca."
+msgstr "Its images stay in the library."
+
+#: taller/templates/taller/place_form.html:207
+msgid "Se quedarán sin salida (ahora no hay partidas allí):"
+msgstr "These will be left with no way out (no games are there now):"
+
+#: taller/templates/taller/place_list.html:15
+msgid "Cada lugar está dentro de otro: la península, sus reinos, sus ciudades, sus edificios y sus estancias. Un lugar con mapa propio es donde se marcan los de dentro."
+msgstr "Every place is inside another: the peninsula, its kingdoms, its towns, its buildings and their rooms. A place with its own map is where the places inside it are marked."
+
+#: taller/templates/taller/place_list.html:26 taller/forms.py:144
+msgid "Mapa propio"
+msgstr "Own map"
+
+#: taller/templates/taller/place_list.html:27
+msgid "Marcado en el mapa"
+msgstr "Marked on the map"
+
+#: taller/templates/taller/place_list.html:34
+msgid "Aún no hay lugares."
+msgstr "There are no places yet."
+
+#: taller/templates/taller/place_list.html:34
+msgid "Empieza por el más grande: la península, con su mapa."
+msgstr "Start with the largest one: the peninsula, with its map."
+
+#: taller/templates/taller/scenario_form.html:4 taller/templates/taller/scenario_form.html:10 taller/templates/taller/scenario_list.html:12
+msgid "Nuevo escenario"
+msgstr "New scenario"
+
+#: taller/templates/taller/scenario_form.html:12
+msgid "Todos los escenarios"
+msgstr "All scenarios"
+
+#: taller/templates/taller/scenario_form.html:21
+msgid "Qué es y dónde empieza"
+msgstr "What it is and where it starts"
+
+#: taller/templates/taller/scenario_form.html:40
+msgid "Crear escenario"
+msgstr "Create scenario"
+
+#: taller/templates/taller/scenario_form.html:47
+msgid "Así empieza la partida"
+msgstr "How the game starts"
+
+#: taller/templates/taller/scenario_form.html:52
+msgid "El héroe aparece en %(place)s."
+msgstr "The hero appears in %(place)s."
+
+#: taller/templates/taller/scenario_form.html:53
+msgid "Desde allí puede ir a:"
+msgstr "From there they can go to:"
+
+#: taller/templates/taller/scenario_form.html:59
+msgid "Sin salida: quien empiece aquí no podrá ir a ningún sitio. Añade un camino a ese lugar o ponlo dentro de otro."
+msgstr "No way out: whoever starts here won’t be able to go anywhere. Add a path to that place or put it inside another one."
+
+#: taller/templates/taller/scenario_form.html:61 taller/templates/taller/shop_form.html:125
+msgid "Abrir el lugar"
+msgstr "Open the place"
+
+#: taller/templates/taller/scenario_form.html:66
+msgid "Las partidas nuevas empiezan en este escenario."
+msgstr "New games start in this scenario."
+
+#: taller/templates/taller/scenario_form.html:67
+msgid "%(n)s partida es de este escenario."
+msgid_plural "%(n)s partidas son de este escenario."
+msgstr[0] "%(n)s game belongs to this scenario."
+msgstr[1] "%(n)s games belong to this scenario."
+
+#: taller/templates/taller/scenario_form.html:68
+msgid "Su clave es"
+msgstr "Its key is"
+
+#: taller/templates/taller/scenario_form.html:74 taller/templates/taller/scenario_form.html:78
+msgid "Borrar el escenario"
+msgstr "Delete the scenario"
+
+#: taller/templates/taller/scenario_form.html:75
+msgid "Ninguna partida es de este escenario. El lugar donde empieza no se toca."
+msgstr "No game belongs to this scenario. The place where it starts is left untouched."
+
+#: taller/templates/taller/scenario_list.html:15
+msgid "Un escenario es el punto de partida de una aventura: el lugar donde empieza la partida. Cada partida guarda la clave de su escenario."
+msgstr "A scenario is the starting point of an adventure: the place where the game begins. Each game keeps the key of its scenario."
+
+#: taller/templates/taller/scenario_list.html:19
+msgid "Las partidas nuevas empiezan en el escenario de clave «%(default)s», y no existe: empiezan sin lugar, solo con la imagen fija."
+msgstr "New games start in the scenario with the key “%(default)s”, and it doesn’t exist: they start with no place, only the fixed image."
+
+#: taller/templates/taller/scenario_list.html:20
+msgid "Crearlo"
+msgstr "Create it"
+
+#: taller/templates/taller/scenario_list.html:30
+msgid "Empieza en %(place)s"
+msgstr "Starts in %(place)s"
+
+#: taller/templates/taller/scenario_list.html:30
+msgid "%(n)s partida"
+msgid_plural "%(n)s partidas"
+msgstr[0] "%(n)s game"
+msgstr[1] "%(n)s games"
+
+#: taller/templates/taller/scenario_list.html:33
+msgid "Partidas nuevas"
+msgstr "New games"
+
+#: taller/templates/taller/scenario_list.html:34
+msgid "Sin salida"
+msgstr "No way out"
+
+#: taller/templates/taller/scenario_list.html:40
+msgid "Aún no hay escenarios."
+msgstr "There are no scenarios yet."
+
+#: taller/templates/taller/scenario_list.html:40
+msgid "Crea antes el lugar donde empieza la aventura."
+msgstr "First create the place where the adventure starts."
+
+#: taller/templates/taller/shop_form.html:14
+msgid "Todas las tiendas"
+msgstr "All shops"
+
+#: taller/templates/taller/shop_form.html:44
+msgid "Lo que vende se añade después de crearla."
+msgstr "What it sells is added after creating it."
+
+#: taller/templates/taller/shop_form.html:49
+msgid "Crear tienda"
+msgstr "Create shop"
+
+#: taller/templates/taller/shop_form.html:66
+msgid "su valor"
+msgstr "its value"
+
+#: taller/templates/taller/shop_form.html:66
+msgid "sin límite"
+msgstr "no limit"
+
+#: taller/templates/taller/shop_form.html:66
+msgid "%(n)s por partida"
+msgstr "%(n)s per game"
+
+#: taller/templates/taller/shop_form.html:67
+msgid "Lo compra por %(price)s"
+msgstr "Buys it for %(price)s"
+
+#: taller/templates/taller/shop_form.html:73
+msgid "Cambiar"
+msgstr "Change"
+
+#: taller/templates/taller/shop_form.html:95
+msgid "No vende nada todavía: en la partida se verá vacía."
+msgstr "It sells nothing yet: in the game it will look empty."
+
+#: taller/templates/taller/shop_form.html:101 taller/templates/taller/shop_form.html:109
+msgid "Poner a la venta"
+msgstr "Put up for sale"
+
+#: taller/templates/taller/shop_form.html:111
+msgid "Ya vende todo el catálogo."
+msgstr "It already sells the whole catalog."
+
+#: taller/templates/taller/shop_form.html:122
+msgid "En la partida"
+msgstr "In the game"
+
+#: taller/templates/taller/shop_form.html:123
+msgid "Quien esté en %(place)s la ve en «Comercio» y entra con un botón."
+msgstr "Whoever is in %(place)s sees it under “Trade” and goes in with a button."
+
+#: taller/templates/taller/shop_form.html:124
+msgid "Compra objetos al jugador por la mitad de su valor."
+msgstr "It buys items from the player for half their value."
+
+#: taller/templates/taller/shop_form.html:124
+msgid "Solo vende: no compra nada al jugador."
+msgstr "It only sells: it buys nothing from the player."
+
+#: taller/templates/taller/shop_form.html:130
+msgid "Cerrar la tienda"
+msgstr "Close the shop"
+
+#: taller/templates/taller/shop_form.html:132 taller/templates/taller/shop_form.html:136
+msgid "Borrar la tienda"
+msgstr "Delete the shop"
+
+#: taller/templates/taller/shop_form.html:133
+msgid "Se va con todo lo que vende. Lo que los héroes ya le compraron se lo quedan."
+msgstr "Everything it sells goes with it. Heroes keep what they already bought there."
+
+#: taller/templates/taller/shop_list.html:15
+msgid "Cada comerciante está en un lugar y vende objetos del catálogo, con su precio y sus existencias. Cada partida empieza con todas sus existencias."
+msgstr "Each merchant is in a place and sells items from the catalog, with their price and stock. Every game starts with all of the stock."
+
+#: taller/templates/taller/shop_list.html:23
+msgid "%(n)s artículo"
+msgid_plural "%(n)s artículos"
+msgstr[0] "%(n)s article"
+msgstr[1] "%(n)s articles"
+
+#: taller/templates/taller/shop_list.html:26
+msgid "Compra"
+msgstr "Buys"
+
+#: taller/templates/taller/shop_list.html:27
+msgid "Vacía"
+msgstr "Empty"
+
+#: taller/templates/taller/shop_list.html:33
+msgid "Aún no hay tiendas."
+msgstr "There are no shops yet."
+
+#: taller/templates/taller/shop_list.html:33
+msgid "Una tienda está en un lugar concreto: un pueblo, una posada, un mercado…"
+msgstr "A shop is in a particular place: a village, an inn, a market…"
 
 #: accounts/forms.py:12
-msgid "No se ha podido leer la imagen. Prueba con otra."
-msgstr "The image could not be read. Try another one."
-
-#: accounts/forms.py:17
 msgid "Foto"
 msgstr "Photo"
 
-#: accounts/forms.py:19
+#: accounts/forms.py:14
 msgid "Quitar la foto"
 msgstr "Remove photo"
 
@@ -1445,6 +2065,22 @@ msgstr "Attribute points spent."
 msgid "De 1 a %(max)d unidades de una vez."
 msgstr "From 1 to %(max)d units at a time."
 
+#: main/images.py:37
+msgid "La imagen es demasiado grande. Máximo: %(mb)s MB."
+msgstr "The image is too large. Maximum: %(mb)s MB."
+
+#: main/images.py:38
+msgid "La imagen tiene demasiada resolución. Redúcela o súbela en JPG."
+msgstr "The image resolution is too high. Make it smaller or upload it as a JPG."
+
+#: main/images.py:39
+msgid "Usa una imagen JPG, PNG, WebP o GIF."
+msgstr "Use a JPG, PNG, WebP or GIF image."
+
+#: main/images.py:40
+msgid "No se ha podido leer la imagen. Prueba con otra."
+msgstr "The image could not be read. Try another one."
+
 #: main/js_strings.py:11
 msgid "Las reglas deciden y el Maestro de Juego escribe"
 msgstr "The rules decide and the Game Master writes"
@@ -1464,6 +2100,610 @@ msgstr "Choose Mind or Dexterity: +2."
 #: main/js_strings.py:16
 msgid "Ya tienes +1 a Destreza; elige otro atributo para el segundo +1."
 msgstr "You already have +1 Dexterity; choose another attribute for the second +1."
+
+#: taller/forms.py:103
+msgid "Ya hay otro con esa clave."
+msgstr "There is already another one with that key."
+
+#: taller/forms.py:137
+msgid "Ya hay un lugar con esa clave."
+msgstr "There is already a place with that key."
+
+#: taller/forms.py:301
+msgid "Ya hay un objeto con esa clave."
+msgstr "There is already an item with that key."
+
+#: taller/forms.py:379
+msgid "Ya hay una tienda con esa clave."
+msgstr "There is already a shop with that key."
+
+#: taller/forms.py:400
+msgid "Precio"
+msgstr "Price"
+
+#: taller/forms.py:400
+msgid "Existencias"
+msgstr "Stock"
+
+#: taller/forms.py:401
+msgid "Vacío: el valor del objeto."
+msgstr "Empty: the item’s value."
+
+#: taller/forms.py:402
+msgid "Unidades que tiene en cada partida al empezar. Vacío: sin límite."
+msgstr "Units it has in each game at the start. Empty: no limit."
+
+#: taller/forms.py:442
+msgid "Ya hay un escenario con esa clave."
+msgstr "There is already a scenario with that key."
+
+#: taller/forms.py:139 taller/forms.py:303 world/forms.py:69
+msgid "Tipo"
+msgstr "Type"
+
+#: taller/forms.py:140
+msgid "Dentro de"
+msgstr "Inside"
+
+#: taller/forms.py:141
+msgid "— Ninguno: está fuera de todo —"
+msgstr "— None: it is outside everything —"
+
+#: taller/forms.py:142 world/forms.py:61
+msgid "Ilustración"
+msgstr "Illustration"
+
+#: taller/forms.py:143
+msgid "— La del lugar de fuera —"
+msgstr "— The one of the place outside —"
+
+#: taller/forms.py:145
+msgid "— Sin mapa —"
+msgstr "— No map —"
+
+#: taller/forms.py:153 taller/forms.py:316 taller/forms.py:387 taller/forms.py:451
+msgid "Nombre"
+msgstr "Name"
+
+#: taller/forms.py:153 taller/forms.py:316 taller/forms.py:387 taller/forms.py:451
+msgid "Nombre en inglés"
+msgstr "Name in English"
+
+#: taller/forms.py:154 taller/forms.py:316 taller/forms.py:388 taller/forms.py:452
+msgid "Descripción"
+msgstr "Description"
+
+#: taller/forms.py:154 taller/forms.py:317 taller/forms.py:388 taller/forms.py:452
+msgid "Descripción en inglés"
+msgstr "Description in English"
+
+#: taller/forms.py:155
+msgid "Minutos para entrar o salir"
+msgstr "Minutes to go in or out"
+
+#: taller/forms.py:155
+msgid "Orden"
+msgstr "Order"
+
+#: taller/forms.py:156
+msgid "ancho"
+msgstr "width"
+
+#: taller/forms.py:156
+msgid "alto"
+msgstr "height"
+
+#: taller/forms.py:159
+msgid "Lo que se ve al llegar. Es lo que el narrador cuenta del sitio."
+msgstr "What you see when you arrive. It is what the narrator tells about the place."
+
+#: taller/forms.py:160
+msgid "Lo que se tarda en ir de aquí al lugar de fuera, o al revés."
+msgstr "How long it takes to go from here to the place outside, or the other way round."
+
+#: taller/forms.py:161
+msgid "Para ordenar los lugares de dentro de uno mismo: primero los números bajos."
+msgstr "To sort the places inside the same one: lower numbers first."
+
+#: taller/forms.py:230
+msgid "Hasta"
+msgstr "To"
+
+#: taller/forms.py:231
+msgid "— Elige adónde lleva —"
+msgstr "— Choose where it leads —"
+
+#: taller/forms.py:236 taller/forms.py:252
+msgid "Minutos de viaje"
+msgstr "Travel minutes"
+
+#: taller/forms.py:237
+msgid "Lo que se tarda en llegar, en un sentido o en el otro."
+msgstr "How long it takes to get there, one way or the other."
+
+#: taller/forms.py:267
+msgid "CA +%(n)s"
+msgstr "AC +%(n)s"
+
+#: taller/forms.py:277
+msgid "— Ninguna: no es arma, armadura ni escudo —"
+msgstr "— None: it isn’t a weapon, armor or shield —"
+
+#: taller/forms.py:278
+msgid "Armas"
+msgstr "Weapons"
+
+#: taller/forms.py:279
+msgid "Armaduras"
+msgstr "Armor"
+
+#: taller/forms.py:280
+msgid "Escudos"
+msgstr "Shields"
+
+#: taller/forms.py:304
+msgid "Mecánica del manual"
+msgstr "Manual mechanics"
+
+#: taller/forms.py:306
+msgid "Solo armas, armaduras y escudos: de qué entrada del manual saca el daño o la CA."
+msgstr "Weapons, armor and shields only: which manual entry gives its damage or AC."
+
+#: taller/forms.py:308
+msgid "Es el precio si la tienda no pone otro. Al comprárselo al jugador, el comerciante paga la mitad."
+msgstr "It’s the price if the shop doesn’t set another. When buying it from the player, the merchant pays half."
+
+#: taller/forms.py:311
+msgid "— Un icono según el tipo —"
+msgstr "— An icon for its type —"
+
+#: taller/forms.py:338
+msgid "Está en los packs de inicio del manual: los héroes nuevos lo reciben con este tipo y esta mecánica."
+msgstr "It’s in the manual’s starting packs: new heroes get it with this type and these mechanics."
+
+#: taller/forms.py:381
+msgid "Dónde está"
+msgstr "Where it is"
+
+#: taller/forms.py:382 taller/forms.py:445
+msgid "— Elige el lugar —"
+msgstr "— Choose the place —"
+
+#: taller/forms.py:387
+msgid "Compra objetos al jugador"
+msgstr "Buys items from the player"
+
+#: taller/forms.py:389
+msgid "Lo que se ve al entrar: el comerciante y su tienda."
+msgstr "What you see on entering: the merchant and the shop."
+
+#: taller/forms.py:390
+msgid "Si no, en ella solo se compra."
+msgstr "If not, you can only buy there."
+
+#: taller/forms.py:408 world/forms.py:62
+msgid "Objeto"
+msgstr "Item"
+
+#: taller/forms.py:408
+msgid "— Elige un objeto —"
+msgstr "— Choose an item —"
+
+#: taller/forms.py:445
+msgid "Dónde empieza"
+msgstr "Where it starts"
+
+#: taller/forms.py:446
+msgid "Las partidas nuevas de este escenario empiezan aquí. Las que ya están en marcha no se mueven."
+msgstr "New games of this scenario start here. Games already under way don’t move."
+
+#: taller/forms.py:453
+msgid "De qué va, para ti y para otros autores. De momento no se ve en la partida."
+msgstr "What it’s about, for you and other authors. For now it isn’t shown in the game."
+
+#: taller/forms.py:262
+msgid "a dos manos"
+msgstr "two-handed"
+
+#: taller/forms.py:263
+msgid "a distancia"
+msgstr "ranged"
+
+#: taller/forms.py:342
+msgid "Lo llevan puesto %(n)s héroe(s): cambiarlo les cambiaría el equipo a mitad de partida."
+msgstr "%(n)s hero(es) are wearing it: changing it would change their gear in the middle of a game."
+
+#: taller/forms.py:55
+msgid "Fuera de todo"
+msgstr "Outside everything"
+
+#: taller/forms.py:109
+msgid "Clave"
+msgstr "Key"
+
+#: taller/forms.py:110
+msgid "Identificador fijo, en minúsculas y sin espacios. Si lo dejas vacío, sale del nombre. No se puede cambiar después."
+msgstr "Fixed identifier, lowercase and without spaces. If you leave it empty, it comes from the name. It can't be changed later."
+
+#: taller/forms.py:117
+msgid "«%(slug)s» no se puede usar como clave: elige otra."
+msgstr "“%(slug)s” can’t be used as a key: choose another."
+
+#: taller/review.py:69
+msgid "Las partidas nuevas no tienen dónde empezar"
+msgstr "New games have nowhere to start"
+
+#: taller/review.py:70
+msgid "No existe su escenario: empiezan sin lugar, solo con la imagen fija, y no pueden moverse ni comerciar. Créalo con esta clave."
+msgstr "Their scenario doesn’t exist: they start with no place, only the fixed image, and can’t move or trade. Create it with this key."
+
+#: taller/review.py:73
+msgid "Lugares sin salida"
+msgstr "Places with no way out"
+
+#: taller/review.py:74
+msgid "No se puede ir a ellos ni salir de ellos: añade un camino o ponlos dentro de otro lugar."
+msgstr "You can't go to them or leave them: add a path or put them inside another place."
+
+#: taller/review.py:76
+msgid "Lugares sin zona en el mapa"
+msgstr "Places without an area on the map"
+
+#: taller/review.py:77
+msgid "El lugar de fuera tiene mapa, pero en la partida no se verá dónde están."
+msgstr "The place outside has a map, but the game won't show where they are."
+
+#: taller/review.py:79
+msgid "Zonas en un mapa que ya no está"
+msgstr "Zones on a map that is gone"
+
+#: taller/review.py:80
+msgid "Al lugar de fuera se le quitó el mapa: no se ve dónde están. Al guardar su ficha, la zona se quita; o dale otro mapa al de fuera."
+msgstr "The outer place lost its map: you can’t see where they are. Saving their page removes the zone; or give the outer place another map."
+
+#: taller/review.py:83
+msgid "Nombres repetidos"
+msgstr "Repeated names"
+
+#: taller/review.py:84
+msgid "En el mismo sitio, en la misma tienda o en el catálogo, dos con el mismo nombre: en la partida no se distinguen. Cambia uno."
+msgstr "Two with the same name in the same place, the same shop or the catalog: in the game they can’t be told apart. Rename one."
+
+#: taller/review.py:89
+msgid "Lugares sin ilustración"
+msgstr "Places without an illustration"
+
+#: taller/review.py:90
+msgid "Ni propia ni del lugar de fuera: el chat usará la imagen del escenario."
+msgstr "Neither their own nor from the place outside: the chat will use the scenario's image."
+
+#: taller/review.py:92
+msgid "Tiendas sin nada a la venta"
+msgstr "Shops with nothing for sale"
+
+#: taller/review.py:93
+msgid "En la partida se puede entrar, pero no hay nada que comprar."
+msgstr "In the game you can go in, but there is nothing to buy."
+
+#: taller/review.py:95
+msgid "Sin traducir al inglés"
+msgstr "Not translated into English"
+
+#: taller/review.py:96
+msgid "Quien juegue en inglés verá estos textos en español."
+msgstr "Anyone playing in English will see these texts in Spanish."
+
+#: taller/review.py:100
+msgid "Imágenes sin usar"
+msgstr "Unused images"
+
+#: taller/review.py:101
+msgid "No pasa nada en el juego; quizá sobran."
+msgstr "Nothing happens in the game; maybe they are not needed."
+
+#: taller/views/assets.py:57 taller/views/assets.py:63
+msgid "Esta imagen se usa: quítasela antes a quien la tenga."
+msgstr "This image is in use: remove it first from whatever has it."
+
+#: taller/views/assets.py:67
+msgid "Imagen borrada: %(title)s."
+msgstr "Image deleted: %(title)s."
+
+#: taller/views/assets.py:32
+msgid "Imagen subida: %(title)s."
+msgstr "Image uploaded: %(title)s."
+
+#: taller/views/assets.py:42
+msgid "Guardado: %(title)s."
+msgstr "Saved: %(title)s."
+
+#: taller/views/common.py:45
+msgid "Alguien acaba de guardar algo que choca con esto (la misma clave o el mismo artículo). Revisa los datos y vuelve a guardar."
+msgstr "Someone just saved something that clashes with this (the same key or the same article). Check the details and save again."
+
+#: taller/views/items.py:27
+msgid "Está en los packs de inicio del manual: los héroes nuevos lo reciben."
+msgstr "It’s in the manual’s starting packs: new heroes get it."
+
+#: taller/views/items.py:31
+msgid "Se vende en alguna tienda: quítalo antes de ella."
+msgstr "A shop sells it: remove it from that shop first."
+
+#: taller/views/items.py:93
+msgid "Objeto borrado: %(item)s."
+msgstr "Item deleted: %(item)s."
+
+#: taller/views/items.py:60 taller/views/shops.py:105
+msgid "Guardado: %(item)s."
+msgstr "Saved: %(item)s."
+
+#: taller/views/items.py:91 taller/views/places.py:143
+msgid "Ahora mismo se usa: no se ha borrado."
+msgstr "It’s in use right now: it hasn’t been deleted."
+
+#: taller/views/places.py:145
+msgid "Lugar borrado: %(place)s."
+msgstr "Place deleted: %(place)s."
+
+#: taller/views/places.py:205
+msgid "Camino quitado: %(route)s."
+msgstr "Path removed: %(route)s."
+
+#: taller/views/places.py:147 taller/views/places.py:208 taller/views/places.py:107
+msgid "%(place)s se ha quedado sin salida: quien juegue allí no podrá irse."
+msgstr "%(place)s has been left with no way out: whoever is playing there won’t be able to leave."
+
+#: taller/views/places.py:180
+msgid "Camino añadido: %(route)s."
+msgstr "Path added: %(route)s."
+
+#: taller/views/places.py:192
+msgid "Guardado: %(route)s."
+msgstr "Saved: %(route)s."
+
+#: taller/views/places.py:98
+msgid "La zona de antes era del mapa de otro lugar y se ha quitado: márcala en el mapa nuevo."
+msgstr "The previous area belonged to another place's map and has been removed: mark it on the new map."
+
+#: taller/views/places.py:109
+msgid "Guardado: %(place)s."
+msgstr "Saved: %(place)s."
+
+#: taller/views/places.py:102
+msgid "Las zonas de lo que hay dentro (%(places)s) se marcaron en el mapa anterior: revísalas en el nuevo."
+msgstr "The zones of what is inside (%(places)s) were marked on the previous map: check them on the new one."
+
+#: taller/views/places.py:104
+msgid "Sin mapa propio, lo que hay dentro (%(places)s) ya no se ve en ningún mapa: dale otro o quítales la zona."
+msgstr "Without its own map, what is inside (%(places)s) no longer shows on any map: give it another one or remove their zones."
+
+#: taller/views/scenarios.py:73
+msgid "Escenario borrado: %(scenario)s."
+msgstr "Scenario deleted: %(scenario)s."
+
+#: taller/views/scenarios.py:45
+msgid "Guardado: %(scenario)s."
+msgstr "Saved: %(scenario)s."
+
+#: taller/views/shops.py:75
+msgid "Tienda borrada: %(shop)s."
+msgstr "Shop deleted: %(shop)s."
+
+#: taller/views/shops.py:118
+msgid "Ya no se vende: %(item)s."
+msgstr "No longer sold: %(item)s."
+
+#: taller/views/shops.py:48
+msgid "Guardado: %(shop)s."
+msgstr "Saved: %(shop)s."
+
+#: taller/views/shops.py:94
+msgid "A la venta: %(item)s."
+msgstr "For sale: %(item)s."
+
+#: world/forms.py:15
+msgid "mo"
+msgstr "gp"
+
+#: world/forms.py:15
+msgid "mp"
+msgstr "sp"
+
+#: world/forms.py:15
+msgid "mc"
+msgstr "cp"
+
+#: world/forms.py:45
+msgid "Es demasiado dinero."
+msgstr "That’s too much money."
+
+#: world/forms.py:61
+msgid "Mapa"
+msgstr "Map"
+
+#: world/forms.py:62
+msgid "Retrato"
+msgstr "Portrait"
+
+#: world/forms.py:74
+msgid "Título"
+msgstr "Title"
+
+#: world/forms.py:74
+msgid "Autoría y licencia"
+msgstr "Author and licence"
+
+#: world/forms.py:76
+msgid "Para encontrarla después: «Mapa de Villa del Roble»."
+msgstr "To find it later: “Map of Oak Village”."
+
+#: world/forms.py:77
+msgid "Quién la hizo y con qué licencia, si no es tuya."
+msgstr "Who made it and under which licence, if it isn't yours."
+
+#: world/models.py:497
+msgid "Ya hay un objeto llamado «%(name)s»: en las tiendas y en la bolsa no se distinguirían."
+msgstr "There is already an item called “%(name)s”: in shops and in the pouch they couldn’t be told apart."
+
+#: world/models.py:134
+msgid "Ya hay una imagen de este tipo llamada «%(name)s»: en los desplegables no se distinguirían."
+msgstr "There is already an image of this type called “%(name)s”: in the drop-downs they couldn’t be told apart."
+
+#: world/models.py:241
+msgid "Un lugar no puede estar dentro de sí mismo."
+msgstr "A place can't be inside itself."
+
+#: world/models.py:247
+msgid "La zona necesita las cuatro medidas (x, y, ancho y alto) o ninguna."
+msgstr "The area needs all four measurements (x, y, width and height) or none."
+
+#: world/models.py:291
+msgid "Dentro tiene regiones o reinos, que solo pueden estar dentro de otra región o reino."
+msgstr "It has regions or kingdoms inside, and those can only be inside another region or kingdom."
+
+#: world/models.py:546
+msgid "Está en los packs de inicio del manual, que cuentan con este tipo y esta mecánica (de ellos sale lo que llevan puesto los héroes nuevos). Crea otro objeto con lo nuevo."
+msgstr "It’s in the manual’s starting packs, which rely on this type and these mechanics (new heroes’ gear comes from them). Create another item with the new ones."
+
+#: world/models.py:636
+msgid "Se empieza en un lugar concreto, no en una región o un reino."
+msgstr "A game starts in a specific place, not in a region or a kingdom."
+
+#: world/models.py:637
+msgid "Ya hay un escenario llamado «%(name)s»: al elegirlo no se distinguirían."
+msgstr "There is already a scenario called “%(name)s”: when choosing one they couldn’t be told apart."
+
+#: world/models.py:650
+msgid "Las partidas nuevas empiezan en él."
+msgstr "New games start in it."
+
+#: world/models.py:127
+msgid "Es el mapa de: %(places)s. Quítaselo a esos lugares antes de cambiarle el tipo."
+msgstr "It is the map of: %(places)s. Remove it from those places before changing its type."
+
+#: world/models.py:243
+msgid "Una región o un reino solo puede estar dentro de otra región o reino."
+msgstr "A region or a kingdom can only be inside another region or kingdom."
+
+#: world/models.py:249
+msgid "Para marcar la zona, el lugar de fuera tiene que tener mapa propio."
+msgstr "To mark the area, the place outside must have its own map."
+
+#: world/models.py:255
+msgid "Ya hay un lugar llamado «%(name)s» en el mismo sitio: en la partida no se distinguirían."
+msgstr "There is already a place called “%(name)s” in the same spot: in the game they couldn’t be told apart."
+
+#: world/models.py:280
+msgid "tiene tiendas"
+msgstr "it has shops"
+
+#: world/models.py:282
+msgid "tiene caminos"
+msgstr "it has paths"
+
+#: world/models.py:284
+msgid "un escenario empieza en él"
+msgstr "a scenario starts there"
+
+#: world/models.py:286
+msgid "hay partidas en él"
+msgstr "there are games in it"
+
+#: world/models.py:296
+msgid "Así, %(places)s se quedaría sin ninguna salida y hay partidas allí: el héroe no podría irse. Añade antes un camino."
+msgstr "Like this, %(places)s would be left with no way out and there are games there: the hero couldn’t leave. Add a path first."
+
+#: world/models.py:341
+msgid "Tiene %(n)s lugar dentro: bórralo o llévalo a otro sitio antes."
+msgid_plural "Tiene %(n)s lugares dentro: bórralos o llévalos a otro sitio antes."
+msgstr[0] "It has %(n)s place inside: delete it or move it elsewhere first."
+msgstr[1] "It has %(n)s places inside: delete them or move them elsewhere first."
+
+#: world/models.py:345
+msgid "Hay %(n)s partida en él."
+msgid_plural "Hay %(n)s partidas en él."
+msgstr[0] "There is %(n)s game in it."
+msgstr[1] "There are %(n)s games in it."
+
+#: world/models.py:347
+msgid "El escenario «%(name)s» empieza en él: elige antes otro lugar de inicio."
+msgstr "The scenario “%(name)s” starts here: first choose another starting place for it."
+
+#: world/models.py:350
+msgid "Tiene %(n)s tienda: bórrala o llévala a otro lugar antes."
+msgid_plural "Tiene %(n)s tiendas: bórralas o llévalas a otro lugar antes."
+msgstr[0] "It has %(n)s shop: delete it or move it to another place first."
+msgstr[1] "It has %(n)s shops: delete them or move them to another place first."
+
+#: world/models.py:355
+msgid "%(places)s se quedaría sin ninguna salida y hay partidas allí: añade antes otro camino."
+msgstr "%(places)s would be left with no way out and there are games there: add another path first."
+
+#: world/models.py:436
+msgid "Un camino une dos lugares distintos."
+msgstr "A path joins two different places."
+
+#: world/models.py:438
+msgid "No hace falta un camino: entre un lugar y el de fuera ya se va con sus «minutos para entrar o salir»."
+msgstr "No path needed: a place and the one outside it are already joined by its “minutes to go in or out”."
+
+#: world/models.py:543
+msgid "Los packs de inicio del manual usan la clave «%(slug)s»: con otra, los héroes nuevos empezarían sin este objeto."
+msgstr "The manual’s starting packs use the key “%(slug)s”: with another one, new heroes would start without this item."
+
+#: world/models.py:552
+msgid "Lo llevan puesto %(n)s héroe(s): cambiar su tipo o su mecánica les cambiaría el equipo a mitad de partida. Crea otro objeto con lo nuevo."
+msgstr "%(n)s hero(es) are wearing it: changing its type or mechanics would change their gear in the middle of a game. Create another item with the new ones."
+
+#: world/models.py:574
+msgid "Una tienda está en un lugar concreto, no en una región o un reino."
+msgstr "A shop is in a particular place, not in a region or a kingdom."
+
+#: world/models.py:575
+msgid "Ya hay una tienda llamada «%(name)s» en este lugar: en la partida no se distinguirían."
+msgstr "There is already a shop called “%(name)s” in this place: in the game they couldn’t be told apart."
+
+#: world/models.py:641
+msgid "Las partidas lo buscan por su clave, «%(slug)s»: no se puede cambiar mientras alguna sea de este escenario o las nuevas empiecen en él."
+msgstr "Games look it up by its key, “%(slug)s”: it can’t change while any game belongs to this scenario or new games start in it."
+
+#: world/models.py:652
+msgid "Hay %(n)s partida de este escenario."
+msgid_plural "Hay %(n)s partidas de este escenario."
+msgstr[0] "There is %(n)s game of this scenario."
+msgstr[1] "There are %(n)s games of this scenario."
+
+#: world/models.py:252
+msgid "La zona tiene que caber entera en el mapa (fracciones de 0 a 1)."
+msgstr "The area has to fit entirely on the map (fractions from 0 to 1)."
+
+#: world/models.py:288
+msgid "No puede pasar a región ni a reino: %(uses)s, y en una región o un reino no se puede estar."
+msgstr "It can’t become a region or a kingdom: %(uses)s, and nobody can be in a region or a kingdom."
+
+#: world/models.py:432
+msgid "Los caminos unen lugares concretos, no regiones ni reinos."
+msgstr "Paths join actual places, not regions or kingdoms."
+
+#: world/models.py:444
+msgid "Ya hay un camino entre %(a)s y %(b)s, y se recorre en los dos sentidos."
+msgstr "There is already a path between %(a)s and %(b)s, and it works both ways."
+
+#: world/models.py:516
+msgid "Solo las armas, armaduras y escudos tienen mecánica."
+msgstr "Only weapons, armor and shields have mechanics."
+
+#: world/models.py:610
+msgid "Como mínimo %(floor)s mc: es lo que paga un comerciante al comprarlo, y por menos el jugador ganaría dinero comprando y volviendo a vender."
+msgstr "At least %(floor)s cp: that’s what a merchant pays when buying it, and for less the player would make money by buying and selling it back."
+
+#: world/models.py:515
+msgid "Elige la entrada del manual que corresponde a este tipo."
+msgstr "Choose the manual entry that matches this type."
+
+#: world/models.py:522
+msgid "Con este valor, un comerciante pagaría al comprarlo más de lo que cuesta en: %(shops)s. Sube antes esos precios (como mínimo %(floor)s mc)."
+msgstr "With this value, a merchant would pay more when buying it than it costs in: %(shops)s. Raise those prices first (at least %(floor)s cp)."
 
 #: engine:advertir_notar.name
 msgid "Advertir/Notar"

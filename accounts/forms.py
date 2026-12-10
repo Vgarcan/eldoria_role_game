@@ -2,20 +2,15 @@ from django import forms
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
 
-from .avatars import MAX_UPLOAD_BYTES, AvatarError, process_avatar
-from .models import User
+from main.images import ACCEPT
 
-AVATAR_ERRORS = {
-    'too_big': _('La imagen es demasiado grande. Máximo: %(mb)s MB.'),
-    'too_many_pixels': _('La imagen tiene demasiada resolución. Redúcela o súbela en JPG.'),
-    'format': _('Usa una imagen JPG, PNG, WebP o GIF.'),
-    'invalid': _('No se ha podido leer la imagen. Prueba con otra.'),
-}
+from .avatars import AvatarError, process_avatar
+from .models import User
 
 
 class ProfileSettingsForm(forms.ModelForm):
     avatar = forms.ImageField(label=_('Foto'), required=False,
-                              widget=forms.FileInput(attrs={'accept': 'image/jpeg,image/png,image/webp,image/gif'}))
+                              widget=forms.FileInput(attrs={'accept': ACCEPT}))
     remove_avatar = forms.BooleanField(label=_('Quitar la foto'), required=False)
     language = forms.ChoiceField(label=_('Idioma'), choices=settings.LANGUAGES, widget=forms.RadioSelect)
 
@@ -30,9 +25,7 @@ class ProfileSettingsForm(forms.ModelForm):
         try:
             return process_avatar(upload)
         except AvatarError as error:
-            raise forms.ValidationError(
-                AVATAR_ERRORS[error.code], code=error.code,
-                params={'mb': MAX_UPLOAD_BYTES // (1024 * 1024)}) from error
+            raise error.as_validation_error() from error
 
     def save(self, commit=True):
         user = super().save(commit=False)

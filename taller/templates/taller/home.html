@@ -1,0 +1,50 @@
+{% extends 'taller/base.html' %}
+{% load i18n ui taller %}
+
+{% block taller_title %}{% translate 'Inicio' %}{% endblock %}
+
+{% block taller %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">{% icon 'quill' %}{% translate 'Taller del autor' %}</p>
+      <h1>{% translate 'Tu mundo' %}</h1>
+    </div>
+  </div>
+
+  <ul class="taller-stats">
+    {# Cada número lleva a su sección, si se puede abrir. #}
+    <li>{% if user|has_perm:'world.view_place' %}<a href="{% url 'taller:place_list' %}"><b>{{ counts.places }}</b> {% translate 'lugares' %}</a>{% else %}<b>{{ counts.places }}</b> {% translate 'lugares' %}{% endif %}</li>
+    <li><b>{{ counts.routes }}</b> {% translate 'caminos' %}</li>
+    <li>{% if user|has_perm:'world.view_asset' %}<a href="{% url 'taller:asset_list' %}"><b>{{ counts.assets }}</b> {% translate 'imágenes' %}</a>{% else %}<b>{{ counts.assets }}</b> {% translate 'imágenes' %}{% endif %}</li>
+    <li>{% if user|has_perm:'world.view_item' %}<a href="{% url 'taller:item_list' %}"><b>{{ counts.items }}</b> {% translate 'objetos' %}</a>{% else %}<b>{{ counts.items }}</b> {% translate 'objetos' %}{% endif %}</li>
+    <li>{% if user|has_perm:'world.view_shop' %}<a href="{% url 'taller:shop_list' %}"><b>{{ counts.shops }}</b> {% translate 'tiendas' %}</a>{% else %}<b>{{ counts.shops }}</b> {% translate 'tiendas' %}{% endif %}</li>
+    <li>{% if user|has_perm:'world.view_scenario' %}<a href="{% url 'taller:scenario_list' %}"><b>{{ counts.scenarios }}</b> {% translate 'escenarios' %}</a>{% else %}<b>{{ counts.scenarios }}</b> {% translate 'escenarios' %}{% endif %}</li>
+  </ul>
+
+  <div class="taller-actions">
+    {% if user|has_perm:'world.add_place' %}<a class="btn btn--gold" href="{% url 'taller:place_create' %}">{% icon 'plus' %}{% translate 'Nuevo lugar' %}</a>{% endif %}
+    {% if user|has_perm:'world.add_asset' %}<a class="btn" href="{% url 'taller:asset_create' %}">{% icon 'camera' %}{% translate 'Subir imagen' %}</a>{% endif %}
+    {% if user|has_perm:'world.add_item' %}<a class="btn" href="{% url 'taller:item_create' %}">{% icon 'sword' %}{% translate 'Nuevo objeto' %}</a>{% endif %}
+    {% if user|has_perm:'world.add_shop' %}<a class="btn" href="{% url 'taller:shop_create' %}">{% icon 'pouch' %}{% translate 'Nueva tienda' %}</a>{% endif %}
+  </div>
+
+  <section class="panel ornate taller-review" aria-labelledby="titulo-revisar">
+    <h2 class="panel__title" id="titulo-revisar">{% icon 'eye' %}{% translate 'Pendiente de revisar' %}</h2>
+    {% for review, shown, more in reviews %}
+      <div class="taller-review__group" id="revisar-{{ review.code }}">
+        <h3>{{ review.title }} <span class="taller-count">{{ review.entries|length }}</span></h3>
+        <p class="panel__text">{{ review.consequence }}</p>
+        <ul class="taller-review__list">
+          {% for name, url in shown %}<li><a href="{{ url }}">{{ name }}</a></li>{% endfor %}
+          {% if more > 0 %}<li class="taller-review__more">{% blocktranslate count n=more %}y {{ n }} más{% plural %}y {{ n }} más{% endblocktranslate %}</li>{% endif %}
+        </ul>
+      </div>
+    {% empty %}
+      <p class="panel__text">{% translate 'Nada pendiente: todo lo que hay está completo.' %}</p>
+    {% endfor %}
+  </section>
+
+  {% if user.is_staff %}
+    <p class="taller-note">{% icon 'cog' %}{% translate 'Todo el mundo se edita aquí. El admin queda para casos raros, como cambiar muchos a la vez.' %} <a href="{% url 'admin:app_list' 'world' %}">{% translate 'Abrir el admin del mundo' %}</a></p>
+  {% endif %}
+{% endblock %}

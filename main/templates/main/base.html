@@ -16,6 +16,8 @@
   {% include 'main/partials/_styles.html' %}
   {# CSS específico de cada página #}
   {% block css %}{% endblock %}
+  {# El nivel de animación, el último para que mande (sobre todo en el móvil) #}
+  <link rel="stylesheet" href="{% static 'css/base/motion.css' %}">
 </head>
 <body class="surface-page {% block body_class %}{% endblock %}">
   {% include 'main/partials/_icons.html' %}

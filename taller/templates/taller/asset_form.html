@@ -1,0 +1,61 @@
+{% extends 'taller/base.html' %}
+{% load i18n ui taller %}
+
+{% block taller_title %}{% if asset %}{{ asset.title }}{% else %}{% translate 'Subir imagen' %}{% endif %}{% endblock %}
+
+{% block taller %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">{% icon 'camera' %}{% translate 'Imágenes' %}</p>
+      <h1>{% if asset %}{{ asset.title }}{% else %}{% translate 'Subir imagen' %}{% endif %}</h1>
+    </div>
+    <a class="btn btn--ghost btn--sm" href="{% url 'taller:asset_list' %}">{% icon 'arrow-left' %}{% translate 'Todas las imágenes' %}</a>
+  </div>
+
+  <div class="taller-layout">
+    <form class="form taller-layout__main" method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <section class="panel create-step">
+        {% if asset %}
+          <img class="taller-art taller-art--large" src="{{ asset.file.url }}" alt="" width="{{ asset.width }}" height="{{ asset.height }}">
+          <p class="helptext">{{ asset.width }} × {{ asset.height }} px</p>
+        {% endif %}
+        <div class="taller-fields">
+          <div class="field taller-fields__wide">{{ form.title.as_field_group }}</div>
+          <div class="field">{{ form.kind.as_field_group }}</div>
+          {% if form.file %}<div class="field taller-fields__wide">{{ form.file.as_field_group }}
+            <p class="helptext">{% translate 'JPG, PNG, WebP o GIF de hasta 5 MB. Se guarda en WebP, sin metadatos y con 4096 px de lado como mucho.' %}</p></div>{% endif %}
+          <div class="field taller-fields__wide">{{ form.credit.as_field_group }}</div>
+        </div>
+      </section>
+      <div class="form__actions form__actions--split">
+        <a class="btn btn--ghost" href="{% url 'taller:asset_list' %}">{% translate 'Cancelar' %}</a>
+        <button class="btn btn--gold btn--lg" type="submit">{% icon 'check' %}{% if asset %}{% translate 'Guardar' %}{% else %}{% translate 'Subir imagen' %}{% endif %}</button>
+      </div>
+    </form>
+
+    {% if asset %}
+      <aside class="taller-layout__side">
+        <section class="panel" aria-labelledby="titulo-usos">
+          <h2 class="panel__title" id="titulo-usos">{% icon 'pin' %}{% translate 'Dónde se usa' %}</h2>
+          {% if uses.maps or uses.images or uses.items %}
+            <ul class="panel-list">
+              {% for place in uses.maps %}<li>{% translate 'Mapa de' %} <a href="{% url 'taller:place_edit' place.slug %}">{{ place.display_name }}</a></li>{% endfor %}
+              {% for place in uses.images %}<li>{% translate 'Ilustración de' %} <a href="{% url 'taller:place_edit' place.slug %}">{{ place.display_name }}</a></li>{% endfor %}
+              {% for item in uses.items %}<li>{% translate 'Imagen del objeto' %} {{ item.display_name }}</li>{% endfor %}
+            </ul>
+          {% else %}
+            <p class="panel__text">{% translate 'En ningún sitio todavía.' %}</p>
+            {% if user|has_perm:'world.delete_asset' %}
+              <form method="post" action="{% url 'taller:asset_delete' asset.pk %}">
+                {% csrf_token %}
+                <button class="btn btn--sm btn--danger" type="submit">{% icon 'close' %}{% translate 'Borrar imagen' %}</button>
+              </form>
+            {% endif %}
+          {% endif %}
+        </section>
+      </aside>
+    {% endif %}
+  </div>
+{% endblock %}

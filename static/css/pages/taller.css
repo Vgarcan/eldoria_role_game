@@ -1,0 +1,165 @@
+/* Taller del autor: inicio, lugares (árbol, ficha, editor de zonas y caminos), objetos, tiendas, imágenes y
+   escenarios. Se lee en el móvil y se trabaja mejor en escritorio, con la ficha y su vista previa lado a lado. */
+
+/* ---- Navegación propia del taller ---- */
+.taller-nav { display: flex; flex-wrap: wrap; gap: 0.25rem var(--space-1); margin-bottom: var(--space-4); padding-bottom: var(--space-2); border-bottom: 1px solid var(--edge-soft); }
+.taller-nav__link {
+  display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0.4rem 0.7rem;
+  border-radius: var(--radius-sm); color: var(--ink-soft); font-family: var(--font-display); font-size: 0.85rem;
+  font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; text-decoration: none;
+}
+.taller-nav__link:hover { background: rgb(255 255 255 / 0.4); color: var(--ink); }
+.taller-nav__link[aria-current='page'] { background: var(--night); color: var(--gold-light); }
+.taller-nav__link .icon { color: inherit; }
+/* En el móvil, seis secciones en dos filas de tres: el icono encima del nombre, como una barra de pestañas. */
+@media (max-width: 30rem) {
+  .taller-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem; }
+  .taller-nav__link {
+    flex-direction: column; justify-content: center; gap: 0.15rem; padding: 0.35rem 0.25rem;
+    font-size: 0.72rem; letter-spacing: 0.03em; text-align: center;
+  }
+}
+
+.taller-intro { max-width: 60ch; margin: 0 0 var(--space-3); color: var(--ink-soft); }
+.taller-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: var(--space-4); color: var(--ink-soft); font-size: 0.92rem; }
+
+/* ---- Inicio ---- */
+.taller-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: var(--space-2); list-style: none; margin: 0 0 var(--space-3); padding: 0; }
+.taller-stats li, .taller-stats a {
+  display: grid; gap: 0.1rem; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm);
+  background: rgb(255 255 255 / 0.45); box-shadow: inset 0 0 0 1px var(--edge-soft); color: var(--ink-soft); text-decoration: none;
+}
+.taller-stats a { padding: 0; box-shadow: none; background: none; }
+.taller-stats a:hover b { color: var(--gold-deep); }
+.taller-stats b { font-family: var(--font-display); font-size: 1.6rem; color: var(--night); }
+.taller-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+
+.taller-review__group + .taller-review__group { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--edge-soft); }
+.taller-review h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 0.25rem; font-size: 1rem; }
+.taller-count { min-width: 1.6rem; padding: 0 0.45rem; border-radius: 999px; background: var(--night); color: var(--gold-light); font-size: 0.8rem; text-align: center; }
+.taller-review__list { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; list-style: none; margin: 0; padding: 0; }
+.taller-review__list a { display: inline-block; padding-block: 0.35rem; }
+.taller-review__more { padding-block: 0.35rem; color: var(--ink-soft); font-style: italic; }
+
+/* ---- Árbol de lugares ---- */
+.place-tree { list-style: none; margin: 0; padding: 0; }
+.place-tree__row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.35rem var(--space-2);
+  padding: 0.55rem 0 0.55rem calc(min(var(--depth), 6) * 1.1rem); border-bottom: 1px solid var(--edge-soft);
+}
+.place-tree__main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; min-width: 0; }
+.place-tree__name { font-family: var(--font-display); font-weight: 700; color: var(--night); }
+.place-tree__kind { color: var(--ink-soft); font-size: 0.85rem; font-style: italic; }
+.place-tree__flags { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.taller-flag { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.15rem 0.5rem; border-radius: 999px; background: rgb(255 255 255 / 0.5); box-shadow: inset 0 0 0 1px var(--edge-soft); color: var(--ink-soft); font-size: 0.78rem; }
+.taller-flag .icon { width: 0.95em; height: 0.95em; color: var(--gold-deep); }
+
+/* ---- Fichas: formulario y, en escritorio, la vista previa al lado ---- */
+.taller-layout { display: grid; gap: var(--space-4); align-items: start; }
+@media (min-width: 64rem) {
+  /* La columna de al lado no se queda fija: con los caminos ya es más alta que la pantalla. */
+  .taller-layout:has(.taller-layout__side) { grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); }
+}
+.taller-layout .create-step { margin: 0; }
+.taller-fields { display: grid; gap: var(--space-3); }
+@media (min-width: 36rem) {
+  .taller-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .taller-fields__wide { grid-column: 1 / -1; }
+}
+.taller-art { display: block; width: 100%; max-height: 14rem; margin-top: var(--space-2); object-fit: cover; border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--edge-soft); }
+.taller-art--large { max-height: 22rem; margin: 0 0 var(--space-2); object-fit: contain; background: var(--ink); }
+
+/* ---- Editor de zonas ---- */
+.zone-editor__map {
+  display: block; width: 100%; height: auto; max-height: 70vh; border-radius: var(--radius-sm); background: var(--ink);
+  cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.zone-editor__other rect { fill: rgb(255 246 231 / 0.08); stroke: #fff6e7; stroke-width: 2; stroke-dasharray: 8 6; vector-effect: non-scaling-stroke; }
+.zone-editor__other text { fill: #fff6e7; paint-order: stroke; stroke: rgb(20 12 4 / 0.85); stroke-width: 4px; font-family: var(--font-display); pointer-events: none; }
+.zone-editor__zone { fill: rgb(178 58 44 / 0.22); stroke: var(--blood); stroke-width: 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.zone-editor__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin: var(--space-2) 0; }
+.zone-editor__status { margin: 0; color: var(--ink-soft); font-size: 0.9rem; font-style: italic; }
+html:not(.js) .zone-editor__clear { display: none; } /* sin JS, la zona se quita vaciando las medidas */
+
+.zone-exact { margin-top: var(--space-2); }
+.zone-exact summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; font-family: var(--font-display); font-size: 0.85rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.zone-exact__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-2); }
+@media (min-width: 36rem) { .zone-exact__fields { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ---- Caminos de un lugar ---- */
+.taller-links > li { display: grid; gap: 0.4rem; align-items: stretch; }
+/* En una sola línea: un nombre largo se parte en dos, pero la marca y los minutos no bajan solos. */
+.taller-link__head { display: flex; align-items: baseline; gap: 0.3rem 0.6rem; }
+.taller-link__head > * { flex-shrink: 0; }
+.taller-link__head > .taller-link__name { flex-shrink: 1; min-width: 0; overflow-wrap: anywhere; }
+.taller-link__name { font-family: var(--font-display); font-weight: 700; }
+.taller-link__time { margin-left: auto; color: var(--ink-soft); font-size: 0.9rem; white-space: nowrap; }
+.taller-link--off .taller-link__name, .taller-link--off .taller-link__time { opacity: 0.65; }
+.taller-link__why { margin: 0; color: var(--danger); font-size: 0.86rem; font-weight: 600; }
+.taller-link .helptext { margin: 0; }
+.taller-link__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.taller-link__form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.taller-link__form .errorlist { flex-basis: 100%; }
+.taller-link__minutes { width: 6rem; }
+.taller-link__unit { color: var(--ink-soft); font-size: 0.9rem; }
+.taller-link__none { color: var(--danger); }
+.taller-route-new { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--edge-soft); gap: var(--space-2); }
+.taller-route-new__title { margin: 0; font-size: 1rem; }
+.taller-route-new .btn { justify-self: start; }
+
+/* ---- Filas: objetos, tiendas y lo que vende cada una ---- */
+.taller-stack { display: grid; gap: var(--space-4); align-content: start; }
+.taller-stack > * { margin: 0; }
+.taller-rows { list-style: none; margin: 0; padding: 0; }
+.taller-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: 0.6rem 0; border-bottom: 1px solid var(--edge-soft); }
+.taller-row:last-child { border-bottom: 0; }
+.taller-row__text { flex: 1 1 12rem; min-width: 0; }
+.taller-flag--warn { color: var(--danger); }
+.taller-flag--warn .icon { color: var(--danger); }
+.taller-price { margin-left: auto; white-space: nowrap; }
+.taller-preview-text { margin-top: var(--space-2); }
+
+/* Lo que no se puede cambiar, con el porqué a la vista. */
+.taller-locked {
+  display: flex; align-items: flex-start; gap: var(--space-2); margin: 0 0 var(--space-3); padding: 0.6rem 0.8rem;
+  border-left: 3px solid var(--gold-deep); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: rgb(255 255 255 / 0.45); color: var(--ink-soft); font-size: 0.92rem;
+}
+.taller-locked .icon { flex-shrink: 0; margin-top: 0.15rem; color: var(--gold-deep); }
+
+/* Lo que falta o lo que impide algo (borrar un lugar…): el porqué y, si lo hay, el botón para arreglarlo. */
+.taller-alert {
+  display: grid; justify-items: start; gap: var(--space-2); margin: 0 0 var(--space-3); padding: 0.6rem 0.8rem;
+  border-left: 3px solid var(--danger); border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: rgb(255 255 255 / 0.45); font-size: 0.92rem;
+}
+.taller-alert p { margin: 0; }
+.taller-reasons { display: grid; gap: 0.3rem; margin: 0; padding-left: 1.1rem; }
+
+/* Desplegables: «Cambiar» un artículo y borrar con un paso más (sin JS). */
+.taller-edit > summary, .taller-danger > summary { list-style: none; }
+.taller-edit > summary::-webkit-details-marker, .taller-danger > summary::-webkit-details-marker { display: none; }
+.taller-edit[open] { flex-basis: 100%; }
+.taller-edit__form { margin-top: var(--space-2); padding: var(--space-3); border-radius: var(--radius-sm); background: rgb(255 255 255 / 0.4); box-shadow: inset 0 0 0 1px var(--edge-soft); }
+.taller-edit__form .btn { justify-self: start; }
+.taller-danger[open] > summary { margin-bottom: var(--space-2); }
+.taller-article { align-items: flex-start; }
+.taller-article__item { flex: 1 1 14rem; min-width: 0; }
+.taller-article__actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2); }
+
+/* ---- Imágenes ---- */
+.taller-filter { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: var(--space-3); }
+.taller-filter__link {
+  display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0.3rem 0.85rem; border-radius: 999px;
+  background: rgb(255 255 255 / 0.45); box-shadow: inset 0 0 0 1px var(--edge-soft); color: var(--ink-soft); text-decoration: none; font-size: 0.9rem;
+}
+.taller-filter__link[aria-current='page'] { background: var(--night); color: var(--gold-light); box-shadow: none; }
+.asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
+.asset-card__link {
+  display: grid; gap: 0.2rem; height: 100%; padding: 0.5rem; border-radius: var(--radius-sm); background: rgb(255 255 255 / 0.5);
+  box-shadow: inset 0 0 0 1px var(--edge-soft), var(--shadow-soft); color: var(--ink); text-decoration: none;
+}
+.asset-card__link:hover { box-shadow: inset 0 0 0 1px var(--gold-deep), var(--shadow-soft); }
+.asset-card__img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: calc(var(--radius-sm) - 2px); background: var(--ink); }
+.asset-card__title { font-family: var(--font-display); font-weight: 700; font-size: 0.92rem; overflow-wrap: anywhere; }
+.asset-card__meta { color: var(--ink-soft); font-size: 0.8rem; }

@@ -20,7 +20,7 @@ from engine.economy import gold
 from engine.state import ITEM_KINDS
 
 from .maps import CROP_ASPECT, _crop, map_view
-from .models import Asset, Item, Place, Route, Scenario, Shop, ShopItem
+from .models import Asset, Item, Place, Route, Scenario, Shop, ShopItem, name_key
 
 MEDIA = tempfile.mkdtemp(prefix='eldoria-media-')
 
@@ -106,6 +106,38 @@ class PlaceTests(MediaTestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Route.objects.create(origin=self.forest, destination=self.forest, minutes=5)
 
+    def test_un_camino_no_repite_otro_ni_lo_que_ya_une_dentro_y_fuera(self):
+        def errors(route):
+            with self.assertRaises(ValidationError) as caught:
+                route.full_clean()
+            return caught.exception.message_dict
+
+        # Los caminos van en los dos sentidos: el del bosque a la villa ya existe.
+        self.assertIn('Ya hay un camino entre Bosque y Villa',
+                      errors(Route(origin=self.forest, destination=self.village, minutes=30))['destination'][0])
+        self.assertIn('Ya hay un camino', errors(Route(origin=self.village, destination=self.forest, minutes=30))
+                      ['destination'][0])
+        # Entre un lugar y el de fuera ya se va con sus minutos para entrar o salir.
+        for route in (Route(origin=self.inn, destination=self.village, minutes=1),
+                      Route(origin=self.village, destination=self.inn, minutes=1)):
+            self.assertIn('No hace falta un camino', errors(route)['destination'][0])
+        self.assertIn('dos lugares distintos', errors(Route(origin=self.forest, destination=self.forest, minutes=1))
+                      ['destination'][0])
+        Route(origin=self.inn, destination=self.forest, minutes=50).full_clean()  # esto sí vale
+        existing = Route.objects.get(origin=self.village, destination=self.forest)
+        existing.minutes = 40
+        existing.full_clean()  # cambiar los minutos de uno que ya existe no lo choca consigo mismo
+
+    def test_todas_las_maneras_de_salir_y_cual_cuenta(self):
+        """`connections` enseña también lo que no cuenta; `exits` (lo del juego) se queda con lo que sí."""
+        Route.objects.create(origin=self.village, destination=self.inn, minutes=10)  # antiguo: hoy no se admite
+        links = [(link.kind, link.place.slug, link.minutes, link.counts) for link in self.village.connections()]
+        self.assertEqual(links, [('in', 'posada', 2, True), ('route', 'posada', 10, False),
+                                 ('route', 'bosque', 45, True)])  # el reino de fuera no está: no es un sitio
+        self.assertEqual(self.exits(self.village), {'posada': 2, 'bosque': 45})
+        self.assertEqual({(p.slug, m) for p, m in self.village.exits()},
+                         {(link.place.slug, link.minutes) for link in self.village.connections() if link.counts})
+
     def test_nombres_en_el_idioma_de_la_pagina(self):
         self.inn.name_en = 'Inn'
         with translation.override('en'):
@@ -151,7 +183,7 @@ class MapViewTests(MediaTestCase):
     def test_la_zona_aqui_se_ve_entera(self):
         """F2: el recorte ya tiene la proporción con que se pinta, así que la pantalla no corta
         nada; si el mapa no da para ella, la caja sigue conteniendo la zona entera."""
-        css = Path(settings.BASE_DIR, 'static/css/pages/game.css').read_text(encoding='utf-8')
+        css = Path(settings.BASE_DIR, 'static/css/components/place-map.css').read_text(encoding='utf-8')
         self.assertIn(f'.place-map--crop svg {{ aspect-ratio: {CROP_ASPECT}; }}', css)
         cases = (  # (ancho y alto del mapa, zona, ¿cabe la proporción?): el mapa de ejemplo…
             (397, 137, (0.34, 0.36, 0.22, 0.6), True), (397, 137, (0.78, 0.48, 0.15, 0.4), True),
@@ -280,3 +312,67 @@ class DemoWorldTests(MediaTestCase):
                          {'posada_del_roble', 'almacen_del_roble', 'bosque_del_roble'})
         self.assertTrue(Shop.objects.get(slug='almacen_ejemplo').stock.exists())
         self.assertTrue(map_view(Place.objects.get(slug='posada_del_roble')).is_crop)
+
+
+class MoneyFieldTests(TestCase):
+    """El dinero se escribe en monedas (mo, mp, mc) y se guarda en cobre."""
+
+    def form(self, data, required=True):
+        from django import forms
+
+        from .forms import MoneyField
+
+        class Form(forms.Form):
+            money = MoneyField(required=required)
+
+        return Form(data)
+
+    def test_monedas_a_cobre_y_vuelta(self):
+        form = self.form({'money_mo': '15', 'money_mp': '', 'money_mc': '3'})
+        self.assertTrue(form.is_valid())
+        self.assertEqual(form.cleaned_data['money'], 1503)
+        from .forms import MoneyWidget
+        self.assertEqual(MoneyWidget().decompress(1523), [15, 2, 3])
+        self.assertEqual(MoneyWidget().decompress(None), [None, None, None])
+
+    def test_vacio_negativo_y_demasiado(self):
+        self.assertFalse(self.form({'money_mo': '', 'money_mp': '', 'money_mc': ''}).is_valid())
+        optional = self.form({'money_mo': '', 'money_mp': '', 'money_mc': ''}, required=False)
+        self.assertTrue(optional.is_valid())
+        self.assertIsNone(optional.cleaned_data['money'])  # en una tienda: «el valor del objeto»
+        self.assertFalse(self.form({'money_mo': '-1', 'money_mp': '', 'money_mc': ''}).is_valid())
+        too_much = self.form({'money_mo': '30000000', 'money_mp': '', 'money_mc': ''})
+        self.assertFalse(too_much.is_valid())
+        self.assertIn('Es demasiado dinero.', str(too_much.errors))
+
+
+class ContentInUseTests(TestCase):
+    """Las reglas que protegen las partidas y los nombres están en el modelo: valen también en el admin."""
+
+    def setUp(self):
+        self.village = Place.objects.create(slug='villa', kind=Place.Kind.SETTLEMENT, name='Villa')
+        self.inn = Place.objects.create(slug='posada', kind=Place.Kind.STRUCTURE, name='Posada', parent=self.village)
+
+    def test_los_nombres_se_comparan_como_los_lee_una_persona(self):
+        self.assertEqual(name_key('  La   POSÁDA '), 'la posada')
+        self.assertEqual(name_key(''), '')
+
+    def test_un_lugar_con_un_escenario_no_pasa_a_reino(self):
+        Scenario.objects.create(slug='prueba', name='Prueba', start=self.village)
+        self.village.kind = Place.Kind.KINGDOM
+        with self.assertRaisesMessage(ValidationError, 'un escenario empieza en él'):
+            self.village.full_clean()
+
+    def test_un_lugar_puede_cambiar_de_nombre_sin_chocar_consigo_mismo(self):
+        self.inn.name = 'POSADA'
+        self.inn.full_clean()  # es ella misma: no cuenta como repetido
+        twin = Place(slug='posada_2', kind=Place.Kind.STRUCTURE, name='posada', parent=self.village)
+        with self.assertRaisesMessage(ValidationError, 'Ya hay un lugar llamado «Posada»'):
+            twin.full_clean()
+
+    def test_un_objeto_repetido_tambien_avisa_de_sus_otros_errores(self):
+        item = Item(slug='otra', kind='weapon', base='', value=100, name='Espada larga')
+        with self.assertRaises(ValidationError) as caught:
+            item.full_clean()
+        self.assertIn('name', caught.exception.message_dict)
+        self.assertIn('base', caught.exception.message_dict)

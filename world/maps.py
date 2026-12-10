@@ -14,7 +14,7 @@ from .models import Place
 
 MARGIN = 0.5      # alrededor de la zona se enseña la mitad de su tamaño por cada lado
 MIN_SHARE = 0.3   # y como poco este trozo del mapa, para que se vea dónde está
-CROP_ASPECT = 2.4  # ancho / alto del recorte en pantalla: el de `.place-map--crop svg` en game.css
+CROP_ASPECT = 2.4  # ancho / alto del recorte en pantalla: el de `.place-map--crop svg` en place-map.css
 
 
 @dataclass(frozen=True)

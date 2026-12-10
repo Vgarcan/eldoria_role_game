@@ -1,0 +1,109 @@
+{% extends 'taller/base.html' %}
+{% load i18n ui game_ui taller %}
+
+{% block taller_title %}{% if item %}{{ item.display_name }}{% else %}{% translate 'Nuevo objeto' %}{% endif %}{% endblock %}
+
+{% block taller %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">{% icon 'sword' %}{% if item %}{{ item|item_kind }}{% else %}{% translate 'Objetos' %}{% endif %}</p>
+      <h1>{% if item %}{{ item.display_name }}{% else %}{% translate 'Nuevo objeto' %}{% endif %}</h1>
+    </div>
+    <a class="btn btn--ghost btn--sm" href="{% url 'taller:item_list' %}">{% icon 'arrow-left' %}{% translate 'Todos los objetos' %}</a>
+  </div>
+
+  <div class="taller-layout">
+    <form class="form taller-layout__main" method="post" novalidate>
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+
+      <section class="panel create-step" aria-labelledby="titulo-que-es">
+        <div class="create-step__head"><span class="create-step__num">{% icon 'sword' %}</span><h2 id="titulo-que-es">{% translate 'Qué es' %}</h2></div>
+        {% if form.locked %}<p class="taller-locked">{% icon 'shield' %}<span>{{ form.locked }} {% translate 'Su tipo y su mecánica no se pueden cambiar: crea otro objeto con lo nuevo.' %}</span></p>{% endif %}
+        <div class="taller-fields">
+          <div class="field taller-fields__wide">{{ form.name.as_field_group }}</div>
+          <div class="field">{{ form.kind.as_field_group }}</div>
+          <div class="field">{{ form.base.as_field_group }}</div>
+          {% if form.slug %}<div class="field taller-fields__wide">{{ form.slug.as_field_group }}</div>{% endif %}
+        </div>
+      </section>
+
+      <section class="panel create-step" aria-labelledby="titulo-valor">
+        <div class="create-step__head"><span class="create-step__num">{% icon 'pouch' %}</span><h2 id="titulo-valor">{% translate 'Valor' %}</h2></div>
+        <div class="field">{{ form.value.as_field_group }}</div>
+      </section>
+
+      <section class="panel create-step" aria-labelledby="titulo-textos">
+        <div class="create-step__head"><span class="create-step__num">{% icon 'scroll' %}</span><h2 id="titulo-textos">{% translate 'Textos' %}</h2></div>
+        <div class="taller-fields">
+          <div class="field taller-fields__wide">{{ form.description.as_field_group }}</div>
+          <div class="field taller-fields__wide">{{ form.name_en.as_field_group }}</div>
+          <div class="field taller-fields__wide">{{ form.description_en.as_field_group }}</div>
+        </div>
+      </section>
+
+      <section class="panel create-step" aria-labelledby="titulo-imagen">
+        <div class="create-step__head"><span class="create-step__num">{% icon 'camera' %}</span><h2 id="titulo-imagen">{% translate 'Imagen' %}</h2></div>
+        <p class="create-step__note">{% translate 'Se elige entre las imágenes de tipo «Objeto» de la biblioteca.' %} <a href="{% url 'taller:asset_list' %}?tipo=item">{% translate 'Abrir la biblioteca' %}</a></p>
+        <div class="field">{{ form.image.as_field_group }}</div>
+      </section>
+
+      <div class="form__actions form__actions--split">
+        <a class="btn btn--ghost" href="{% if item %}{% url 'taller:item_edit' item.slug %}{% else %}{% url 'taller:item_list' %}{% endif %}">{% translate 'Descartar cambios' %}</a>
+        <button class="btn btn--gold btn--lg" type="submit">{% icon 'check' %}{% if item %}{% translate 'Guardar' %}{% else %}{% translate 'Crear objeto' %}{% endif %}</button>
+      </div>
+    </form>
+
+    {% if item %}
+      <aside class="taller-layout__side">
+        <section class="panel" aria-labelledby="titulo-asi-se-ve">
+          <h2 class="panel__title" id="titulo-asi-se-ve">{% icon 'eye' %}{% translate 'Así se ve en la partida' %}</h2>
+          <div class="item">
+            {% include 'game/partials/_item_art.html' %}
+            <span>
+              <span class="item__name">{{ item.display_name }}</span>
+              <span class="item__desc">{{ item|item_kind }}{% with mech=item|mechanics %}{% if mech %} · {{ mech }}{% endif %}{% endwith %}</span>
+            </span>
+          </div>
+          {% if item.display_description %}<p class="panel__text taller-preview-text">{{ item.display_description|linebreaksbr }}</p>{% endif %}
+        </section>
+
+        <section class="panel" aria-labelledby="titulo-se-vende">
+          <h2 class="panel__title" id="titulo-se-vende">{% icon 'pouch' %}{% translate 'Dónde se vende' %}</h2>
+          {% if offers %}
+            <ul class="panel-list">
+              {% for offer in offers %}
+                <li><span><a href="{% url 'taller:shop_edit' offer.shop.slug %}#articulos">{{ offer.shop.display_name }}</a> <span class="place-tree__kind">{{ offer.shop.place.display_name }}</span></span><b class="taller-price">{{ offer.unit_price|coins }}</b></li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="panel__text">{% translate 'En ninguna tienda. Se pone a la venta desde la ficha de una tienda.' %}</p>
+          {% endif %}
+        </section>
+
+        <section class="panel" aria-labelledby="titulo-partidas">
+          <h2 class="panel__title" id="titulo-partidas">{% icon 'book' %}{% translate 'En las partidas' %}</h2>
+          {% if carried %}
+            <p class="panel__text">{% blocktranslate count n=carried %}Lo lleva {{ n }} héroe.{% plural %}Lo llevan {{ n }} héroes.{% endblocktranslate %}{% if worn %} {% blocktranslate count n=worn %}{{ n }} lo lleva puesto.{% plural %}{{ n }} lo llevan puesto.{% endblocktranslate %}{% endif %}</p>
+          {% else %}
+            <p class="panel__text">{% translate 'Ningún héroe lo lleva.' %}</p>
+          {% endif %}
+          {% if user|has_perm:'world.delete_item' %}
+            {% if blockers %}
+              <p class="helptext">{% translate 'No se puede borrar:' %} {{ blockers|join:' ' }}</p>
+            {% else %}
+              <details class="taller-danger">
+                <summary class="btn btn--sm btn--ghost">{% translate 'Borrar el objeto' %}</summary>
+                <p class="panel__text">{% translate 'Desaparece del catálogo. Nadie lo lleva ni se vende en ninguna tienda.' %}</p>
+                <form method="post" action="{% url 'taller:item_delete' item.slug %}">
+                  {% csrf_token %}
+                  <button class="btn btn--sm btn--danger" type="submit">{% icon 'close' %}{% translate 'Borrar el objeto' %}</button>
+                </form>
+              </details>
+            {% endif %}
+          {% endif %}
+        </section>
+      </aside>
+    {% endif %}
+  </div>
+{% endblock %}

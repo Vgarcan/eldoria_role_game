@@ -1,6 +1,7 @@
 {% load ui %}
+{# Con `messages=<lista>` se pinta solo esa lista; con `inside=True`, dentro de un panel (sin contenedor). #}
 {% if messages %}
-  <div class="container messages" role="status">
+  <div class="{% if inside %}messages messages--inside{% else %}container messages{% endif %}" role="status">
     {% for message in messages %}
       <p class="message message--{{ message.level_tag|default:'info' }}">
         {% if message.level_tag == 'success' %}{% icon 'check' %}{% elif message.level_tag == 'error' or message.level_tag == 'warning' %}{% icon 'bolt' %}{% else %}{% icon 'scroll' %}{% endif %}

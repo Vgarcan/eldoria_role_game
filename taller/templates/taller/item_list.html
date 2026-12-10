@@ -1,0 +1,41 @@
+{% extends 'taller/base.html' %}
+{% load i18n ui game_ui taller %}
+
+{% block taller_title %}{% translate 'Objetos' %}{% endblock %}
+
+{% block taller %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">{% icon 'sword' %}{% translate 'Taller del autor' %}</p>
+      <h1>{% translate 'Objetos' %}</h1>
+    </div>
+    {% if user|has_perm:'world.add_item' %}<a class="btn btn--gold btn--sm" href="{% url 'taller:item_create' %}{% if kind %}?tipo={{ kind }}{% endif %}">{% icon 'plus' %}{% translate 'Nuevo objeto' %}</a>{% endif %}
+  </div>
+
+  <p class="taller-intro">{% translate 'El catálogo: cada objeto sirve para cualquier tienda y cualquier partida. Las armas, armaduras y escudos sacan su mecánica del manual.' %}</p>
+
+  <nav class="taller-filter" aria-label="{% translate 'Filtrar por tipo' %}">
+    <a class="taller-filter__link" href="{% url 'taller:item_list' %}"{% if not kind %} aria-current="page"{% endif %}>{% translate 'Todos' %}</a>
+    {% for value, label in kinds %}<a class="taller-filter__link" href="?tipo={{ value }}"{% if kind == value %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+
+  {% if rows %}
+    <ul class="taller-rows">
+      {% for item, selling in rows %}
+        <li class="taller-row item">
+          {% include 'game/partials/_item_art.html' %}
+          <span class="taller-row__text">
+            {% if user|has_perm:'world.change_item' %}<a class="item__name" href="{% url 'taller:item_edit' item.slug %}">{{ item.display_name }}</a>{% else %}<span class="item__name">{{ item.display_name }}</span>{% endif %}
+            <span class="item__desc">{{ item|item_kind }}{% with mech=item|mechanics %}{% if mech %} · {{ mech }}{% endif %}{% endwith %} · <b>{{ item.value|coins }}</b></span>
+          </span>
+          <span class="place-tree__flags">
+            {% if item.in_starter_pack %}<span class="taller-flag">{% icon 'star' %}{% translate 'Pack de inicio' %}</span>{% endif %}
+            {% if selling %}<span class="taller-flag">{% icon 'pouch' %}{% blocktranslate count n=selling %}En {{ n }} tienda{% plural %}En {{ n }} tiendas{% endblocktranslate %}</span>{% endif %}
+          </span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="panel empty-state">{% icon 'sword' %}<p><strong>{% translate 'No hay objetos de este tipo.' %}</strong></p></div>
+  {% endif %}
+{% endblock %}

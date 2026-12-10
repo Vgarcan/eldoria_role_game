@@ -5,6 +5,10 @@ Uso (desde la raíz del proyecto):
     python tools/gen_landscape.py static/imgs/ui/landscape-land.svg land  # solo terreno, fondo transparente
 
 Es determinista (semilla fija): volver a ejecutarlo produce el mismo archivo.
+
+Es una imagen quieta, sin animaciones dentro. Un SVG animado en un <img> se vuelve a rasterizar entero
+en cada fotograma (con el desenfoque de la niebla) y obliga a repintar la página: en un móvil era lo
+que más gastaba de toda la web. El movimiento, si se quiere, va en CSS (ver css/base/motion.css).
 """
 import random
 import sys
@@ -50,11 +54,10 @@ def snow(points):
     return ''.join(out)
 
 stars = []
-for i in range(80):
+for _ in range(80):
     x, y = rnd.uniform(0, W), rnd.uniform(0, 230) ** 1.0
     r = rnd.choice([0.6, 0.8, 0.9, 1.1, 1.3, 1.7])
-    cls = f' class="tw tw{i % 4}"' if r > 1.0 else ''
-    stars.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r}"{cls}/>')
+    stars.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r}"/>')
 
 castle = ('M300 150v-22h6v-8h4v8h6v22h6v-34h-4l8-14 8 14h-4v34h8v-16h5v-6h3v6h5v16h4v-26h-3l7-12 7 12h-3v26z')
 
@@ -66,15 +69,6 @@ SKY = '' if LAND_ONLY else f'''  <rect width="{W}" height="{H}" fill="url(#ls-sk
   <circle cx="1243" cy="72" r="20" fill="#f1dfb0" opacity=".55"/>
 '''
 svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMax slice">
-  <style>
-    .tw{{animation:tw 4s ease-in-out infinite}} .tw1{{animation-delay:-1s}} .tw2{{animation-delay:-2.2s;animation-duration:5.5s}} .tw3{{animation-delay:-3.1s;animation-duration:3.2s}}
-    @keyframes tw{{0%,100%{{opacity:1}}50%{{opacity:.25}}}}
-    .mist{{animation:drift 38s ease-in-out infinite alternate}} .mist2{{animation-duration:52s;animation-direction:alternate-reverse}}
-    @keyframes drift{{from{{transform:translateX(-60px)}}to{{transform:translateX(60px)}}}}
-    .lights rect{{animation:flick 3s steps(2) infinite}} .lights rect:nth-child(2){{animation-delay:-1.3s}}
-    @keyframes flick{{0%,100%{{opacity:1}}50%{{opacity:.55}}}}
-    @media (prefers-reduced-motion: reduce){{*{{animation:none!important}}}}
-  </style>
   <defs>
     <linearGradient id="ls-sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#060f1c"/><stop offset=".45" stop-color="#0f2740"/>
@@ -90,14 +84,14 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserve
   <g transform="translate(88 -26)">
     <path d="M286 152 L300 140 L366 138 L380 152Z" fill="#2c4761"/>
     <path d="{castle}" fill="#1a2f45"/>
-    <g class="lights" fill="#f3c26b"><rect x="315" y="128" width="2" height="3"/><rect x="333" y="122" width="2" height="3"/><rect x="357" y="134" width="2" height="3"/></g>
+    <g fill="#f3c26b"><rect x="315" y="128" width="2" height="3"/><rect x="333" y="122" width="2" height="3"/><rect x="357" y="134" width="2" height="3"/></g>
   </g>
-  <g class="mist" filter="url(#ls-blur)" fill="#9fb8cc" opacity=".22">
+  <g filter="url(#ls-blur)" fill="#9fb8cc" opacity=".22">
     <ellipse cx="380" cy="240" rx="360" ry="26"/><ellipse cx="1180" cy="230" rx="420" ry="24"/>
   </g>
   <path d="{ridge(mid)}" fill="url(#ls-mid)"/>
   <path d="{forest(300, 345, 70, 60, 105, 0.42)}" fill="#0e2134"/>
-  <g class="mist mist2" filter="url(#ls-blur)" fill="#b7c9d6" opacity=".16">
+  <g filter="url(#ls-blur)" fill="#b7c9d6" opacity=".16">
     <ellipse cx="800" cy="335" rx="700" ry="22"/>
   </g>
   <path d="{forest(360, 405, 52, 80, 145, 0.4)}" fill="#07121f"/>

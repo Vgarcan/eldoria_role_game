@@ -1,0 +1,2 @@
+{# Dinero en tres casillas (world/forms.py, MoneyWidget): cada una con su moneda como etiqueta. #}
+<span class="money-input">{% for widget in widget.subwidgets %}<span class="money-input__part">{% include widget.template_name %}<label class="money-input__unit" for="{{ widget.attrs.id }}">{{ widget.unit }}</label></span>{% endfor %}</span>

@@ -1,0 +1,23 @@
+/* Nivel de animación. Se carga la última (main/base.html), así que manda sobre el CSS de cada pieza.
+
+   Reglas que siguen todas las animaciones de la web:
+   - Las que no paran solo animan transform u opacity, que las hace la GPU sin repintar la página.
+     Animar sombras, fondos, filtros o un SVG repinta en cada fotograma: esas se repiten unas pocas
+     veces y paran (cada pieza lo dice en su CSS).
+   - Las que acompañan a una acción (un turno nuevo, los dados, un aviso) duran menos de un segundo.
+   - Con «reducir movimiento» en el sistema no se anima nada (base/reset.css).
+
+   En pantallas táctiles (móvil y tableta, `hover: none`) además se apaga el movimiento decorativo que
+   no para: la escena que respira, la luz de chimenea, el anillo del héroe, las estrellas y el dado de
+   la creación. Lo que avisa de algo (el marcador del mapa, la flecha de la portada) late unas veces y
+   se queda quieto. Para quitar o devolver una animación en el móvil, este es el sitio. */
+@media (hover: none) {
+  .scene__img,
+  .crest-frame::before,
+  .sky__stars::after,
+  .dice-note .icon { animation: none; }
+  .scene::after { animation: none; opacity: 0.85; }
+  .world-map__pin,
+  .world-map__pin::after,
+  .scroll-cue { animation-iteration-count: 3; }
+}

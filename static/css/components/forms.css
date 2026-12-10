@@ -1,8 +1,10 @@
 /* Formularios sobre pergamino. Cubre los formularios propios y el `as_div` de Django/allauth. */
 .form { display: grid; gap: var(--space-3); }
-.form > div:not([class]), .field { display: grid; gap: 0.35rem; }
+.form > div:not([class]), .field { display: grid; gap: 0.35rem; align-content: start; }
 
-.form label, .field__label {
+/* Los campos de varias casillas (el dinero) salen como fieldset con su legend: igual que una etiqueta. */
+.form .field > fieldset { display: grid; gap: 0.35rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.form label, .field__label, .form .field > fieldset > legend {
   font-family: var(--font-display); font-size: 0.8rem; font-weight: 700;
   letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft);
 }
@@ -31,7 +33,7 @@
 }
 .form input[type='checkbox'], .form input[type='radio'] { accent-color: var(--forest); width: 1.1rem; height: 1.1rem; }
 .form > div:has(> input[type='checkbox']), .field--inline { display: flex; align-items: center; gap: var(--space-2); }
-.form > div:has(> input[type='checkbox']) label { text-transform: none; letter-spacing: 0; font-family: var(--font-body); font-size: 1rem; }
+.form > div:has(> input[type='checkbox']) label, .form .field--inline label { text-transform: none; letter-spacing: 0; font-family: var(--font-body); font-size: 1rem; }
 
 .helptext, .field__help, .form .help { font-size: 0.88rem; font-style: italic; color: var(--ink-soft); }
 
@@ -41,6 +43,13 @@
   background: var(--danger-soft); color: var(--danger); font-size: 0.92rem;
 }
 .form [aria-invalid='true'] { border-color: var(--danger); }
+
+.form .field > fieldset > legend { padding: 0; margin-bottom: 0.35rem; }
+
+/* Dinero en tres casillas, mo · mp · mc (world/forms.py, MoneyField). */
+.money-input { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.money-input__part { display: flex; align-items: center; gap: 0.35rem; flex: 1 1 5.5rem; min-width: 0; max-width: 9rem; }
+.form .money-input__unit { flex-shrink: 0; font-family: var(--font-body); font-size: 0.95rem; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-soft); }
 
 .form__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
 .form__actions--split { justify-content: space-between; }

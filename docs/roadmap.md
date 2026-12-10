@@ -149,7 +149,28 @@ Se divide en dos partes. La 4a construye el sistema y no necesita contenido. La 
 - [ ] **Encuentros** que aparecen según el lugar (adiós a `spawn_foe` como única fuente).
 - [x] **Inventario y comercio** (la "Bolsa"): objetos, dinero, comprar y vender, y cambiar de equipo (4a).
 - [ ] **Botín y economía,** según tu decisión. Las monedas, el dinero inicial y la venta al 50 % ya están (4a); falta el botín y las recompensas.
-- [ ] **Editor del mundo en la web** para el administrador: dibujar zonas sobre el mapa, subir imágenes, crear lugares, NPC e historias. Hoy se usa el admin de Django.
+- [ ] **Editor del mundo en la web** (el Taller del autor, `/taller/`):
+  - [x] Primera parte (10-dic, rama `etapa-4b`): inicio con lo pendiente de revisar, árbol de lugares, ficha con la zona dibujable sobre el mapa (ratón o dedo) y vista previa, y biblioteca de imágenes con dónde se usa cada una. Las imágenes se recodifican a WebP sin metadatos, también desde el admin. Acceso por permisos de Django, sin exigir `is_staff`, decidido solo en `taller/access.py`: preparado por si algún día los jugadores crean sus historias.
+  - [x] Caminos (10-dic): en la ficha de cada lugar, adónde se puede ir desde él (lo mismo que verá el jugador), añadir un camino, cambiar sus minutos y quitarlo, con aviso si un lugar se queda sin salida. Reglas nuevas en el modelo, también para el admin: un camino no se repite al revés ni une un lugar con el de fuera.
+  - [x] Objetos y tiendas (10-dic): catálogo por tipo con su mecánica y su valor, ficha con la «mecánica del manual» y el dinero en tres casillas (mo, mp, mc), tipo y mecánica bloqueados con su motivo en los objetos de los packs y en los que alguien lleva puestos (E1), y borrar solo lo que nadie usa. Tiendas creadas desde la ficha de su lugar, con su panel «A la venta» para poner, cambiar y quitar artículos, lo que paga el comerciante por cada uno y el precio mínimo (E5). Avisos nuevos en el inicio: tiendas vacías y tiendas y objetos sin inglés.
+  - [x] Auditoría del taller y mejoras (10-dic): una auditoría independiente encontró siete problemas, todos corregidos y con pruebas:
+    - Un formulario de lugar con la zona a medias daba error 500.
+    - Cambiar un lugar a región o moverlo podía dejar atascadas partidas en curso; ahora se impide (con partidas) o se avisa (sin ellas).
+    - Las claves «nuevo» y «nueva» chocaban con las direcciones de crear.
+    - Cambiar el mapa propio no avisaba de las zonas de dentro.
+    - Dos personas guardando a la vez daban error 500.
+    - Nombres y claves repetidos (también con mayúsculas o tildes).
+    - Permisos de los paneles y de lo pendiente.
+
+    Además: aviso de cambios sin guardar, un solo envío por clic, la mecánica de un objeto filtrada por su tipo, y la [guía del taller con capturas](guia_taller.md).
+  - [x] Web más fluida en el móvil (10-dic): paisaje de la cabecera quieto (sus animaciones repintaban la página entera unas 30 veces por segundo), brillos y pulsos que paran, fondo sin `background-attachment: fixed`, ascuas más baratas y `static/css/base/motion.css` para el nivel de animación en pantallas táctiles.
+  - [x] Escenarios y borrar lugares (10-dic): con esto el taller cubre todo el mundo y el admin queda para casos raros.
+    - **Escenarios:** lista con el de las partidas nuevas marcado y aviso (también en la portada) si no existe, con un botón que lo crea con su clave; ficha con el lugar de inicio (solo lugares concretos), cómo empieza la partida y cuántas son suyas. No se borra el de las partidas nuevas ni uno con partidas, y en el admin su clave no cambia mientras alguna lo busque.
+    - **Borrar lugares:** al final de la ficha. Se van con él sus caminos; no se deja con lugares dentro, tiendas, partidas o un escenario que empiece en él, ni si otro lugar con partidas se quedaría sin salida. Las mismas reglas en el admin.
+    - **De paso:** la navegación del taller cabe en dos filas en el móvil, los números de la portada solo enlazan a lo que se puede abrir, y un objeto sin valor ya no da también un error falso en su mecánica.
+  - [ ] Cuando el mundo crezca: buscar en las listas, migas de pan, aviso si otra persona editó la misma ficha, duplicar, abrir un lugar «como jugador», exportar e importar el mundo.
+  - [ ] Parte «Juego»: salud de Ollama, partidas activas y narraciones fallidas.
+  - [ ] Pantallas de NPC y aventuras, cuando existan sus piezas.
 - [ ] **Escena de apertura y acciones sugeridas** (U11). Ya hay ideas rápidas genéricas en el cuadro de acción; falta la escena de apertura con contenido propio.
 - [ ] **Misión cerrable,** con recompensa decidida por el motor.
 
@@ -253,7 +274,9 @@ Plan de la [auditoría tras el traspaso al servidor](auditoria_2026-12-09_servid
 | 4 | Contenido de Villa del Roble para la etapa 4b | Que me pases una lista: lugares, NPC (nombre, papel, qué sabe), misión (pistas y final). Y el mapa de la península con los cuatro reinos, si ya lo tienes |
 | 5 | Reglas abiertas | Ver lista siguiente |
 | 6 | OGL: la Sección 15 del manual, el titular de nuestra línea y qué declarar como Identidad de Producto (`docs/legal/ogl.md`) | Pon los PDF del manual en `docs/reglas/` y aprueba el borrador de `docs/legal/ogl.md` |
-| 7 | Qué va primero en la 4b: escribir para moverse y comerciar (prompts `v8`), el editor del mundo en la web o los NPC | Primero los NPC y la misión, porque sin ellos no hay aventura. Después, el editor del mundo, cuando haya contenido real que cargar |
+| 7 | Qué va primero en la 4b: escribir para moverse y comerciar (prompts `v8`), el editor del mundo en la web o los NPC | **Decidido el 10-dic:** primero el editor del mundo en la web (el Taller del autor), sin contenido de historia todavía. Quizá algún día los jugadores creen sus propias historias, así que todo lo que se haga tiene que ser reutilizable: permisos en un solo sitio (`taller/access.py`) y piezas que no dependan de una historia concreta. Los NPC y la misión llegan cuando haya trasfondo |
+| 8 | Taller: qué hacer con los objetos de 1 mc (el comerciante paga la mitad redondeando hacia abajo: 0 mc) y si los nombres repetidos se bloquean o solo se avisan | Que lo que se pagaría a 0 mc no se pueda vender (el botón diría por qué), y dejar el bloqueo de nombres como está. Hoy: se compra por 0 mc, y los nombres repetidos se bloquean en el mismo sitio, en la misma tienda, en el catálogo y entre imágenes del mismo tipo (10-dic). Las dos cosas se cambian en un solo sitio: `Ruleset.sell_percent` y el redondeo en `engine/economy.py`, y `repeated_names` en `world/models.py` |
+| 9 | Escenarios: ¿el jugador elige escenario al crear la partida? | Esperar a que haya una segunda aventura. Hasta entonces, todas las partidas nuevas son del escenario `villa_del_roble` (`Campaign.scenario`), que ya se edita en el taller (10-dic) |
 
 **Reglas abiertas** (detalle en `docs/reglas_aventuras_epicas.md`):
 

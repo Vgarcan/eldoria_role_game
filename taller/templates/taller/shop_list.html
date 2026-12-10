@@ -1,0 +1,35 @@
+{% extends 'taller/base.html' %}
+{% load i18n ui game_ui taller %}
+
+{% block taller_title %}{% translate 'Tiendas' %}{% endblock %}
+
+{% block taller %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">{% icon 'pouch' %}{% translate 'Taller del autor' %}</p>
+      <h1>{% translate 'Tiendas' %}</h1>
+    </div>
+    {% if user|has_perm:'world.add_shop' %}<a class="btn btn--gold btn--sm" href="{% url 'taller:shop_create' %}">{% icon 'plus' %}{% translate 'Nueva tienda' %}</a>{% endif %}
+  </div>
+
+  <p class="taller-intro">{% translate 'Cada comerciante está en un lugar y vende objetos del catálogo, con su precio y sus existencias. Cada partida empieza con todas sus existencias.' %}</p>
+
+  {% if shops %}
+    <ul class="taller-rows">
+      {% for shop in shops %}
+        <li class="taller-row">
+          <span class="taller-row__text">
+            {% if user|has_perm:'world.change_shop' %}<a class="item__name" href="{% url 'taller:shop_edit' shop.slug %}">{{ shop.display_name }}</a>{% else %}<span class="item__name">{{ shop.display_name }}</span>{% endif %}
+            <span class="item__desc">{{ shop.place.display_name }} · {% blocktranslate count n=shop.articles %}{{ n }} artículo{% plural %}{{ n }} artículos{% endblocktranslate %}</span>
+          </span>
+          <span class="place-tree__flags">
+            {% if shop.buys %}<span class="taller-flag">{% icon 'scroll' %}{% translate 'Compra' %}</span>{% endif %}
+            {% if not shop.articles %}<span class="taller-flag taller-flag--warn">{% icon 'bolt' %}{% translate 'Vacía' %}</span>{% endif %}
+          </span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="panel empty-state">{% icon 'pouch' %}<p><strong>{% translate 'Aún no hay tiendas.' %}</strong> {% translate 'Una tienda está en un lugar concreto: un pueblo, una posada, un mercado…' %}</p></div>
+  {% endif %}
+{% endblock %}

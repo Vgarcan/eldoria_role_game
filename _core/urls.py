@@ -9,6 +9,7 @@ urlpatterns = [
     path('accounts/', include('allauth.urls')),
     path('perfil/', include('accounts.urls')),
     path('partidas/', include('game.urls')),
+    path('taller/', include('taller.urls')),
     path('', include('main.urls')),
 ]
 

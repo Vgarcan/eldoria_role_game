@@ -172,7 +172,7 @@ class ProfileSettingsTests(TestCase):
         self.assertContains(response, 'Usa una imagen JPG, PNG, WebP o GIF.')
 
     def test_rechaza_archivos_demasiado_grandes(self):
-        with mock.patch('accounts.avatars.MAX_UPLOAD_BYTES', 100):
+        with mock.patch('main.images.MAX_UPLOAD_BYTES', 100):
             response = self.save(avatar=image_upload())
         self.assertContains(response, 'La imagen es demasiado grande.')
         self.user.refresh_from_db()
@@ -181,7 +181,7 @@ class ProfileSettingsTests(TestCase):
     def test_png_con_demasiados_pixeles_se_rechaza(self):
         """B3: PNG, WebP y GIF se descodifican enteros, así que su tope de píxeles es más bajo que el
         de JPG (que se descodifica ya reducido)."""
-        with mock.patch('accounts.avatars.MAX_PIXELS_OTHER', 600 * 400 - 1):
+        with mock.patch('main.images.MAX_PIXELS_OTHER', 600 * 400 - 1):
             response = self.save(avatar=image_upload(fmt='PNG', name='foto.png'))
             self.assertContains(response, 'La imagen tiene demasiada resolución.')
             self.user.refresh_from_db()

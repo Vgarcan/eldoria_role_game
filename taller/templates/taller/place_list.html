@@ -1,0 +1,36 @@
+{% extends 'taller/base.html' %}
+{% load i18n ui game_ui taller %}
+
+{% block taller_title %}{% translate 'Lugares' %}{% endblock %}
+
+{% block taller %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">{% icon 'map' %}{% translate 'Taller del autor' %}</p>
+      <h1>{% translate 'Lugares' %}</h1>
+    </div>
+    {% if user|has_perm:'world.add_place' %}<a class="btn btn--gold btn--sm" href="{% url 'taller:place_create' %}">{% icon 'plus' %}{% translate 'Nuevo lugar' %}</a>{% endif %}
+  </div>
+
+  <p class="taller-intro">{% translate 'Cada lugar está dentro de otro: la península, sus reinos, sus ciudades, sus edificios y sus estancias. Un lugar con mapa propio es donde se marcan los de dentro.' %}</p>
+
+  {% if tree %}
+    <ul class="place-tree">
+      {% for place, depth in tree %}
+        <li class="place-tree__row" style="--depth: {{ depth }}">
+          <div class="place-tree__main">
+            {% if user|has_perm:'world.change_place' %}<a class="place-tree__name" href="{% url 'taller:place_edit' place.slug %}">{{ place.display_name }}</a>{% else %}<span class="place-tree__name">{{ place.display_name }}</span>{% endif %}
+            <span class="place-tree__kind">{{ place|place_kind }}</span>
+          </div>
+          <div class="place-tree__flags">
+            {% if place.map_id %}<span class="taller-flag">{% icon 'map' %}{% translate 'Mapa propio' %}</span>{% endif %}
+            {% if place.has_area %}<span class="taller-flag">{% icon 'pin' %}{% translate 'Marcado en el mapa' %}</span>{% endif %}
+            {% if place.map_id and user|has_perm:'world.add_place' %}<a class="btn btn--ghost btn--sm" href="{% url 'taller:place_create' %}?dentro={{ place.slug }}">{% icon 'plus' %}{% translate 'Lugar dentro' %}</a>{% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="panel empty-state">{% icon 'map' %}<p><strong>{% translate 'Aún no hay lugares.' %}</strong> {% translate 'Empieza por el más grande: la península, con su mapa.' %}</p></div>
+  {% endif %}
+{% endblock %}

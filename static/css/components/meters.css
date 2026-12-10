@@ -12,19 +12,20 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -2px 0 rgb(0 0 0 / 0.15);
   transition: width 900ms var(--ease-out);
 }
-.meter::after { /* brillo que recorre la barra */
+.meter::after { /* brillo que recorre la barra una vez al cargar (repetirlo repintaba sin parar) */
   content: ''; position: absolute; inset: 0 auto 0 0; width: var(--fill); border-radius: inherit;
   background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%) no-repeat;
-  background-size: 200% 100%; animation: meter-shine 4.5s ease-in-out infinite;
+  background-size: 200% 100%; background-position: -60% 0; animation: meter-shine 2.7s ease-in-out 400ms 1 both;
 }
-@keyframes meter-shine { 0% { background-position: 150% 0; } 60%, 100% { background-position: -60% 0; } }
+@keyframes meter-shine { from { background-position: 150% 0; } to { background-position: -60% 0; } }
 
 .meter--mp { --bar: linear-gradient(180deg, #8cc3ef, var(--mana) 55%, var(--mana-dark)); }
 .meter--xp { --bar: linear-gradient(180deg, #b5d58a, var(--xp) 55%, var(--xp-dark)); height: 0.7rem; }
 .meter--foe { --bar: linear-gradient(180deg, #d3876a, #93402a 55%, #5a2112); height: 0.55rem; }
 .meter--sm { height: 0.5rem; }
-.meter--low::before { animation: meter-pulse 1.4s ease-in-out infinite; }
-@keyframes meter-pulse { 50% { filter: brightness(1.35) saturate(1.2); } }
+/* Poca vida: late unas veces, con opacidad (la hace la GPU; el brillo con filter repintaba). */
+.meter--low::before { animation: meter-pulse 1.4s ease-in-out 4; }
+@keyframes meter-pulse { 50% { opacity: 0.55; } }
 
 /* Tarjeta de recurso (Salud / Maná). */
 .resource {

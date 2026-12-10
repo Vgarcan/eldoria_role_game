@@ -1,10 +1,11 @@
-"""Administración del contenido del mundo. Es la herramienta de edición mientras no exista el
-editor propio en la web (docs/mundo.md, «Siguientes pasos»)."""
+"""Administración del contenido del mundo. Lo normal es editarlo en el Taller del autor (`/taller/`);
+el admin queda para casos raros. Las reglas son las mismas: están en el modelo."""
 from django.contrib import admin
 from django.utils.html import format_html, format_html_join
 
 from engine.economy import coins
 
+from .forms import AssetForm
 from .maps import map_view
 from .models import Asset, Item, Place, Route, Scenario, Shop, ShopItem
 
@@ -16,6 +17,7 @@ def money(copper: int) -> str:
 
 @admin.register(Asset)
 class AssetAdmin(admin.ModelAdmin):
+    form = AssetForm  # el archivo se valida y se recodifica como en el taller
     list_display = ('title', 'kind', 'size', 'preview')
     list_filter = ('kind',)
     search_fields = ('title', 'credit')
@@ -61,6 +63,13 @@ class PlaceAdmin(admin.ModelAdmin):
         }),
         ('Movimiento', {'fields': ('entry_minutes',)}),
     )
+
+    def get_deleted_objects(self, objs, request):
+        """Lo que impide borrar un lugar en el taller también lo impide aquí (tiendas, partidas que
+        se quedarían sin salida…): sale como protegido."""
+        deleted, counts, perms, protected = super().get_deleted_objects(objs, request)
+        blockers = [f'{place}: {reason}' for place in objs for reason in place.delete_blockers()]
+        return deleted, counts, perms, [*protected, *blockers]
 
     @admin.display(description='mapa propio', boolean=True)
     def has_map(self, place):
@@ -131,3 +140,9 @@ class ShopAdmin(admin.ModelAdmin):
 class ScenarioAdmin(admin.ModelAdmin):
     list_display = ('name', 'slug', 'start')
     autocomplete_fields = ('start',)
+
+    def get_deleted_objects(self, objs, request):
+        """Las partidas buscan su escenario por la clave: no se borra si alguna lo usa."""
+        deleted, counts, perms, protected = super().get_deleted_objects(objs, request)
+        blockers = [f'{scenario}: {reason}' for scenario in objs for reason in scenario.delete_blockers()]
+        return deleted, counts, perms, [*protected, *blockers]

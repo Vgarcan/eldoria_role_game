@@ -4,7 +4,7 @@
 
 **Estado (9 de diciembre de 2026):** aplicación Django operativa en desarrollo local. Ya se puede registrar una cuenta, crear un héroe con las reglas de *Aventuras Épicas*, repartir habilidades y atributos y jugar turnos en lenguaje natural. En esos turnos hay pruebas de habilidad (la dificultad la decide el motor), combate por rondas contra varios enemigos con iniciativa, huida, descanso y estado moribundo, y cada acción hace avanzar el reloj de la partida. Interpreta y narra un Maestro de Juego con Ollama (`qwen3.5:9b`) o uno falso para pruebas. Se juega en español o en inglés: cada jugador elige el idioma (al registrarse, con el selector ES / EN o en su perfil) y el Maestro de Juego le responde en él aunque escriba en el otro ([docs/operacion.md §14](docs/operacion.md#14-idiomas-español-e-inglés)). Cada jugador tiene un perfil con su foto y sus KPI. Los fallos del Maestro de Juego ya no atascan la partida: si no está disponible, la acción se rechaza sin efectos; si no puede narrar, el resultado queda y se puede reintentar la narración.
 
-Ya hay un **sistema de mundo reutilizable**, editable en el admin ([docs/mundo.md](docs/mundo.md)):
+Ya hay un **sistema de mundo reutilizable**, editable en el Taller del autor y en el admin ([docs/mundo.md](docs/mundo.md), [guía del taller](docs/guia_taller.md)):
 
 - Lugares dentro de lugares: península, reinos, ciudades, edificios y estancias.
 - Cada lugar registrado en el mapa del de fuera, y el juego enseña su recorte.
@@ -19,7 +19,8 @@ Con él, el héroe se mueve, compra, vende y cambia de equipo con botones. Empie
 | [AGENTS.md](AGENTS.md) | **Para la IA que trabaje en el proyecto:** contexto, orden de lectura de la documentación, reglas de arquitectura, de trabajo y de seguridad, y primeros pasos |
 | [docs/operacion.md](docs/operacion.md) | **Guía operativa:** arrancar, configurar, dónde está cada cosa, recetas y solución de problemas |
 | [docs/roadmap.md](docs/roadmap.md) | Qué está hecho, qué sigue y en qué orden, y qué decisiones están pendientes |
-| [docs/mundo.md](docs/mundo.md) | Diseño del mundo: lugares, mapas y recortes, objetos, tiendas, y cómo construir la península desde el admin |
+| [docs/mundo.md](docs/mundo.md) | Diseño del mundo: lugares, mapas y recortes, objetos, tiendas, y cómo construir la península desde el taller |
+| [docs/guia_taller.md](docs/guia_taller.md) | Guía del Taller del autor con capturas: cómo se usa cada pantalla, qué no deja hacer y por qué, qué hay y qué no, y hacia dónde va |
 | [docs/auditoria_2026-12-09.md](docs/auditoria_2026-12-09.md) | Auditoría del estado actual (motor, backend, frontend e higiene) |
 | [docs/reglas_aventuras_epicas.md](docs/reglas_aventuras_epicas.md) | Reglas implementadas, interpretaciones de puntos ambiguos y reglas propias |
 
@@ -80,7 +81,7 @@ No se dispone de los POC nativos de escritorio ni del reglamento previo. Conserv
 | Validación IA | Pydantic | **Esquema propio** en `engine/actions.py` y esquema JSON enviado a Ollama (sin Pydantic) |
 | Configuración | python-dotenv y variables de entorno | python-dotenv con `.env` |
 | HTTP | Cliente Python de Ollama o httpx | **`urllib` de la biblioteca estándar** (sin dependencias) |
-| Pruebas | pytest + pytest-django; Playwright para flujos UI | **`unittest` y el runner de Django** (612 pruebas; 8 solo con PostgreSQL); sin E2E todavía |
+| Pruebas | pytest + pytest-django; Playwright para flujos UI | **`unittest` y el runner de Django** (707 pruebas; 8 solo con PostgreSQL); sin E2E todavía |
 | Calidad y CI | Ruff, GitHub Actions | Ruff y CI en GitHub Actions (etapa 7 del roadmap) |
 | Despliegue | Docker Compose, servidor ASGI y Nginx/HTTPS | Pendiente (etapa 7 del roadmap) |
 
@@ -129,6 +130,7 @@ role_game/
 ├── accounts/                  # usuario propio y plantillas que sustituyen las de allauth
 ├── world/                     # contenido del mundo: lugares, mapas, caminos, objetos, tiendas, escenarios
 ├── game/                      # partidas: modelos, vistas, formularios, servicio de turnos, admin, comandos
+├── taller/                    # Taller del autor: editar el mundo desde la web (lugares con su zona y sus caminos, imágenes, objetos, tiendas y escenarios)
 ├── engine/                    # motor de reglas en Python puro (sin Django), con sus pruebas
 ├── narrator/                  # Maestro de Juego: contrato, versión falsa, adaptador Ollama, banco de pruebas
 ├── static/                    # css/{base,layout,components,pages}, js/{core,components}, imgs/, fonts/
@@ -138,7 +140,7 @@ role_game/
 
 Diferencias con la propuesta original: el proyecto se llama `_core` (no `config`); las apps están en la raíz (no en `apps/`); el adaptador de IA es el paquete `narrator/`, no una app con modelos; las trazas de IA (`AIInvocation`) viven en `game`.
 
-Mantener pocas apps Django. Inventario, combate y progresión viven en `game` y `engine`. `world` es aparte porque guarda contenido igual para todas las partidas, que edita el administrador; `game` guarda el estado de cada partida. Crear el modelo de usuario personalizado basado en `AbstractUser` y configurar `AUTH_USER_MODEL` antes de la primera migración.
+Mantener pocas apps Django. Inventario, combate y progresión viven en `game` y `engine`. `world` es aparte porque guarda contenido igual para todas las partidas, que edita el administrador; `game` guarda el estado de cada partida. `taller` no tiene modelos: son las pantallas para editar el contenido de `world` desde la web, con los permisos de Django. Crear el modelo de usuario personalizado basado en `AbstractUser` y configurar `AUTH_USER_MODEL` antes de la primera migración.
 
 ## 6. Modelo de datos
 
@@ -231,6 +233,10 @@ En móvil, navegación inferior y área de chat accesible con teclado virtual. E
 - **Escena del chat:** el lugar donde está el héroe.
 
 Tras la segunda auditoría (10-dic), un botón desactivado dice por qué a la vista, las horas salen en la zona horaria del jugador y, si el JS no arranca, la página vuelve a la vista sin JS.
+
+**Taller del autor (10-dic):** en `/taller/`, quien tenga permisos sobre el mundo crea y edita lugares, sus caminos, imágenes, objetos, tiendas y escenarios sin entrar al admin, y borra lo que sobra. La zona de un lugar en el mapa de fuera se dibuja arrastrando, con ratón o con el dedo, y se ve al lado cómo queda en la partida. En la misma ficha están sus caminos: adónde se puede ir desde él, como lo verá el jugador, y se añaden, se cambian o se quitan ahí. Los objetos tienen su «mecánica del manual» y su valor en mo, mp y mc, y la ficha dice por qué no se puede cambiar el tipo de uno que está en los packs o que alguien lleva puesto. Cada tienda se crea desde la ficha de su lugar y tiene su panel «A la venta», con el precio, las existencias y lo que paga el comerciante por cada artículo. Cada escenario dice dónde empieza la aventura; la ficha enseña cómo empieza la partida y la lista marca el de las partidas nuevas. La portada del taller lista lo que falta por revisar: que las partidas nuevas no tengan dónde empezar, lugares sin salida, sin zona o sin imagen, nombres repetidos, tiendas vacías, contenido sin inglés e imágenes sin usar. Protege las partidas en curso: no deja nombres repetidos en el mismo sitio, ni convertir en región un lugar con tiendas, caminos o partidas, ni dejar sin salida un lugar donde hay partidas. Un lugar se borra con sus caminos, pero no si tiene lugares dentro, tiendas, partidas o un escenario que empiece en él. Avisa al salir con cambios sin guardar y evita el doble envío. El admin queda para casos raros. Cómo se usa, con capturas, en [docs/guia_taller.md](docs/guia_taller.md). Detalle en [docs/operacion.md §10](docs/operacion.md#10-admin-de-django-y-comandos) y [docs/mundo.md](docs/mundo.md).
+
+**Más fluida en el móvil (10-dic):** el paisaje de la cabecera tenía animaciones dentro del SVG que obligaban a repintar la página entera unas 30 veces por segundo, en todas las páginas. Ahora es una imagen quieta; los brillos y pulsos que no paraban se repiten unas pocas veces; el fondo ya no se repinta al hacer scroll; y en pantallas táctiles se apaga el movimiento decorativo que no para (`static/css/base/motion.css`). Con la página quieta, el trabajo del navegador ha pasado de unos 600 ms cada 5 s a casi cero (móvil emulado con la CPU 4× más lenta).
 
 Django renderiza las pantallas iniciales y JS/fetch actualiza mensajes y paneles sin recargar toda la página. Un endpoint POST autenticado para turnos, un GET para consultar estado y otro para recuperar narración pendiente son suficientes para empezar. El servidor calcula todas las mutaciones. Mantener protección CSRF con sesiones Django.
 

@@ -27,7 +27,7 @@ Eldoria es una península con cuatro reinos. El mundo se construye como un siste
 - Dentro de cada reino, sus **ciudades y parajes**, registrados igual sobre el mapa del reino. Dentro de cada ciudad, sus **estructuras** (casas, posadas, castillos, cuevas…), y así hacia dentro.
 - **Imágenes reutilizables:** la misma ilustración sirve para varios lugares, y un lugar sin imagen propia usa la del lugar de fuera.
 - Después llegarán los **NPC**, las misiones, los encuentros y las historias.
-- Todo lo ajusta el administrador **sin tocar código**. Hoy se hace desde el admin de Django; el objetivo es un editor propio en la web (sección 12).
+- Todo lo ajusta el autor **sin tocar código**, en el **Taller del autor** (`/taller/`): lugares con sus zonas y caminos, imágenes, objetos, tiendas y escenarios. El admin de Django queda para casos raros. Quién puede editar se decide en un solo sitio, por si algún día los jugadores crean sus propias historias.
 
 Esta etapa deja hecha la base: lugares con mapas y recortes, caminos, objetos, tiendas y escenarios. Encima funcionan el movimiento, el inventario, el comercio y el cambio de equipo.
 
@@ -59,13 +59,28 @@ Un lugar (`Place`) tiene una clave fija (`slug`), un tipo, un lugar de fuera (`p
 
 **Contenedores.** No se puede estar «en un reino», solo en un lugar concreto de él. Las regiones y los reinos agrupan, tienen mapa y no aparecen como destino.
 
-**Reglas que comprueba el admin** (`Place.clean()` y restricciones de la base de datos):
+**Reglas que comprueban el taller y el admin** (`Place.clean()` y restricciones de la base de datos):
 
 - Un lugar no puede estar dentro de sí mismo, ni a través de otros (sin ciclos).
 - Un contenedor no puede ir dentro de un lugar que no lo es: un reino no puede estar dentro de un pueblo.
 - La zona registrada necesita que el lugar de fuera tenga mapa, y tiene que caber en él.
+- **Sin nombres repetidos en el mismo sitio:** dos lugares dentro del mismo lugar de fuera no pueden llamarse igual, ni en español ni en inglés. Se compara como lo lee una persona, sin mayúsculas, tildes ni espacios de más (`name_key`). En sitios distintos sí: dos pueblos pueden tener su «Posada».
+- **Lugares en uso** (`_clean_in_use`), porque romperían partidas en curso:
+  - Un lugar no pasa a región o reino si tiene tiendas, caminos o partidas, o si un escenario empieza en él.
+  - Una región o un reino no deja de serlo si dentro tiene otra región o reino.
+  - Ningún cambio de tipo o de lugar de fuera puede dejar sin ninguna salida un lugar donde hay partidas (`left_without_exit`: el propio lugar, los de dentro si pasa a contenedor y el lugar de fuera de antes). Si no hay partidas allí se permite, y el taller avisa de qué se ha quedado sin salida.
 
 **La clave (`slug`) no se cambia** una vez que hay partidas: es la que guardan sus turnos. El nombre visible sí se puede cambiar.
+
+**Borrar un lugar** (en el taller, al final de su ficha; también en el admin, con las mismas reglas). Se van con él sus caminos; sus imágenes se quedan en la biblioteca. No se deja (`Place.delete_blockers`) si:
+
+- tiene lugares dentro (bórralos o llévalos a otro sitio antes);
+- tiene tiendas;
+- un escenario empieza en él;
+- hay partidas en él;
+- otro lugar **con partidas** se quedaría sin ninguna salida (`Place.stranded_by_delete`: el lugar de fuera, que ya no puede entrar en él, y los del otro lado de sus caminos).
+
+Si ese otro lugar no tiene partidas, se deja: la ficha lo dice antes y el taller avisa después de lo que se ha quedado sin salida.
 
 **Ilustración heredada.** Un lugar sin imagen usa la del primer lugar de fuera que tenga una (`Place.illustration`). La escena del chat enseña el nombre y la ilustración del lugar donde está el héroe. Sin lugares, enseña la imagen fija del escenario.
 
@@ -73,7 +88,7 @@ Un lugar (`Place`) tiene una clave fija (`slug`), un tipo, un lugar de fuera (`p
 
 ## 4. Mapas: registrar un lugar y recortarlo
 
-Las imágenes (`Asset`, en el admin «Imágenes») son de cuatro clases: mapa, ilustración, retrato y objeto. Se suben una vez y se usan donde haga falta. Cada imagen guarda su ancho, su alto y su autoría (`credit`).
+Las imágenes (`Asset`, en el taller y en el admin «Imágenes») son de cuatro clases: mapa, ilustración, retrato y objeto. Se suben una vez y se usan donde haga falta. Cada imagen guarda su ancho, su alto y su autoría (`credit`). Al subirla se guarda en WebP, sin metadatos y con 4096 px de lado como mucho (`world/images.py`); no se admite SVG. Una imagen que hace de mapa de algún lugar no deja de ser mapa, y una imagen en uso no se borra desde el taller. Dos imágenes del mismo tipo no pueden tener el mismo título: en los desplegables no se distinguirían. Si se cambia o se quita el mapa propio de un lugar, las zonas de los de dentro eran fracciones del mapa anterior: el taller avisa, y las que se quedan sin mapa salen en lo pendiente.
 
 **Registrar un lugar** es marcar su zona en el mapa del lugar de fuera: `area_x`, `area_y` (la esquina de arriba a la izquierda), `area_w` y `area_h`, como fracciones de 0 a 1 del ancho y el alto de ese mapa. Se usan fracciones y no píxeles para que el mapa se pueda cambiar por otro de más resolución sin volver a registrar nada.
 
@@ -86,9 +101,9 @@ Las imágenes (`Asset`, en el admin «Imágenes») son de cuatro clases: mapa, i
 | no tiene ni mapa ni zona | El recorte del primer lugar de fuera que tenga zona: una estancia de la posada se ve en el recorte de la posada |
 | no tiene nada de lo anterior | Sin mapa |
 
-El recorte deja alrededor de la zona la mitad de su tamaño por cada lado (`MARGIN`), enseña como poco el 30 % del mapa (`MIN_SHARE`) para que se vea dónde está, y nunca se sale del mapa. Se agranda hasta la proporción con que se ve en pantalla, 2,4 de ancho por 1 de alto (`CROP_ASPECT`, igual que en `game.css`), centrado en la zona: así la pantalla no corta nada y la zona «aquí» se ve entera. Si el mapa es demasiado alto para esa proporción, el recorte es el que cabe y la pantalla deja bandas a los lados. Es un `viewBox` de SVG sobre la imagen original: **no se generan imágenes nuevas**, y el mismo mapa sirve para todos los lugares que contiene.
+El recorte deja alrededor de la zona la mitad de su tamaño por cada lado (`MARGIN`), enseña como poco el 30 % del mapa (`MIN_SHARE`) para que se vea dónde está, y nunca se sale del mapa. Se agranda hasta la proporción con que se ve en pantalla, 2,4 de ancho por 1 de alto (`CROP_ASPECT`, igual que en `place-map.css`), centrado en la zona: así la pantalla no corta nada y la zona «aquí» se ve entera. Si el mapa es demasiado alto para esa proporción, el recorte es el que cabe y la pantalla deja bandas a los lados. Es un `viewBox` de SVG sobre la imagen original: **no se generan imágenes nuevas**, y el mismo mapa sirve para todos los lugares que contiene.
 
-En el admin, la ficha de cada lugar tiene una vista previa, «así se ve en el juego», con las zonas dibujadas.
+**En el taller**, la zona se dibuja arrastrando sobre el mapa del lugar de fuera, con ratón o con el dedo, viendo las zonas de los demás lugares; o se escriben las cuatro fracciones en «Medidas exactas». La ficha enseña al lado «Así se ve en la partida». Si se cambia el lugar de fuera, la zona de antes se quita, porque era una fracción del otro mapa. El admin tiene la misma vista previa, pero la zona se escribe a mano.
 
 ## 5. Moverse
 
@@ -98,7 +113,14 @@ Desde un lugar se puede ir (`Place.exits()`):
 - **Hacia fuera:** al lugar de fuera, si no es un contenedor (de la posada a la villa).
 
   Las dos direcciones tardan lo que diga `entry_minutes` del lugar de dentro.
-- **Por caminos** (`Route`): entre dos lugares cualesquiera, en los dos sentidos, con su duración en minutos.
+- **Por caminos** (`Route`): entre dos lugares concretos, en los dos sentidos, con su duración en minutos. Un camino se guarda una vez (origen y destino), pero se recorre y se ve desde los dos extremos.
+
+  Reglas de un camino (`Route.clean`, las mismas en el taller y en el admin):
+  - Une dos lugares distintos y concretos: no regiones ni reinos.
+  - No repite otro: si ya hay uno de A a B, no se puede crear otro de B a A.
+  - No va de un lugar a su lugar de fuera ni a uno de dentro: para eso están los «minutos para entrar o salir». Los caminos antiguos que lo hacían siguen funcionando, pero el taller los marca para quitarlos.
+
+  Si hay dos maneras de llegar al mismo sitio, cuenta la más corta. `Place.connections()` da todas, con la que cuenta marcada, y `exits()` se queda con las que cuentan: es lo que ve el jugador en «Caminos» y lo único que el motor acepta para moverse.
 
 Moverse hace pasar ese tiempo en el reloj de la partida. No se puede con enemigos en pie. Al llegar, el Maestro de Juego cuenta el hecho y la descripción del lugar («Aria va a Almacén de suministros (2 min).»).
 
@@ -113,12 +135,21 @@ Moverse hace pasar ese tiempo en el reloj de la partida. No se puede con enemigo
 
 Las armas, armaduras y escudos llevan además su **base**: la entrada del manual de la que sacan su mecánica (daño, CA, si es a dos manos). Así se pueden crear «Espada del capitán» o «Espada élfica» con nombre e imagen propios y la mecánica de una espada larga. Al guardar, el motor comprueba que el tipo y la base encajan.
 
-**Lo que el admin no deja cambiar** (E1), porque rompería partidas en curso:
+**Lo que no se deja cambiar** (E1), ni en el taller ni en el admin, porque rompería partidas en curso:
 
 - **Objetos de los packs de inicio** (los que nombran `STARTER_PACKS` y `COMMON_PACK`): ni su clave, ni su tipo, ni su base, y tampoco se pueden borrar. Los héroes nuevos los reciben por su clave. El nombre, la imagen, la descripción y el valor sí se cambian.
 - **Cualquier objeto que algún héroe lleva puesto:** ni su tipo ni su base. El mensaje dice cuántos héroes lo llevan; se puede cambiar cuando nadie lo lleve puesto.
+- **Nombres repetidos:** dos objetos del catálogo no pueden llamarse igual, ni en español ni en inglés (sin distinguir mayúsculas, tildes ni espacios). En las tiendas y en la bolsa no se distinguirían.
 
-Si alguien cambia eso sin pasar por el admin (desde la consola o la base de datos), la partida afectada no se rompe con un error: sus turnos se rechazan con «Los datos de esta partida no son válidos…» y el registro dice qué partida es ([operacion.md §12](operacion.md#12-solución-de-problemas)).
+**En el taller** (Taller → Objetos):
+
+- **La lista**, filtrable por tipo, enseña de cada objeto su mecánica («1d8 · a dos manos», «CA +3»), su valor en monedas y si está en los packs de inicio o en cuántas tiendas se vende.
+- **La ficha** pide el nombre, el tipo, la «mecánica del manual» (las entradas salen agrupadas en armas, armaduras y escudos, cada una con su daño o su CA), el valor en tres casillas (mo, mp y mc; se guarda en cobre), los textos y una imagen de clase «objeto». La clave sale del nombre al crearlo y no cambia después.
+- **Bloqueos:** en un objeto de los packs, o que alguien lleva puesto, el tipo y la mecánica salen bloqueados y la ficha dice por qué. Para algo distinto, se crea otro objeto.
+- **Al lado:** cómo se ve en la partida, en qué tiendas se vende y a qué precio, y cuántos héroes lo llevan (y cuántos puesto).
+- **Borrar:** solo un objeto que no está en los packs, que nadie lleva y que ninguna tienda vende. Si no se puede, la ficha dice por qué.
+
+Si alguien cambia eso sin pasar por el taller ni el admin (desde la consola o la base de datos), la partida afectada no se rompe con un error: sus turnos se rechazan con «Los datos de esta partida no son válidos…» y el registro dice qué partida es ([operacion.md §12](operacion.md#12-solución-de-problemas)).
 
 La migración `world 0002` carga el catálogo inicial:
 
@@ -141,9 +172,9 @@ No se puede hacer con enemigos en pie.
 
 **Dinero.** Todo se guarda en monedas de cobre: 1 mo = 10 mp = 100 mc. En pantalla se escribe con el menor número de monedas («1 mo 2 mp»), y en inglés gp, sp y cp.
 
-**Tienda** (`Shop`): está en un lugar, tiene su nombre y su texto, y dice si compra objetos al héroe (`buys`). Sus artículos son `ShopItem`: un objeto del catálogo, con su precio (vacío: el valor del objeto) y sus existencias (vacío: sin límite).
+**Tienda** (`Shop`): está en un lugar, tiene su nombre y su texto, y dice si compra objetos al héroe (`buys`). Dos tiendas del mismo lugar no pueden llamarse igual. Sus artículos son `ShopItem`: un objeto del catálogo, con su precio (vacío: el valor del objeto) y sus existencias (vacío: sin límite).
 
-**Precio mínimo.** Una tienda nunca cobra menos de lo que paga un comerciante por el mismo objeto (el 50 % de su valor). Si no, comprar y volver a vender daría dinero sin fin. El admin no deja guardar un precio por debajo, ni subir el valor de un objeto por encima del doble de lo que cuesta en alguna tienda; el mensaje dice el mínimo y qué tiendas cambiar. Si aun así queda un precio más bajo (guardado sin pasar por el admin), se cobra el mínimo: lo aplican el motor al comprar (`buy_price`, `engine/economy.py`) y la página de la tienda al mostrarlo.
+**Precio mínimo.** Una tienda nunca cobra menos de lo que paga un comerciante por el mismo objeto (el 50 % de su valor). Si no, comprar y volver a vender daría dinero sin fin. El taller y el admin no dejan guardar un precio por debajo, ni subir el valor de un objeto por encima del doble de lo que cuesta en alguna tienda; el mensaje dice el mínimo y qué tiendas cambiar. Si aun así queda un precio más bajo (guardado sin pasar por ellos), se cobra el mínimo: lo aplican el motor al comprar (`buy_price`, `engine/economy.py`) y la página de la tienda al mostrarlo.
 
 **Comprar:** el motor comprueba que la tienda está donde está el héroe, que vende ese objeto, que quedan existencias en esta partida y que le llega el dinero. Se compran hasta 99 unidades de una vez. Comprar tarda 5 minutos de juego.
 
@@ -151,9 +182,22 @@ No se puede hacer con enemigos en pie.
 
 La página de la tienda (`/partidas/<id>/tienda/<tienda>/`) solo se abre si la tienda está donde está el héroe. Enseña lo que queda a la venta y lo que el comerciante le compraría. En combate, los botones no funcionan.
 
+**En el taller** (Taller → Tiendas, o «Tienda aquí» desde la ficha de un lugar):
+
+- **La lista** enseña dónde está cada tienda, cuántos artículos tiene y si compra. Las que no venden nada salen también en lo pendiente de revisar.
+- **La ficha** pide el nombre, dónde está (cualquier lugar salvo una región o un reino, agrupados por su lugar de fuera), si compra objetos al jugador y los textos.
+- **El panel «A la venta»** lista cada artículo con su precio (o «su valor», si va vacío), sus existencias por partida («sin límite» si va vacío) y, si la tienda compra, lo que paga el comerciante por él. «Cambiar» abre su precio y sus existencias; «Quitar» lo deja de vender; «Poner a la venta» elige entre los objetos que aún no vende, agrupados por tipo. Los avisos salen en el mismo panel.
+- **Quitar un artículo** olvida lo comprado en cada partida: si se vuelve a poner a la venta, sus existencias empiezan de nuevo. **Cerrar la tienda** borra con ella sus artículos y esas compras; lo que los héroes ya compraron se lo quedan.
+- Los precios se escriben en tres casillas (mo, mp y mc). Un precio por debajo del mínimo se rechaza con el mínimo en el mensaje.
+
 ## 8. Escenarios
 
 Un escenario (`Scenario`) tiene una clave, que es la de `Campaign.scenario`, y un **lugar de inicio**. Las partidas nuevas empiezan ahí. Una partida sin lugar, porque es anterior a los lugares o porque el escenario aún no existía, pasa al lugar de inicio la primera vez que se abre (`ensure_place`).
+
+- **De momento el jugador no elige escenario:** todas las partidas nuevas son del de clave `villa_del_roble`, el valor por defecto de `Campaign.scenario` (`new_campaign_scenario()`). Si no existe, empiezan sin lugar, con las imágenes fijas de `game/scenes.py`, y la portada del taller lo avisa («Las partidas nuevas no tienen dónde empezar»).
+- **En el taller** (Taller → Escenarios): el nombre, el lugar de inicio (solo lugares concretos, nunca una región ni un reino) y los textos. La ficha enseña cómo empieza la partida (el recorte del mapa, la ilustración y adónde se puede ir desde allí) y cuántas partidas son suyas. La descripción aún no se ve en la partida.
+- **Cambiar el lugar de inicio** vale para las partidas nuevas y las que aún no tenían lugar; las que están en marcha no se mueven.
+- **Lo que no se deja** (`Scenario.clean` y `delete_blockers`, también en el admin): dos escenarios con el mismo nombre; cambiar la clave de uno que buscan partidas (o el de las partidas nuevas), porque ya no lo encontrarían; y borrar el de las partidas nuevas o uno del que hay partidas.
 
 ## 9. Quién decide qué
 
@@ -166,20 +210,20 @@ La regla de oro del proyecto se mantiene: **el motor decide, la IA solo propone 
 
 ## 10. Receta: construir la península
 
-Con lo que hay hoy, desde el admin (`/admin/`, sección «Mundo»):
+Todos los pasos se hacen en el **taller** (`/taller/`):
 
-1. **Imágenes:** sube el mapa de la península como imagen de clase «mapa».
-2. **La península:** crea el lugar «Eldoria», de tipo región, con ese mapa.
-3. **Los cuatro reinos:** de tipo reino, con Eldoria como lugar de fuera, y su zona marcada en el mapa de la península. Mira la vista previa para comprobarla. Si un reino tiene mapa propio, súbelo y asígnaselo: sus ciudades se registrarán sobre él.
+1. **Imágenes:** sube el mapa de la península como imagen de clase «mapa» (Taller → Imágenes).
+2. **La península:** crea el lugar «Eldoria», de tipo región, con ese mapa como «mapa propio».
+3. **Los cuatro reinos:** desde la ficha de Eldoria, «Lugar dentro»: de tipo reino, con su zona dibujada sobre el mapa de la península. Mira «Así se ve en la partida» para comprobarla. Si un reino tiene mapa propio, súbelo y asígnaselo: sus ciudades se registrarán sobre él.
 4. **Ciudades y parajes:** dentro de su reino, con su zona en el mapa del reino.
 
    Un reino sin mapa propio no puede registrar zonas. Sus ciudades existen, pero no tendrán recorte hasta que el reino tenga mapa.
 5. **Estructuras:** posadas, castillos y cuevas dentro de su ciudad, con su zona en el mapa de la ciudad y su `entry_minutes`.
-6. **Caminos:** entre ciudades y parajes, con su duración. Dentro de una ciudad no hacen falta: se entra y se sale sin caminos.
-7. **Tiendas:** en su lugar, con sus artículos, precios y existencias.
-8. **Escenario:** dónde empieza la aventura.
+6. **Caminos:** entre ciudades y parajes, con su duración, desde el panel «Caminos» de la ficha de uno de los dos lugares. Dentro de una ciudad no hacen falta: se entra y se sale sin caminos. El panel enseña lo mismo que verá el jugador desde ese lugar.
+7. **Objetos y tiendas:** los objetos nuevos que haga falta (Taller → Objetos; las armas, armaduras y escudos del manual ya están en el catálogo). Después, cada tienda desde la ficha de su lugar («Tienda aquí»), y en su panel «A la venta», sus artículos con su precio y sus existencias.
+8. **Escenario:** dónde empieza la aventura (Taller → Escenarios). Para que las partidas nuevas empiecen ahí, su clave tiene que ser `villa_del_roble`.
 
-Los textos van en los dos idiomas. Si falta el inglés, se verá el español.
+Los textos van en los dos idiomas. Si falta el inglés, se verá el español. El inicio del taller avisa de lo que falta: el escenario de las partidas nuevas, lugares sin ilustración, sin zona o sin salida, tiendas sin nada a la venta, y lugares, tiendas y objetos sin inglés.
 
 ## 11. El mundo de ejemplo
 
@@ -198,12 +242,12 @@ Sus textos empiezan por «(Ejemplo)»: son de relleno hasta tener el trasfondo d
 En orden aproximado; cada punto necesita tu visto bueno antes de empezar:
 
 1. **Escribir para moverse y comerciar:** «voy a la posada», «compro una cuerda». Hoy solo hay botones. Hay que añadir `move`, `buy`… al esquema del intérprete, con los lugares y objetos visibles como opciones cerradas, en prompts `v8`. Después, ampliar el banco de pruebas con esos casos.
-2. **Editor del mundo en la web** para el administrador:
-   - Dibujar la zona de un lugar arrastrando sobre el mapa, en vez de escribir fracciones.
-   - Subir y reutilizar imágenes.
-   - Crear lugares, caminos, tiendas y, más adelante, NPC e historias.
-
-   El modelo de datos ya está pensado para ello; falta la herramienta.
+2. **Completar el taller** (`/taller/`). Ya cubre todo el mundo: el inicio con lo pendiente, los lugares con la zona dibujable, sus caminos y el borrado, la biblioteca de imágenes, los objetos, las tiendas y los escenarios. Faltan:
+   - Que el jugador elija escenario al crear la partida, cuando haya más de una aventura (decisión del autor), y que la descripción del escenario se vea en la partida.
+   - Cuando el mundo crezca: buscar en las listas, migas de pan en la ficha, aviso si otra persona editó la misma ficha a la vez (hoy gana la última en guardar), duplicar un objeto o un lugar, abrir un lugar «como jugador» y exportar o importar el mundo.
+   - Una parte «Juego» para vigilar el servicio: si Ollama responde, partidas activas, narraciones fallidas.
+   - Más adelante, las pantallas de NPC y aventuras, cuando existan sus piezas.
+   - Si algún día los jugadores crean historias: que cada uno edite solo lo suyo (`taller/access.py`) y revisar lo que llega al modelo.
 3. **NPC:** quién es, dónde está, qué sabe y con quién habla, con su retrato (imagen de clase «retrato»).
 4. **Misiones, pistas y encuentros por lugar**, para dejar `spawn_foe` solo para desarrollo.
 5. **Botín** y las demás piezas de la economía: recompensas, tiendas que reponen y precios definitivos.

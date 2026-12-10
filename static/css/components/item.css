@@ -1,0 +1,19 @@
+/* Un objeto: su marco con la imagen o el icono, su nombre y su texto. En la partida (bolsa, tienda,
+   héroe) y en el taller (catálogo y artículos de una tienda). */
+.item { display: flex; align-items: center; gap: var(--space-3); }
+.item__art {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 3rem; height: 3rem; border-radius: var(--radius-sm); overflow: hidden;
+  background: radial-gradient(circle at 40% 30%, #4a3b2a, #1e160e);
+  box-shadow: 0 0 0 1px #6b4a1c, 0 0 0 2.5px #d9b56a, 0 3px 6px rgb(30 15 0 / 0.35);
+  color: var(--gold-light);
+}
+.item__art img { width: 100%; height: 100%; object-fit: cover; image-rendering: auto; }
+.item__art .icon { width: 1.6rem; height: 1.6rem; stroke: url(#g-gold); }
+.item__name { display: block; font-family: var(--font-display); font-weight: 700; font-size: 0.98rem; color: var(--night); }
+.item__desc { display: block; font-size: 0.86rem; color: var(--ink-soft); }
+
+.item__count { font-family: var(--font-body); font-weight: 400; color: var(--ink-soft); }
+.item__worn { color: var(--forest-dark); }
+/* Por qué un botón está desactivado (F3): a la vista, no en un title que el móvil no enseña. */
+.item__why { display: block; font-size: 0.86rem; font-weight: 600; color: var(--danger); }

@@ -1,0 +1,87 @@
+{% extends 'taller/base.html' %}
+{% load i18n ui game_ui taller %}
+
+{% block taller_title %}{% if scenario %}{{ scenario.display_name }}{% else %}{% translate 'Nuevo escenario' %}{% endif %}{% endblock %}
+
+{% block taller %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">{% icon 'campfire' %}{% translate 'Escenarios' %}</p>
+      <h1>{% if scenario %}{{ scenario.display_name }}{% else %}{% translate 'Nuevo escenario' %}{% endif %}</h1>
+    </div>
+    <a class="btn btn--ghost btn--sm" href="{% url 'taller:scenario_list' %}">{% icon 'arrow-left' %}{% translate 'Todos los escenarios' %}</a>
+  </div>
+
+  <div class="taller-layout">
+    <form class="form taller-layout__main" method="post"{% if scenario %} action="{% url 'taller:scenario_edit' scenario.slug %}"{% endif %} novalidate>
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+
+      <section class="panel create-step" aria-labelledby="titulo-que-es">
+        <div class="create-step__head"><span class="create-step__num">{% icon 'campfire' %}</span><h2 id="titulo-que-es">{% translate 'Qué es y dónde empieza' %}</h2></div>
+        <div class="taller-fields">
+          <div class="field taller-fields__wide">{{ form.name.as_field_group }}</div>
+          <div class="field taller-fields__wide">{{ form.start.as_field_group }}</div>
+          {% if form.slug %}<div class="field taller-fields__wide">{{ form.slug.as_field_group }}</div>{% endif %}
+        </div>
+      </section>
+
+      <section class="panel create-step" aria-labelledby="titulo-textos">
+        <div class="create-step__head"><span class="create-step__num">{% icon 'scroll' %}</span><h2 id="titulo-textos">{% translate 'Textos' %}</h2></div>
+        <div class="taller-fields">
+          <div class="field taller-fields__wide">{{ form.description.as_field_group }}</div>
+          <div class="field taller-fields__wide">{{ form.name_en.as_field_group }}</div>
+          <div class="field taller-fields__wide">{{ form.description_en.as_field_group }}</div>
+        </div>
+      </section>
+
+      <div class="form__actions form__actions--split">
+        <a class="btn btn--ghost" href="{% if scenario %}{% url 'taller:scenario_edit' scenario.slug %}{% else %}{% url 'taller:scenario_list' %}{% endif %}">{% translate 'Descartar cambios' %}</a>
+        <button class="btn btn--gold btn--lg" type="submit">{% icon 'check' %}{% if scenario %}{% translate 'Guardar' %}{% else %}{% translate 'Crear escenario' %}{% endif %}</button>
+      </div>
+    </form>
+
+    {% if scenario %}
+      <aside class="taller-layout__side">
+        <section class="panel" aria-labelledby="titulo-asi-empieza">
+          <h2 class="panel__title" id="titulo-asi-empieza">{% icon 'eye' %}{% translate 'Así empieza la partida' %}</h2>
+          {% if preview %}
+            {% include 'game/partials/_place_map.html' with view=preview %}
+          {% endif %}
+          {% with art=start.illustration %}{% if art %}<img class="taller-art" src="{{ art.file.url }}" alt="" loading="lazy">{% endif %}{% endwith %}
+          <p class="panel__text">{% blocktranslate with place=start.display_name %}El héroe aparece en {{ place }}.{% endblocktranslate %}
+            {% if exits %}{% translate 'Desde allí puede ir a:' %}{% endif %}</p>
+          {% if exits %}
+            <ul class="panel-list">
+              {% for place, minutes in exits %}<li><span>{{ place.display_name }}</span><span class="taller-link__time">{{ minutes|travel_time }}</span></li>{% endfor %}
+            </ul>
+          {% else %}
+            <p class="panel__text taller-link__none">{% translate 'Sin salida: quien empiece aquí no podrá ir a ningún sitio. Añade un camino a ese lugar o ponlo dentro de otro.' %}</p>
+          {% endif %}
+          {% if user|has_perm:'world.change_place' %}<a class="btn btn--sm" href="{% url 'taller:place_edit' start.slug %}">{% icon 'map' %}{% translate 'Abrir el lugar' %}</a>{% endif %}
+        </section>
+
+        <section class="panel" aria-labelledby="titulo-partidas">
+          <h2 class="panel__title" id="titulo-partidas">{% icon 'book' %}{% translate 'En las partidas' %}</h2>
+          {% if scenario.for_new_campaigns %}<p class="panel__text">{% translate 'Las partidas nuevas empiezan en este escenario.' %}</p>{% endif %}
+          <p class="panel__text">{% blocktranslate count n=playing %}{{ n }} partida es de este escenario.{% plural %}{{ n }} partidas son de este escenario.{% endblocktranslate %}
+            {% translate 'Su clave es' %} <code>{{ scenario.slug }}</code>.</p>
+          {% if user|has_perm:'world.delete_scenario' %}
+            {% if blockers %}
+              <p class="helptext">{% translate 'No se puede borrar:' %} {{ blockers|join:' ' }}</p>
+            {% else %}
+              <details class="taller-danger">
+                <summary class="btn btn--sm btn--ghost">{% translate 'Borrar el escenario' %}</summary>
+                <p class="panel__text">{% translate 'Ninguna partida es de este escenario. El lugar donde empieza no se toca.' %}</p>
+                <form method="post" action="{% url 'taller:scenario_delete' scenario.slug %}">
+                  {% csrf_token %}
+                  <button class="btn btn--sm btn--danger" type="submit">{% icon 'close' %}{% translate 'Borrar el escenario' %}</button>
+                </form>
+              </details>
+            {% endif %}
+          {% endif %}
+        </section>
+      </aside>
+    {% endif %}
+  </div>
+{% endblock %}

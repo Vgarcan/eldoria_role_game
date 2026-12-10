@@ -14,6 +14,9 @@ import { initSkillPoints } from './components/skill-points.js';
 import { initRaceChoices } from './components/race-choices.js';
 import { initAvatarPreview } from './components/avatar-preview.js';
 import { initLocalTimes } from './components/local-times.js';
+import { initZoneEditors } from './components/zone-editor.js';
+import { initFormGuards } from './components/form-guard.js';
+import { initItemForms } from './components/item-form.js';
 
 // Si este módulo se ejecuta es que todos sus imports han cargado: el JS ha arrancado. La página
 // quita `js` si no llega esta marca a tiempo (base.html, F5); aquí se vuelve a poner.
@@ -32,6 +35,9 @@ onReady(() => {
   initRaceChoices();
   initAvatarPreview();
   initLocalTimes();
+  initZoneEditors();
+  initItemForms();
+  initFormGuards(); // después de lo que cambia los formularios al cargar
 });
 
 // Tras un turno sin recarga los paneles son nuevos: se vuelven a enlazar.
