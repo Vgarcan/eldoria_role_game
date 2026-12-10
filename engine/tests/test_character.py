@@ -36,7 +36,7 @@ class AttributeTests(unittest.TestCase):
 
     def test_4d6_descartando_el_menor(self):
         r = roll_attribute(FixedDice([2, 6, 3, 5]))
-        self.assertEqual(r.dropped, 2)
+        self.assertEqual(r.dropped, (2,))
         self.assertEqual(sorted(r.kept), [3, 5, 6])
         self.assertEqual(r.value, 14)
 

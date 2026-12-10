@@ -38,14 +38,18 @@ def ensure_place(campaign: Campaign) -> None:
 
 def give_starting_pack(hero: Hero) -> None:
     """Inventario del pack de inicio del manual: lo de su clase y lo común, con lo de
-    `STARTER_KITS` puesto. El dinero (2d10 mo) lo tira quien crea el héroe."""
+    `STARTER_KITS` puesto. El dinero (2d10 mo) lo tira quien crea el héroe.
+
+    Lo que lleva puesto sale de aquí: si falta en el catálogo un objeto del pack, el héroe empieza
+    sin él (el admin no deja cambiar la clave ni borrar los objetos de los packs).
+    """
     kit = STARTER_KITS[hero.hero_class]
     quantities: dict[str, int] = {}
     for slug, quantity in (*STARTER_PACKS[hero.hero_class], *COMMON_PACK):
         quantities[slug] = quantities.get(slug, 0) + quantity
     items = Item.objects.in_bulk(list(quantities), field_name='slug')
     if missing := sorted(set(quantities) - set(items)):
-        logger.warning('Faltan objetos del pack de inicio en el catálogo: %s', ', '.join(missing))
+        logger.error('Faltan objetos del pack de inicio en el catálogo: %s', ', '.join(missing))
     equipped = set()
     for slot, base in (('armor', kit.armor), ('shield', kit.shield), ('weapon', kit.weapon)):
         match = next((slug for slug, item in items.items() if item.kind == slot and item.base == base), None)
@@ -54,6 +58,7 @@ def give_starting_pack(hero: Hero) -> None:
     InventoryItem.objects.bulk_create(
         InventoryItem(hero=hero, item=items[slug], quantity=quantity, equipped=slug in equipped)
         for slug, quantity in quantities.items() if slug in items)
+    hero.forget_loadout()
 
 
 # ------------------------------------------------------- Lo que ve el motor
@@ -89,18 +94,17 @@ def remaining_stock(campaign: Campaign, shop: Shop) -> dict[int, int | None]:
 def apply_world_outcome(campaign: Campaign, hero: Hero, inventory: dict[str, InventoryItem],
                         outcome: TurnOutcome, intent: Intent) -> list[str]:
     """Guarda lo que cambia una acción del mundo. Devuelve los campos del héroe que hay que guardar
-    (el héroe y la partida los guarda quien llama, dentro de la misma transacción)."""
+    (el héroe y la partida los guarda quien llama, dentro de la misma transacción).
+
+    Lo que lleva puesto va en los objetos (`items`): `outcome.loadout` no se guarda aparte.
+    """
     changed = []
     if outcome.money is not None:
         hero.money = outcome.money
         changed.append('money')
-    if outcome.loadout is not None:
-        hero.armor = outcome.loadout.armor or ''
-        hero.shield = outcome.loadout.shield or ''
-        hero.weapon = outcome.loadout.weapon or ''
-        changed += ['armor', 'shield', 'weapon']
     if outcome.items is not None:
         _sync_inventory(hero, inventory, outcome.items)
+        hero.forget_loadout()
     if outcome.place is not None:
         campaign.place = Place.objects.get(slug=outcome.place)
     for ref, quantity in outcome.bought:

@@ -59,6 +59,9 @@
 .btn--block { width: 100%; }
 .btn--icon { width: 3rem; min-height: 3rem; padding: 0; border-radius: 50%; }
 
-.btn[disabled], .btn--disabled, .btn[aria-disabled='true'] { opacity: 0.55; pointer-events: none; filter: grayscale(0.4); }
+/* Un botón desactivado no se puede pulsar de todas formas; sin pointer-events: none, el cursor dice por qué
+   no responde. Los enlaces con aspecto de botón sí lo necesitan (F3). */
+.btn[disabled], .btn--disabled, .btn[aria-disabled='true'] { opacity: 0.55; filter: grayscale(0.4); cursor: not-allowed; }
+.btn--disabled, a.btn[aria-disabled='true'] { pointer-events: none; }
 
 .btn-group { display: flex; flex-wrap: wrap; gap: var(--space-2); }

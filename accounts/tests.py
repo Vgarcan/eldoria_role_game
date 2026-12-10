@@ -3,6 +3,7 @@ import re
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
 from django.core import mail
+from django.core.cache import cache
 from django.db import IntegrityError
 from django.test import TestCase
 from django.urls import reverse
@@ -74,3 +75,33 @@ class SignupFlowTests(TestCase):
         landing = self.client.get(reverse('main:landing'))
         self.assertContains(landing, 'Salir')
         self.assertContains(landing, 'heroe')
+
+
+class AdminLoginLimitTests(TestCase):
+    """B10: el login del admin tiene el mismo límite de intentos fallidos que el de la web."""
+
+    PASSWORD = 'Clave-segura-8472'
+
+    def setUp(self):
+        cache.clear()  # los contadores de allauth viven en la caché
+        self.addCleanup(cache.clear)
+        User.objects.create_superuser('admin', 'admin@example.com', self.PASSWORD)
+        self.url = reverse('admin:login')
+
+    def login(self, password):
+        return self.client.post(self.url, {'username': 'admin', 'password': password, 'next': '/admin/'})
+
+    def test_entra_con_usuario_y_clave_sin_verificar_el_email(self):
+        self.assertRedirects(self.login(self.PASSWORD), '/admin/', fetch_redirect_response=False)
+
+    def test_tras_cinco_fallos_ni_la_clave_buena_entra(self):
+        for _ in range(5):
+            self.assertContains(self.login('mala'), 'errornote')
+        response = self.login(self.PASSWORD)
+        self.assertContains(response, 'Demasiados intentos fallidos')
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_los_aciertos_no_cuentan(self):
+        for _ in range(6):
+            self.assertEqual(self.login(self.PASSWORD).status_code, 302)
+            self.client.logout()

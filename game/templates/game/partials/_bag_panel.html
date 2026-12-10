@@ -5,6 +5,7 @@
     <p class="purse">{% icon 'pouch' %}<span>{% translate 'Dinero' %}</span><b>{{ hero.money|coins }}</b></p>
     {% if inventory %}
       {% url 'game:campaign_detail' pk=campaign.pk as game_page %}
+      {% if foes %}<p class="panel__why" id="why-equip">{% icon 'bolt' %}{% translate 'No puedes cambiarte de equipo con enemigos cerca' %}</p>{% endif %}
       <ul class="panel-list action-list">
         {% for row in inventory %}
           <li class="action-row item">
@@ -17,7 +18,7 @@
               <form method="post" action="{% url 'game:world_action' pk=campaign.pk %}">
                 <input type="hidden" name="action" value="{{ row.equipped|yesno:'unequip,equip' }}"><input type="hidden" name="item" value="{{ row.item.slug }}">
                 {% include 'game/partials/_action_meta.html' with next=game_page|add:'#bolsa' %}
-                <button class="btn btn--sm{% if not row.equipped %} btn--ghost{% endif %}" type="submit"{% if foes %} disabled title="{% translate 'No puedes cambiarte de equipo con enemigos cerca' %}"{% endif %}>{% if row.equipped %}{% translate 'Quitar' %}{% else %}{% translate 'Equipar' %}{% endif %}</button>
+                <button class="btn btn--sm{% if not row.equipped %} btn--ghost{% endif %}" type="submit"{% if foes %} disabled aria-describedby="why-equip"{% endif %}>{% if row.equipped %}{% translate 'Quitar' %}{% else %}{% translate 'Equipar' %}{% endif %}</button>
               </form>
             {% endif %}
           </li>

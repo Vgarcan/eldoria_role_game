@@ -42,6 +42,8 @@ El mundo se divide en dos partes que no se mezclan:
 
 Una partida nunca modifica el contenido. Si un héroe se lleva el último mandoble del almacén, el almacén se queda sin mandobles **solo en esa partida**: las demás siguen viéndolo en la tienda.
 
+Lo que lleva puesto se guarda **en un solo sitio**: las filas de su inventario marcadas como puestas. El héroe no tiene campos de armadura, escudo ni arma; su CA, su ataque y su daño salen de esas filas y de la base de cada objeto (`Hero.loadout`). Así no hay dos registros que puedan dejar de coincidir (E2 de la [segunda auditoría](auditoria_2026-12-09_servidor.md)).
+
 ## 3. Lugares
 
 Un lugar (`Place`) tiene una clave fija (`slug`), un tipo, un lugar de fuera (`parent`), textos en español e inglés, una ilustración y, si se quiere, un mapa propio.
@@ -84,7 +86,7 @@ Las imágenes (`Asset`, en el admin «Imágenes») son de cuatro clases: mapa, i
 | no tiene ni mapa ni zona | El recorte del primer lugar de fuera que tenga zona: una estancia de la posada se ve en el recorte de la posada |
 | no tiene nada de lo anterior | Sin mapa |
 
-El recorte deja alrededor de la zona la mitad de su tamaño por cada lado (`MARGIN`), enseña como poco el 30 % del mapa (`MIN_SHARE`) para que se vea dónde está, y nunca se sale del mapa. Es un `viewBox` de SVG sobre la imagen original: **no se generan imágenes nuevas**, y el mismo mapa sirve para todos los lugares que contiene.
+El recorte deja alrededor de la zona la mitad de su tamaño por cada lado (`MARGIN`), enseña como poco el 30 % del mapa (`MIN_SHARE`) para que se vea dónde está, y nunca se sale del mapa. Se agranda hasta la proporción con que se ve en pantalla, 2,4 de ancho por 1 de alto (`CROP_ASPECT`, igual que en `game.css`), centrado en la zona: así la pantalla no corta nada y la zona «aquí» se ve entera. Si el mapa es demasiado alto para esa proporción, el recorte es el que cabe y la pantalla deja bandas a los lados. Es un `viewBox` de SVG sobre la imagen original: **no se generan imágenes nuevas**, y el mismo mapa sirve para todos los lugares que contiene.
 
 En el admin, la ficha de cada lugar tiene una vista previa, «así se ve en el juego», con las zonas dibujadas.
 
@@ -111,12 +113,19 @@ Moverse hace pasar ese tiempo en el reloj de la partida. No se puede con enemigo
 
 Las armas, armaduras y escudos llevan además su **base**: la entrada del manual de la que sacan su mecánica (daño, CA, si es a dos manos). Así se pueden crear «Espada del capitán» o «Espada élfica» con nombre e imagen propios y la mecánica de una espada larga. Al guardar, el motor comprueba que el tipo y la base encajan.
 
+**Lo que el admin no deja cambiar** (E1), porque rompería partidas en curso:
+
+- **Objetos de los packs de inicio** (los que nombran `STARTER_PACKS` y `COMMON_PACK`): ni su clave, ni su tipo, ni su base, y tampoco se pueden borrar. Los héroes nuevos los reciben por su clave. El nombre, la imagen, la descripción y el valor sí se cambian.
+- **Cualquier objeto que algún héroe lleva puesto:** ni su tipo ni su base. El mensaje dice cuántos héroes lo llevan; se puede cambiar cuando nadie lo lleve puesto.
+
+Si alguien cambia eso sin pasar por el admin (desde la consola o la base de datos), la partida afectada no se rompe con un error: sus turnos se rechazan con «Los datos de esta partida no son válidos…» y el registro dice qué partida es ([operacion.md §12](operacion.md#12-solución-de-problemas)).
+
 La migración `world 0002` carga el catálogo inicial:
 
 - Las armas, armaduras y escudos del manual, con su precio.
 - Lo que traen los packs de inicio. Esos objetos no tienen precio en el manual: su valor es **provisional** ([reglas](reglas_aventuras_epicas.md), punto 37).
 
-**Inventario** (`game.InventoryItem`): qué lleva el héroe, cuántas unidades y si lo lleva puesto. Hay como máximo una pieza puesta por hueco (arma, armadura y escudo). Un héroe nuevo recibe:
+**Inventario** (`game.InventoryItem`): qué lleva el héroe, cuántas unidades y si lo lleva puesto. Es la única fuente de lo que lleva puesto. Hay como máximo una pieza puesta por hueco (arma, armadura y escudo). Un héroe nuevo recibe:
 
 - El pack de inicio de su clase y el común (`engine/catalog.py → STARTER_PACKS`, `COMMON_PACK`), con lo de `STARTER_KITS` puesto.
 - 2d10 mo.
@@ -134,6 +143,8 @@ No se puede hacer con enemigos en pie.
 
 **Tienda** (`Shop`): está en un lugar, tiene su nombre y su texto, y dice si compra objetos al héroe (`buys`). Sus artículos son `ShopItem`: un objeto del catálogo, con su precio (vacío: el valor del objeto) y sus existencias (vacío: sin límite).
 
+**Precio mínimo.** Una tienda nunca cobra menos de lo que paga un comerciante por el mismo objeto (el 50 % de su valor). Si no, comprar y volver a vender daría dinero sin fin. El admin no deja guardar un precio por debajo, ni subir el valor de un objeto por encima del doble de lo que cuesta en alguna tienda; el mensaje dice el mínimo y qué tiendas cambiar. Si aun así queda un precio más bajo (guardado sin pasar por el admin), se cobra el mínimo: lo aplican el motor al comprar (`buy_price`, `engine/economy.py`) y la página de la tienda al mostrarlo.
+
 **Comprar:** el motor comprueba que la tienda está donde está el héroe, que vende ese objeto, que quedan existencias en esta partida y que le llega el dinero. Se compran hasta 99 unidades de una vez. Comprar tarda 5 minutos de juego.
 
 **Vender:** solo en tiendas que compran. El comerciante paga el 50 % del **valor** del objeto, no de su precio en la tienda (`Ruleset.sell_percent`, provisional). No se puede vender lo último que queda de algo que se lleva puesto: hay que quitárselo antes. Lo vendido no vuelve a las existencias de la tienda. Vender tarda 5 minutos de juego.
@@ -150,7 +161,7 @@ La regla de oro del proyecto se mantiene: **el motor decide, la IA solo propone 
 
 - **Botones, no texto:** moverse, comprar, vender, equiparse y quitarse algo llegan de los botones de la página, nunca del intérprete. El esquema del modelo no los ofrece, y el motor rechaza que el modelo los proponga (S7).
 - **El motor recibe solo lo que hay aquí** (`Surroundings`): los caminos que salen del lugar, y lo que vende la tienda con las existencias de esta partida. Un objeto que no está a la venta aquí, o un lugar al que no se llega desde aquí, se rechazan con un código (`not_for_sale`, `no_exit`…) y un texto traducido.
-- **Sin el modelo:** estas acciones se resuelven y se cuentan sin llamar a Ollama. La narración son las frases de hechos más la descripción escrita del lugar, así que no gastan plazas del modelo ni cuentan para el límite de acciones por jugador.
+- **Sin el modelo:** estas acciones se resuelven y se cuentan sin llamar a Ollama. La narración son las frases de hechos más la descripción escrita del lugar, así que no gastan plazas del modelo ni cuentan para el límite de acciones escritas; tienen su propio límite por minuto y por día, porque cada una deja un turno (B7).
 - **Como cualquier turno:** misma transacción, bloqueo de la partida y del héroe, revisión e idempotencia por `request_id`.
 
 ## 10. Receta: construir la península

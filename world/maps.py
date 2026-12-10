@@ -3,7 +3,8 @@
 Un lugar con mapa propio se ve entero, con lo que hay dentro marcado. Si no lo tiene, se
 enseña el recorte del mapa de fuera alrededor de su zona registrada (o la del primer lugar
 de fuera que la tenga: una habitación de la posada se ve en el recorte de la posada).
-El recorte es un `viewBox` de SVG: no hace falta generar imágenes nuevas.
+El recorte es un `viewBox` de SVG: no hace falta generar imágenes nuevas. Se calcula ya en la
+proporción con que se pinta (`CROP_ASPECT`), así que la pantalla no tiene que cortar nada (F2).
 """
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ from .models import Place
 
 MARGIN = 0.5      # alrededor de la zona se enseña la mitad de su tamaño por cada lado
 MIN_SHARE = 0.3   # y como poco este trozo del mapa, para que se vea dónde está
+CROP_ASPECT = 2.4  # ancho / alto del recorte en pantalla: el de `.place-map--crop svg` en game.css
 
 
 @dataclass(frozen=True)
@@ -51,17 +53,21 @@ def _marker(place: Place, width: int, height: int, here: bool = False) -> Marker
 
 
 def _crop(area: tuple[float, float, float, float], width: int, height: int) -> tuple[float, float, float, float]:
-    """Caja alrededor de la zona, con margen, sin salirse del mapa."""
+    """Caja (en píxeles) alrededor de la zona, con margen, sin salirse del mapa y, si el mapa da
+    para ello, con la proporción `CROP_ASPECT`: así se ve entera la zona «aquí» (F2). Si no da
+    (un mapa muy alto), la caja es la que cabe y la pantalla deja bandas, sin cortar."""
     x, y, w, h = area
-
-    def span(start: float, size: float, total: int) -> tuple[float, float]:
-        length = min(1.0, max(size * (1 + 2 * MARGIN), MIN_SHARE))
-        begin = min(max(start + size / 2 - length / 2, 0.0), 1.0 - length)
-        return begin * total, length * total
-
-    bx, bw = span(x, w, width)
-    by, bh = span(y, h, height)
-    return bx, by, bw, bh
+    need_w = min(1.0, max(w * (1 + 2 * MARGIN), MIN_SHARE)) * width
+    need_h = min(1.0, max(h * (1 + 2 * MARGIN), MIN_SHARE)) * height
+    # Se agranda el lado que falta hasta la proporción de la pantalla, sin pasar del mapa.
+    box_w = min(max(need_w, need_h * CROP_ASPECT), width)
+    box_h = min(max(need_h, box_w / CROP_ASPECT), height)
+    box_w = min(max(box_w, box_h * CROP_ASPECT), width)
+    # Centrada en la zona y, si se sale, empujada hacia dentro: la zona sigue dentro entera.
+    center_x, center_y = (x + w / 2) * width, (y + h / 2) * height
+    box_x = min(max(center_x - box_w / 2, 0.0), width - box_w)
+    box_y = min(max(center_y - box_h / 2, 0.0), height - box_h)
+    return box_x, box_y, box_w, box_h
 
 
 def map_view(place: Place | None) -> MapView | None:

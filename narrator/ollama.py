@@ -19,7 +19,7 @@ from engine.actions import ACTIONS, MODEL_DIFFICULTIES
 from engine.catalog import SKILLS
 
 from .base import GameMasterError, GameMasterUnavailable, InterpretContext, NarrationContext
-from .facts import event_lines, invented_numbers
+from .facts import event_lines, invented_numbers, invented_numbers_in_question
 from .fake import FakeGameMaster
 
 # v7: texto del jugador y nombre del héroe como cadenas JSON, cifras siempre con números y
@@ -28,6 +28,15 @@ PROMPT_VERSION = 'v7'
 MAX_NARRATION_LEN = 900
 MAX_RESPONSE_BYTES = 1_000_000  # una respuesta de chat normal ocupa unos pocos KB
 READ_CHUNK = 65_536
+
+
+def _wait_at_most(response, seconds: float) -> None:
+    """Que la próxima lectura del socket espere como mucho `seconds`. http.client no expone el
+    socket: está en response.fp.raw._sock. Si no se encuentra (respuesta ya leída entera u otra
+    implementación), no se toca: read1 y la comprobación del plazo entre trozos acotan la espera."""
+    sock = getattr(getattr(getattr(response, 'fp', None), 'raw', None), '_sock', None)
+    if sock is not None:
+        sock.settimeout(seconds)
 
 
 @dataclass(frozen=True)
@@ -41,7 +50,7 @@ class CallInfo:
 
 
 class UnconfirmedFacts(GameMasterError):
-    """La narración menciona cifras que el motor no ha confirmado."""
+    """La narración o una aclaración mencionan cifras que el motor no ha confirmado."""
 
 
 INTENT_SCHEMA = {
@@ -265,14 +274,18 @@ class OllamaGameMaster:
             f'{self.base_url}/api/chat', data=json.dumps(payload).encode('utf-8'), headers=headers, method='POST',
         )
         # Sin streaming, Ollama responde de una vez al terminar: la espera la limita el tiempo
-        # de socket (lo que queda del plazo). Si el cuerpo llegara a gotas, se corta igual.
+        # de socket (lo que queda del plazo). Si el cuerpo llegara a gotas, se corta igual (B5):
+        # read1 devuelve lo que haya llegado sin esperar a llenar el trozo, y antes de cada lectura
+        # el socket solo espera lo que quede del plazo.
         with urllib.request.urlopen(request, timeout=self._remaining()) as response:  # noqa: S310
             body = bytearray()
-            while chunk := response.read(READ_CHUNK):
+            while True:
+                _wait_at_most(response, self._remaining())
+                if not (chunk := response.read1(READ_CHUNK)):
+                    break
                 body += chunk
                 if len(body) > MAX_RESPONSE_BYTES:
                     raise GameMasterError('Respuesta de Ollama demasiado grande')
-                self._remaining()
         return json.loads(body.decode('utf-8'))
 
     def _timed(self, kind, call):
@@ -304,7 +317,16 @@ class OllamaGameMaster:
                 raise GameMasterError('El modelo no devolvió JSON válido') from error
             if errors := schema_errors(raw):  # S12: el esquema completo, antes de normalizar
                 raise GameMasterError(f'La intención no cumple el esquema: {errors[0]}')
-            return normalize_intent(raw)
+            intent = normalize_intent(raw)
+            question = intent.get('clarification')
+            if intent.get('action') == 'clarify' and isinstance(question, str):
+                # B8: la pregunta se muestra tal cual como voz del Maestro de Juego: tampoco puede
+                # traer cifras que nadie ha confirmado. Si las trae, la traza queda como fallo y el
+                # jugador recibe la aclaración genérica.
+                invented = invented_numbers_in_question(question, text, _one_line(context.hero_name), context.foes)
+                if invented:
+                    raise UnconfirmedFacts(f'cifras no confirmadas en la aclaración: {sorted(invented)}')
+            return intent
         return self._timed('interpret', call)
 
     def narrate(self, context: NarrationContext) -> str:

@@ -10,6 +10,7 @@ from game.scenes import DEFAULT_SCENE, SCENES, scene_for
 from game.services import spawn_foe
 from game.templatetags import game_ui
 from game.test_turns import make_game
+from game.views import CHAT_TURNS
 
 User = get_user_model()
 
@@ -69,6 +70,37 @@ class DetailScreenTests(TestCase):
         # Dos enemigos iguales se distinguen por su número, también en los botones de ataque.
         self.assertIn('Atacar a lobo 1', fight)
         self.assertIn('Atacar a lobo 2', fight)
+        # F7: el chip escribe lo que diría el jugador, sin el código interno, y la lista de
+        # enemigos tampoco lo enseña.
+        self.assertIn('data-fill="Ataco a lobo 2"', fight)
+        self.assertNotIn('(lobo_2)', fight)
+        self.assertNotIn('badge--code', fight)
+
+    def test_el_chat_avisa_de_que_lo_anterior_esta_en_el_diario(self):
+        """F5: el chat enseña las últimas CHAT_TURNS acciones y lo dice si hay más."""
+        def add_turns(n):
+            Turn.objects.bulk_create(
+                Turn(campaign=self.campaign, request_id=uuid.uuid4(), player_text=f'paso {i}',
+                     status='complete', revision_seen=0, narration='Sigues.') for i in range(n))
+
+        add_turns(CHAT_TURNS)
+        self.assertNotContains(self.client.get(self.detail), 'chat-log__older')
+        add_turns(1)
+        response = self.client.get(self.detail)
+        self.assertContains(response, f'Aquí se ven tus {CHAT_TURNS} últimas acciones.')
+        self.assertEqual(len(response.context['turns']), CHAT_TURNS)
+
+    def test_las_horas_dicen_su_zona_y_el_js_las_pasa_a_la_local(self):
+        """F8: sin JS se ve la hora del servidor con su zona; con JS, la del jugador."""
+        turn = Turn.objects.create(
+            campaign=self.campaign, request_id=uuid.uuid4(), player_text='miro', status='complete',
+            revision_seen=0, narration='Nada.',
+        )
+        html = self.client.get(self.detail).content.decode()
+        when = turn.created_at.strftime('%H:%M')
+        self.assertIn(f'datetime="{turn.created_at.strftime("%Y-%m-%dT%H:%M:%S")}', html)  # ISO, para el JS
+        self.assertRegex(html, rf'data-local-time="time">{when} UTC</time>')
+        self.assertIn(f'<b>PX</b> {self.campaign.hero.xp} /', html)
 
     def test_la_escena_lleva_el_titulo_y_se_puede_plegar(self):
         response = self.client.get(self.detail)

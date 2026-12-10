@@ -25,10 +25,14 @@ su efecto mecánico.
 | Estado de entrada / resultados de salida | `engine/state.py`, `engine/results.py` |
 
 Todos los números salen de `Ruleset` (`AE_RULESET` es el de *Aventuras Épicas*): dados,
-crítico, daño mínimo, PX por nivel, dado de PV, cada cuántos niveles hay atributo o acción
-extra, umbrales de muerte, dificultades (normal, de huida y de estabilizarse) y el tiempo
-que cuesta cada acción. Un reglamento distinto se crea con `Ruleset(...)` y se valida al
-construirlo.
+crítico, daño mínimo, tirada de atributos (4d6 quedándose con los 3 mayores), PX por nivel,
+dado de PV y PV mínimos al subir, cada cuántos niveles hay atributo o acción extra, umbrales
+de muerte, estabilización (dificultad, PV al conseguirlo y PV que se pierden al fallar),
+dificultades (normal y de huida), tope de unidades por compra y el tiempo que cuesta cada
+acción. Un reglamento distinto se crea con `Ruleset(...)` y se valida al construirlo. El motor
+usa siempre el que recibe, también para validar una intención (E7). El catálogo del motor
+(`engine/catalog.py`) solo tiene la mecánica del equipo; su precio es contenido y está en
+`world.Item`.
 
 ## Resumen de reglas
 
@@ -148,7 +152,8 @@ Cada una está marcada con `AMBIGUO` en el código. Hay que confirmarlas o cambi
     enemigos en pie. Se compran hasta 99 unidades de una vez, si quedan existencias en la partida
     y llega el dinero. Al vender, el comerciante paga el 50 % del valor del objeto, redondeando
     hacia abajo (`Ruleset.sell_percent`, **provisional**), solo si esa tienda compra. Lo vendido
-    no vuelve a la tienda.
+    no vuelve a la tienda. Una tienda nunca cobra menos de lo que paga un comerciante por el mismo
+    objeto (`buy_price` en `engine/economy.py`): si no, comprar y vender daría dinero sin fin.
 35. **Equiparse, regla propia:** sin enemigos en pie. Se aplican las mismas restricciones que al
     crear el héroe: las armaduras y escudos de su clase, y nunca un arma a dos manos con escudo.
     Lo que había en ese hueco queda en la bolsa. Lo último que queda de algo que se lleva puesto
@@ -173,6 +178,13 @@ Cada una está marcada con `AMBIGUO` en el código. Hay que confirmarlas o cambi
     Se cambian en el admin (Mundo → Objetos), sin tocar código.
 38. **Héroes creados antes del inventario:** la migración `game 0011` les dio su pack de inicio,
     con lo que llevaban puesto marcado como puesto, y 11 mo si no tenían dinero.
+39. **Equipo puesto, una sola fuente:** lo que lleva puesto el héroe solo está en su inventario.
+    La CA, el ataque y el daño salen de la base de las piezas puestas (`loadout_of` en
+    `engine/state.py`). Cuando la migración `game 0012` encontró un inventario que no coincidía
+    con los antiguos campos del héroe, mandaron los campos, que eran lo que usaba el combate.
+40. **Estado que el motor no admite** (`check_state` en `engine/actions.py`): un nivel por encima
+    del máximo, PX que ya dan el nivel siguiente sin haber subido o dos enemigos con la misma
+    referencia. Ese estado no se resuelve: el turno se rechaza sin efectos.
 
 ## Obligaciones OGL 1.0a (revisar antes de publicar)
 

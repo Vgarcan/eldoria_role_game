@@ -31,7 +31,7 @@ class PlayerStats:
 
 
 def player_stats(user) -> PlayerStats:
-    heroes = [c.hero for c in Campaign.objects.filter(owner=user).select_related('hero')]
+    heroes = [c.hero for c in Campaign.objects.filter(owner=user, hero__isnull=False).select_related('hero')]
     if not heroes:
         return PlayerStats()
     counts = Counter()

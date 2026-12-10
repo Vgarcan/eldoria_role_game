@@ -12,6 +12,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
+from engine.actions import MAX_QUANTITY
 from engine.catalog import SKILLS
 from engine.character import skill_bonus
 from engine.economy import sell_price
@@ -41,7 +42,13 @@ CHRONICLE_EVENTS = ('foe_defeated', 'level_up', 'hero_down', 'hero_dead', 'stabi
 
 
 def _own_campaigns(user):
-    return Campaign.objects.filter(owner=user).select_related('hero')
+    """Las partidas del jugador. Una sin héroe (a medio crear en el admin) no se puede jugar: no se
+    lista ni se abre (B11)."""
+    return Campaign.objects.filter(owner=user, hero__isnull=False).select_related('hero')
+
+
+# Turnos que se ven en el chat; si hay más, se avisa (F7). Lo notable de antes está en el Diario.
+CHAT_TURNS = 20
 
 
 @login_required
@@ -76,7 +83,8 @@ def campaign_detail(request, pk):
         'shops': list(place.shops.all()) if place else [],
         'inventory': list(hero.items.select_related('item__image')),
         'foes': campaign.foes.filter(active=True).order_by('id'),
-        'turns': list(campaign.turns.order_by('-id')[:20])[::-1],
+        'turns': list(campaign.turns.order_by('-id')[:CHAT_TURNS])[::-1],
+        'older_turns': campaign.turns.count() > CHAT_TURNS, 'chat_turns': CHAT_TURNS,
         'turn_count': campaign.turns.exclude(status=Turn.Status.REJECTED).count(),
         'chronicle': chronicle, 'foes_defeated': defeated,
         # La escena del chat es el lugar donde está el héroe; sin lugares, la del escenario.
@@ -163,7 +171,10 @@ def world_action(request, pk):
     back = _safe_next(request, game_page)
     form = WorldActionForm(request.POST)
     if not form.is_valid():
-        messages.error(request, _('Petición no válida. Recarga la página e inténtalo de nuevo.'))
+        if set(form.errors) == {'quantity'}:
+            messages.error(request, _('De 1 a %(max)d unidades de una vez.') % {'max': MAX_QUANTITY})
+        else:
+            messages.error(request, _('Petición no válida. Recarga la página e inténtalo de nuevo.'))
         return redirect(back)
     try:
         turn = submit_action(campaign, request_id=form.cleaned_data['request_id'], intent=form.intent,
@@ -189,11 +200,13 @@ def shop_detail(request, pk, shop):
         raise Http404(_('Esa tienda no está donde estás.'))
     hero = campaign.hero
     left = remaining_stock(campaign, shop)
+    # Unidades como mucho en el campo: lo que quede, lo que lleve y el tope del reglamento.
     offers = [{'row': row, 'item': row.item, 'price': row.unit_price, 'left': left.get(row.pk),
-               'affordable': row.unit_price <= hero.money}
+               'affordable': row.unit_price <= hero.money, 'short': max(row.unit_price - hero.money, 0),
+               'max': MAX_QUANTITY if left.get(row.pk) is None else max(min(left[row.pk], MAX_QUANTITY), 1)}
               for row in shop.stock.select_related('item__image')]
     sellable = [{'row': row, 'item': row.item, 'price': sell_price(row.item.value),
-                 'last_worn': row.equipped and row.quantity == 1}
+                 'last_worn': row.equipped and row.quantity == 1, 'max': min(row.quantity, MAX_QUANTITY)}
                 for row in hero.items.select_related('item__image')] if shop.buys else []
     return render(request, 'game/shop.html', {
         'campaign': campaign, 'hero': hero, 'shop': shop, 'offers': offers, 'sellable': sellable,

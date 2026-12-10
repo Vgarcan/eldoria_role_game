@@ -12,6 +12,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
+from PIL.JpegImagePlugin import JpegImageFile
 
 from game.models import Turn
 from game.test_turns import make_game
@@ -176,6 +177,36 @@ class ProfileSettingsTests(TestCase):
         self.assertContains(response, 'La imagen es demasiado grande.')
         self.user.refresh_from_db()
         self.assertFalse(self.user.avatar)
+
+    def test_png_con_demasiados_pixeles_se_rechaza(self):
+        """B3: PNG, WebP y GIF se descodifican enteros, así que su tope de píxeles es más bajo que el
+        de JPG (que se descodifica ya reducido)."""
+        with mock.patch('accounts.avatars.MAX_PIXELS_OTHER', 600 * 400 - 1):
+            response = self.save(avatar=image_upload(fmt='PNG', name='foto.png'))
+            self.assertContains(response, 'La imagen tiene demasiada resolución.')
+            self.user.refresh_from_db()
+            self.assertFalse(self.user.avatar)
+            self.save(avatar=image_upload())  # la misma resolución en JPG, sí
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.avatar)
+
+    def test_el_jpg_se_descodifica_reducido_y_respeta_la_orientacion(self):
+        buffer = BytesIO()
+        image = Image.new('RGB', (600, 400), (200, 0, 0))
+        image.paste((0, 0, 200), (300, 0, 600, 400))  # mitad izquierda roja, derecha azul
+        exif = Image.Exif()
+        exif[0x0112] = 6  # foto hecha con el móvil girado: se muestra girada 90° a la derecha
+        image.save(buffer, 'JPEG', exif=exif)
+        upload = SimpleUploadedFile('foto.jpg', buffer.getvalue(), content_type='image/jpeg')
+        with mock.patch.object(JpegImageFile, 'draft', autospec=True, side_effect=JpegImageFile.draft) as draft:
+            self.save(avatar=upload)
+        draft.assert_called_once_with(mock.ANY, 'RGB', (256, 256))
+        self.user.refresh_from_db()
+        with Image.open(self.user.avatar.path) as avatar:
+            rgb = avatar.convert('RGB')
+            top, bottom = rgb.getpixel((128, 30)), rgb.getpixel((128, 225))
+        self.assertGreater(top[0], top[2])  # arriba queda lo que estaba a la izquierda: rojo
+        self.assertGreater(bottom[2], bottom[0])
 
     def test_la_foto_aparece_en_la_cabecera(self):
         self.save(avatar=image_upload())

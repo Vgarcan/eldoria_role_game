@@ -6,8 +6,10 @@
   <title>{% block title %}{% translate 'Crónicas de Eldoria' %}{% endblock %}</title>
   <meta name="description" content="{% block meta_description %}{% translate 'RPG narrativo de fantasía con un Maestro de Juego impulsado por IA local.' %}{% endblock %}">
   <meta name="theme-color" content="#08131f">
-  {# Marca que hay JS antes de pintar: los componentes mejorados no parpadean. #}
-  <script>(function (h) { h.classList.add('js'); try { if (localStorage.getItem('eldoria:scene') === 'folded') h.classList.add('scene-folded'); } catch (e) {} })(document.documentElement);</script>
+  {# Marca que hay JS antes de pintar: los componentes mejorados no parpadean. Si el JS no llega a #}
+  {# arrancar (un módulo que no carga, red muy lenta), se quita la marca y la página se ve como sin #}
+  {# JS, con todo a la vista; main.js la vuelve a poner al arrancar (F5). #}
+  <script>(function (h) { h.classList.add('js'); try { if (localStorage.getItem('eldoria:scene') === 'folded') h.classList.add('scene-folded'); } catch (e) {} var off = function () { if (!h.classList.contains('js-ready')) h.classList.remove('js'); }; window.addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') off(); }, true); setTimeout(off, 10000); })(document.documentElement);</script>
   <link rel="preload" href="{% static 'fonts/cinzel-latin-var.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{% static 'fonts/alegreya-latin-var.woff2' %}" as="font" type="font/woff2" crossorigin>
 
@@ -34,6 +36,7 @@
   {% block js %}
     {% ui_strings %}
     <script type="module" src="{% static 'js/main.js' %}"></script>
+    <script nomodule>document.documentElement.classList.remove('js');</script>
   {% endblock %}
   {% block extra_body %}{% endblock %}
 </body>

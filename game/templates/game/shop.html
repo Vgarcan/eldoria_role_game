@@ -35,13 +35,15 @@
                 <span class="action-row__text">
                   <span class="item__name">{{ offer.item.display_name }}</span>
                   <span class="item__desc">{{ offer.item|item_kind }} · <b>{{ offer.price|coins }}</b>{% if offer.left is not None %} · {% blocktranslate count n=offer.left %}queda {{ n }}{% plural %}quedan {{ n }}{% endblocktranslate %}{% endif %}</span>
+                  {% if offer.left == 0 %}<span class="item__why" id="why-buy-{{ offer.item.slug }}">{% translate 'Agotado' %}</span>
+                  {% elif not offer.affordable %}<span class="item__why" id="why-buy-{{ offer.item.slug }}">{% blocktranslate with amount=offer.short|coins %}Te falta {{ amount }}{% endblocktranslate %}</span>{% endif %}
                 </span>
                 <form class="trade-form" method="post" action="{% url 'game:world_action' pk=campaign.pk %}">
                   <input type="hidden" name="action" value="buy"><input type="hidden" name="item" value="{{ offer.item.slug }}"><input type="hidden" name="shop" value="{{ shop.slug }}">
                   {% include 'game/partials/_action_meta.html' with next=here %}
                   <label class="visually-hidden" for="buy-{{ offer.item.slug }}">{% translate 'Unidades' %}</label>
-                  <input class="trade-form__qty" id="buy-{{ offer.item.slug }}" type="number" name="quantity" value="1" min="1" max="{% if offer.left is not None %}{{ offer.left|default:1 }}{% else %}99{% endif %}" inputmode="numeric">
-                  <button class="btn btn--sm btn--gold" type="submit"{% if in_combat or not offer.affordable or offer.left == 0 %} disabled{% endif %}>{% translate 'Comprar' %}</button>
+                  <input class="trade-form__qty" id="buy-{{ offer.item.slug }}" type="number" name="quantity" value="1" min="1" max="{{ offer.max }}" inputmode="numeric">
+                  <button class="btn btn--sm btn--gold" type="submit"{% if in_combat or not offer.affordable or offer.left == 0 %} disabled{% endif %}{% if offer.left == 0 or not offer.affordable %} aria-describedby="why-buy-{{ offer.item.slug }}"{% endif %}>{% translate 'Comprar' %}</button>
                 </form>
               </li>
             {% endfor %}
@@ -62,13 +64,14 @@
                   <span class="action-row__text">
                     <span class="item__name">{{ offer.item.display_name }}{% if offer.row.quantity > 1 %} <span class="item__count">×{{ offer.row.quantity }}</span>{% endif %}</span>
                     <span class="item__desc">{% blocktranslate with price=offer.price|coins %}Te paga {{ price }} por unidad{% endblocktranslate %}{% if offer.row.equipped %} · <b class="item__worn">{% translate 'Puesto' %}</b>{% endif %}</span>
+                    {% if offer.last_worn %}<span class="item__why" id="why-sell-{{ offer.item.slug }}">{% translate 'Quítatelo antes de venderlo' %}</span>{% endif %}
                   </span>
                   <form class="trade-form" method="post" action="{% url 'game:world_action' pk=campaign.pk %}">
                     <input type="hidden" name="action" value="sell"><input type="hidden" name="item" value="{{ offer.item.slug }}"><input type="hidden" name="shop" value="{{ shop.slug }}">
                     {% include 'game/partials/_action_meta.html' with next=here %}
                     <label class="visually-hidden" for="sell-{{ offer.item.slug }}">{% translate 'Unidades' %}</label>
-                    <input class="trade-form__qty" id="sell-{{ offer.item.slug }}" type="number" name="quantity" value="1" min="1" max="{{ offer.row.quantity }}" inputmode="numeric">
-                    <button class="btn btn--sm" type="submit"{% if in_combat or offer.last_worn %} disabled{% if offer.last_worn %} title="{% translate 'Quítatelo antes de venderlo' %}"{% endif %}{% endif %}>{% translate 'Vender' %}</button>
+                    <input class="trade-form__qty" id="sell-{{ offer.item.slug }}" type="number" name="quantity" value="1" min="1" max="{{ offer.max }}" inputmode="numeric">
+                    <button class="btn btn--sm" type="submit"{% if in_combat or offer.last_worn %} disabled{% endif %}{% if offer.last_worn %} aria-describedby="why-sell-{{ offer.item.slug }}"{% endif %}>{% translate 'Vender' %}</button>
                   </form>
                 </li>
               {% endfor %}

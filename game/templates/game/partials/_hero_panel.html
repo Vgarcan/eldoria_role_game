@@ -10,7 +10,7 @@
       <h3 class="hero-card__name gilded-ink">{{ hero.name }}</h3>
       <p class="hero-card__meta">{{ hero.get_race_display|t }} {{ hero.get_hero_class_display|t|lower }} · {% blocktranslate with level=hero.level %}Nivel {{ level }}{% endblocktranslate %}</p>
       <div class="hero-card__xp">
-        <span><b>{% translate 'EXP' %}</b> {{ hero.xp }} / {{ hero.xp_next }}</span>
+        <span><b>{% translate 'PX' %}</b> {{ hero.xp }} / {{ hero.xp_next }}</span>
         <div class="meter meter--xp" role="meter" aria-label="{% translate 'Experiencia' %}" aria-valuemin="0"
              aria-valuemax="{{ hero.xp_next }}" aria-valuenow="{{ hero.xp }}" style="--fill: {{ hero.xp|pct:hero.xp_next }}%"></div>
       </div>
@@ -64,13 +64,13 @@
       {% if hero.armor %}
       <li class="item">
         <span class="item__art"><img src="{% static 'imgs/items/armor.webp' %}" alt="" width="49" height="37"></span>
-        <span>{% blocktranslate with armor=hero.get_armor_display|t|lower asvar armor_name %}Armadura de {{ armor }}{% endblocktranslate %}<span class="item__name">{{ armor_name|capfirst }}</span><span class="item__desc">{% translate 'Protección' %}</span></span>
+        <span>{% blocktranslate with armor=hero.armor_name|t|lower asvar armor_name %}Armadura de {{ armor }}{% endblocktranslate %}<span class="item__name">{{ armor_name|capfirst }}</span><span class="item__desc">{% translate 'Protección' %}</span></span>
       </li>
       {% endif %}
       {% if hero.shield %}
       <li class="item">
         <span class="item__art">{% icon 'shield' %}</span>
-        <span>{% blocktranslate with shield=hero.get_shield_display|t:'escudo'|lower asvar shield_name %}Escudo {{ shield }}{% endblocktranslate %}<span class="item__name">{{ shield_name|capfirst }}</span><span class="item__desc">{% translate 'Defensa' %}</span></span>
+        <span>{% blocktranslate with shield=hero.shield_name|t:'escudo'|lower asvar shield_name %}Escudo {{ shield }}{% endblocktranslate %}<span class="item__name">{{ shield_name|capfirst }}</span><span class="item__desc">{% translate 'Defensa' %}</span></span>
       </li>
       {% endif %}
     </ul>

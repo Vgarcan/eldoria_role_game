@@ -10,8 +10,7 @@
 .badge .icon { width: 0.95rem; height: 0.95rem; }
 .badge--ok { color: var(--success); border-color: rgb(47 107 58 / 0.4); background: linear-gradient(180deg, #eef6e4, #d9e8c7); }
 .badge--down { color: var(--danger); border-color: rgb(143 42 34 / 0.45); background: linear-gradient(180deg, #fbe7df, #f0cfc3); }
-.badge--dead { color: #f3e6cc; border-color: #000; background: linear-gradient(180deg, #4a3a30, #1c1410); }
-.badge--code { font-family: ui-monospace, Consolas, monospace; text-transform: none; letter-spacing: 0; font-weight: 600; }
+.badge--dead { color: var(--parchment); border-color: #000; background: linear-gradient(180deg, #4a3a30, #1c1410); }
 
 /* Ficha de estadística redonda (CA, Ataque, Daño). */
 .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); margin: 0; }

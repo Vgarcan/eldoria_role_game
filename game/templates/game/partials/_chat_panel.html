@@ -23,6 +23,7 @@
   {% include 'game/partials/_status_banner.html' %}
 
   <div class="chat-log" data-chat-log>
+    {% if older_turns %}<p class="chat-log__older">{% icon 'scroll' %}<span>{% blocktranslate with n=chat_turns %}Aquí se ven tus {{ n }} últimas acciones. Lo importante de antes está en el Diario.{% endblocktranslate %}</span></p>{% endif %}
     {% for turn in turns %}
       {% include 'game/partials/_turn.html' %}
     {% empty %}

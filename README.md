@@ -80,7 +80,7 @@ No se dispone de los POC nativos de escritorio ni del reglamento previo. Conserv
 | Validación IA | Pydantic | **Esquema propio** en `engine/actions.py` y esquema JSON enviado a Ollama (sin Pydantic) |
 | Configuración | python-dotenv y variables de entorno | python-dotenv con `.env` |
 | HTTP | Cliente Python de Ollama o httpx | **`urllib` de la biblioteca estándar** (sin dependencias) |
-| Pruebas | pytest + pytest-django; Playwright para flujos UI | **`unittest` y el runner de Django** (552 pruebas; 7 solo con PostgreSQL); sin E2E todavía |
+| Pruebas | pytest + pytest-django; Playwright para flujos UI | **`unittest` y el runner de Django** (612 pruebas; 8 solo con PostgreSQL); sin E2E todavía |
 | Calidad y CI | Ruff, GitHub Actions | Ruff y CI en GitHub Actions (etapa 7 del roadmap) |
 | Despliegue | Docker Compose, servidor ASGI y Nginx/HTTPS | Pendiente (etapa 7 del roadmap) |
 
@@ -146,7 +146,7 @@ Implementadas hoy:
 
 - **Cuentas y partidas:** User, Campaign (con su lugar actual), Hero (con su dinero), Foe (enemigos en escena), Turn y AIInvocation.
 - **Contenido del mundo** (app `world`, que hace de Location e ItemDefinition): Asset (imágenes), Place, Route, Item, Shop, ShopItem y Scenario.
-- **Estado del mundo en cada partida:** InventoryItem (InventoryEntry y EquipmentSlot en uno: cantidad y si está puesto) y Purchase (lo comprado en cada tienda).
+- **Estado del mundo en cada partida:** InventoryItem (InventoryEntry y EquipmentSlot en uno: cantidad y si está puesto) y Purchase (lo comprado en cada tienda). El inventario es la única fuente de lo que lleva puesto el héroe: `Hero` no tiene campos de equipo (desde `game 0013`).
 
 Todavía no existen NPC, QuestDefinition ni QuestProgress, ni GameEvent y NarrativeMessage como tablas propias (los eventos y la narración se guardan en `Turn`). Detalle del mundo en [docs/mundo.md](docs/mundo.md).
 
@@ -154,7 +154,7 @@ Todavía no existen NPC, QuestDefinition ni QuestProgress, ni GameEvent y Narrat
 |---|---|
 | User | Identidad y cuenta Django/allauth |
 | Campaign | Partida individual; pertenece a User; escenario y revisión del estado |
-| Hero | Héroe de la partida; atributos, nivel, recursos y lugar actual |
+| Hero | Héroe de la partida; atributos, nivel, recursos y dinero. Su equipo puesto se deduce del inventario |
 | Location / NPC / ItemDefinition | Catálogo reutilizable del mundo; definiciones versionables |
 | CampaignWorldState | Estado de lugares, NPC y encuentros específico de la partida |
 | InventoryEntry / EquipmentSlot | Cantidad poseída y equipamiento del héroe |
@@ -230,6 +230,8 @@ En móvil, navegación inferior y área de chat accesible con teclado virtual. E
 - **Tienda:** página propia para comprar y vender.
 - **Escena del chat:** el lugar donde está el héroe.
 
+Tras la segunda auditoría (10-dic), un botón desactivado dice por qué a la vista, las horas salen en la zona horaria del jugador y, si el JS no arranca, la página vuelve a la vista sin JS.
+
 Django renderiza las pantallas iniciales y JS/fetch actualiza mensajes y paneles sin recargar toda la página. Un endpoint POST autenticado para turnos, un GET para consultar estado y otro para recuperar narración pendiente son suficientes para empezar. El servidor calcula todas las mutaciones. Mantener protección CSRF con sesiones Django.
 
 Allauth: registro, inicio/cierre de sesión, confirmación de email y recuperación de contraseña. Perfil propio en `/perfil/`: foto, KPI del jugador, aventuras recientes y ajustes de foto e idioma. El login social es opcional, no un requisito de la primera entrega. No confundir autenticación con autorización: todas las consultas de partida deben estar limitadas al usuario propietario.
@@ -248,9 +250,13 @@ OLLAMA_MODEL=qwen3.5:9b
 OLLAMA_TIMEOUT=30                             # plazo total de cada operación del modelo
 OLLAMA_MAX_CONCURRENT=2                       # llamadas simultáneas al modelo
 OLLAMA_QUEUE_WAIT=5                           # espera máxima por una plaza
+OLLAMA_MAX_PER_PLAYER=1                       # llamadas a la vez de un jugador (provisional)
 OLLAMA_API_KEY=                               # solo con Ollama detrás de un proxy con token
 GAME_TURNS_PER_MINUTE=12                      # acciones por jugador (0 = sin límite)
 GAME_TURNS_PER_DAY=500
+GAME_ACTIONS_PER_MINUTE=30                    # acciones de botón (provisional)
+GAME_ACTIONS_PER_DAY=1000
+GAME_CAMPAIGNS_PER_DAY=10                     # partidas nuevas al día (provisional)
 ```
 
 Producción (Etapa 7): `DATABASE_URL` (PostgreSQL), `DJANGO_HTTPS`, `DJANGO_CACHE=db`, correo SMTP (`DJANGO_EMAIL_HOST`…) y el resto de variables de la [guía operativa, sección 15](docs/operacion.md#15-despliegue-y-producción), con ejemplos comentados en `.env.example`. `DATABASE_URL` se lee sin dependencias extra (`_core/env.py`). Las pruebas usan sus propios settings (`_core/settings_test.py`). Mantener `.env` fuera de Git. No usar valores de producción como ejemplos.
@@ -310,7 +316,8 @@ Tratar texto de jugador, documentos y salidas del LLM como datos no confiables. 
 | Decidido | Héroe moribundo: estabilizarse con Sanación/Hierbas contra 10 (éxito: 1 PV; fallo: −1 PV; −10 muerte). Descanso sin enemigos: recuperación completa (provisional) |
 | Decidido | Producción configurada por entorno (PostgreSQL, HTTPS, SMTP, caché compartida), CI en GitHub Actions con Ruff y PostgreSQL, y texto de la OGL en `LICENSE-OGL.txt` y `/licencia/`. Dependencias nuevas: psycopg (aplicación) y Ruff (desarrollo) |
 | Decidido | Mundo reutilizable (Etapa 4a). Eldoria es una península con cuatro reinos, construida con lugares dentro de lugares: cada uno se registra en el mapa del de fuera y el juego enseña su recorte. El contenido es igual para todas las partidas y lo edita el administrador (hoy en el admin de Django; más adelante, un editor propio). El estado de cada partida va aparte ([docs/mundo.md](docs/mundo.md)) |
-| Decidido | Moverse, comerciar y cambiarse de equipo con botones, sin pasar por el modelo. Monedas 1 mo = 10 mp = 100 mc, dinero inicial 2d10 mo y packs de inicio del manual. Provisional: venta al 50 % del valor y precio de los objetos de aventura |
+| Decidido | Moverse, comerciar y cambiarse de equipo con botones, sin pasar por el modelo. Monedas 1 mo = 10 mp = 100 mc, dinero inicial 2d10 mo y packs de inicio del manual. Provisional: venta al 50 % del valor y precio de los objetos de aventura. Una tienda nunca cobra menos de lo que paga un comerciante por el mismo objeto (si no, comprar y vender daría dinero sin fin) |
+| Decidido (servidor, 9-dic) | Gunicorn como servidor de aplicaciones y WhiteNoise para los estáticos: Django sirve `staticfiles/` versionados y comprimidos sin depender de una regla del servidor web (la alternativa era un `alias` de nginx a `staticfiles/`). Dependencias nuevas: whitenoise y gunicorn (este, fuera de Windows, donde no funciona) |
 | Pendiente | Botín y recompensas, coste del descanso y acciones diarias, NPC y misiones (necesitan el trasfondo), Sección 15 de la OGL (necesita el manual), dónde desplegar y publicación |
 
 Mantener el POC original intacto. No trasladar defectos ni asumir que las reglas de demostración son definitivas. Documentar decisiones mediante ADR y cambios mediante commits pequeños. Antes de introducir dependencias, explicar necesidad y alternativa. No implementar fases futuras sin aprobación; separar funcionalidades, refactorizaciones y correcciones.

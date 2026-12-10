@@ -6,6 +6,7 @@ Lo crea y lo ajusta el administrador; las partidas solo lo leen. Lo que es de ca
 """
 from __future__ import annotations
 
+from django.apps import apps
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -13,9 +14,13 @@ from django.db.models import F, Q
 from django.utils.translation import get_language
 
 from engine.actions import MAX_ID_LEN
-from engine.catalog import ARMORS, SHIELDS, WEAPONS
+from engine.catalog import ARMORS, COMMON_PACK, SHIELDS, STARTER_PACKS, WEAPONS
 from engine.character import UNARMED
+from engine.economy import buy_price, sell_price
 from engine.state import ITEM_KINDS, ItemSpec
+
+# Claves de objeto que usan los packs de inicio del manual (engine/catalog.py).
+PACK_SLUGS = frozenset(slug for pack in (COMMON_PACK, *STARTER_PACKS.values()) for slug, _ in pack)
 
 
 def current_language() -> str:
@@ -272,7 +277,12 @@ class Item(Translated):
     def spec(self) -> ItemSpec:
         return ItemSpec(self.kind, self.value, self.base or None)
 
+    @property
+    def in_starter_pack(self) -> bool:
+        return self.slug in PACK_SLUGS
+
     def clean(self):
+        self._clean_locked_fields()
         if self.kind not in ITEM_KINDS:
             return  # ya lo señala el campo
         try:
@@ -281,6 +291,45 @@ class Item(Translated):
             if self.kind in ('weapon', 'armor', 'shield'):
                 raise ValidationError({'base': 'Elige la entrada del manual que corresponde a este tipo.'}) from None
             raise ValidationError({'base': 'Solo las armas, armaduras y escudos tienen mecánica.'}) from None
+        if self.pk is not None and self.value is not None:
+            floor = sell_price(self.value)
+            cheap = ShopItem.objects.filter(item_id=self.pk, price__lt=floor).select_related('shop')
+            if cheap:
+                shops = ', '.join(f'{row.shop} ({row.price} mc)' for row in cheap)
+                raise ValidationError({'value': (
+                    f'Con este valor, un comerciante pagaría al comprarlo más de lo que cuesta en: {shops}. '
+                    f'Sube antes esos precios (como mínimo {floor} mc).')})
+
+    def _clean_locked_fields(self):
+        """Lo que no se puede cambiar de un objeto ya en juego (E1, E2):
+
+        - Su tipo y su mecánica, si algún héroe lo lleva puesto: el equipo le cambiaría a mitad de
+          partida, o dejaría de poder llevarlo y sus turnos fallarían.
+        - Su clave, su tipo y su mecánica, si está en los packs de inicio del manual: los héroes
+          nuevos empezarían sin él o sin llevarlo puesto.
+        """
+        if self.pk is None:
+            return
+        before = Item.objects.filter(pk=self.pk).values('slug', 'kind', 'base').first()
+        if before is None:
+            return
+        changed_mechanics = (self.kind, self.base) != (before['kind'], before['base'])
+        errors = {}
+        if before['slug'] in PACK_SLUGS:
+            if self.slug != before['slug']:
+                errors['slug'] = (f'Los packs de inicio del manual usan la clave «{before["slug"]}»: con otra, los '
+                                  'héroes nuevos empezarían sin este objeto.')
+            if changed_mechanics:
+                errors['kind'] = ('Está en los packs de inicio del manual, que cuentan con este tipo y esta '
+                                  'mecánica (de ellos sale lo que llevan puesto los héroes nuevos). Crea otro '
+                                  'objeto con lo nuevo.')
+        if changed_mechanics and 'kind' not in errors:
+            worn = apps.get_model('game', 'InventoryItem').objects.filter(item_id=self.pk, equipped=True).count()
+            if worn:
+                errors['kind'] = (f'Lo llevan puesto {worn} héroe(s): cambiar su tipo o su mecánica les cambiaría '
+                                  'el equipo a mitad de partida. Crea otro objeto con lo nuevo.')
+        if errors:
+            raise ValidationError(errors)
 
 
 class Shop(Translated):
@@ -320,7 +369,18 @@ class ShopItem(models.Model):
 
     @property
     def unit_price(self) -> int:
-        return self.item.value if self.price is None else self.price
+        """Lo que cobra: su precio o el valor del objeto, nunca por debajo de lo que paga un comerciante
+        al venderlo (el motor aplica el mismo suelo al comprar)."""
+        return buy_price(self.item.value if self.price is None else self.price, self.item.value)
+
+    def clean(self):
+        if self.price is None or self.item_id is None:
+            return
+        floor = sell_price(self.item.value)
+        if self.price < floor:
+            raise ValidationError({'price': (
+                f'Como mínimo {floor} mc: es lo que paga un comerciante al comprarlo, y por menos el jugador '
+                'ganaría dinero comprando y volviendo a vender.')})
 
 
 class Scenario(Translated):

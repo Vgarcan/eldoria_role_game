@@ -34,6 +34,7 @@ PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 
 # Hay pruebas que crean muchos turnos seguidos; el límite se prueba con override_settings.
 GAME_TURNS_PER_MINUTE = GAME_TURNS_PER_DAY = 0
+GAME_ACTIONS_PER_MINUTE = GAME_ACTIONS_PER_DAY = GAME_CAMPAIGNS_PER_DAY = 0
 
 # El cliente de pruebas no envía Accept-Language: la batería comprueba los textos en español.
 # La regla real (inglés por defecto) se prueba en main/test_i18n.py.

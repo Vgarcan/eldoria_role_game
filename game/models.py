@@ -1,22 +1,25 @@
+import logging
 from datetime import timedelta
+from functools import cached_property
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 
-from engine.catalog import ARMORS, CLASSES, RACES, SHIELDS, WEAPONS
+from engine.actions import check_state
+from engine.catalog import ARMORS, CLASSES, RACES, SHIELDS
 from engine.character import Attributes, Loadout, combat_profile
 from engine.dice import DiceSpec
 from engine.rules import AE_RULESET, xp_to_next_level
-from engine.state import HERO_DIES_AT, Carried, Combatant, FoeState, HeroState
+from engine.state import HERO_DIES_AT, SLOT_TABLES, Carried, Combatant, FoeState, HeroState
+
+logger = logging.getLogger(__name__)
 
 RACE_CHOICES = [(key, race.name) for key, race in RACES.items()]
 CLASS_CHOICES = [(key, cls.name) for key, cls in CLASSES.items()]
-ARMOR_CHOICES = [(key, a.name) for key, a in ARMORS.items()]
-SHIELD_CHOICES = [(key, sh.name) for key, sh in SHIELDS.items()]
-WEAPON_CHOICES = [(key, w.name) for key, w in WEAPONS.items()]
 
 
 class Campaign(models.Model):
@@ -74,10 +77,7 @@ class Hero(models.Model):
     dexterity = models.PositiveSmallIntegerField('destreza', default=10)
     mind = models.PositiveSmallIntegerField('mente', default=10)
 
-    # Equipo: clave del catálogo; vacío = nada (sin arma se pelea con los puños).
-    armor = models.CharField('armadura', max_length=20, choices=ARMOR_CHOICES, blank=True)
-    shield = models.CharField('escudo', max_length=20, choices=SHIELD_CHOICES, blank=True)
-    weapon = models.CharField('arma', max_length=20, choices=WEAPON_CHOICES, blank=True)
+    # Lo que lleva puesto no se guarda aquí: lo dicen sus objetos del inventario (`loadout`).
 
     skills = models.JSONField('habilidades', default=dict, blank=True)  # clave -> nivel
     skill_points = models.PositiveSmallIntegerField('puntos de habilidad', default=0)
@@ -125,9 +125,56 @@ class Hero(models.Model):
         """PX necesarios para el siguiente nivel (los PX se reinician al subir)."""
         return xp_to_next_level(self.level)
 
-    @property
+    @cached_property
     def loadout(self) -> Loadout:
-        return Loadout(armor=self.armor or None, shield=self.shield or None, weapon=self.weapon or None)
+        """Lo que lleva puesto, según sus objetos del inventario: es la única fuente (E2).
+
+        Para mostrarlo es tolerante: un objeto puesto que ya no se puede llevar (solo pasa si se
+        tocan los datos sin el admin) no cuenta, y lo avisa el registro. El turno, en cambio, se
+        rechaza (`HeroState` no lo admite).
+        """
+        worn = {}
+        for row in self.items.select_related('item').filter(equipped=True) if self.pk else ():
+            kind, base = row.item.kind, row.item.base
+            if base in SLOT_TABLES.get(kind, ()) and kind not in worn:
+                worn[kind] = base
+            else:
+                logger.error('Objeto puesto que no se puede llevar: %s en el héroe %s', row.item.slug, self.pk)
+        try:
+            return Loadout(**worn)
+        except ValueError:  # p. ej. un arma a dos manos con escudo
+            logger.error('Equipo imposible en el héroe %s: %s', self.pk, worn)
+            return Loadout(armor=worn.get('armor'), weapon=worn.get('weapon'))
+
+    def forget_loadout(self) -> None:
+        """Olvida el equipo leído: hay que llamarlo tras cambiar su inventario."""
+        self.__dict__.pop('loadout', None)
+
+    def refresh_from_db(self, *args, **kwargs):
+        self.forget_loadout()
+        super().refresh_from_db(*args, **kwargs)
+
+    @property
+    def armor(self) -> str:
+        """Clave del reglamento de la armadura puesta ('' = ninguna)."""
+        return self.loadout.armor or ''
+
+    @property
+    def shield(self) -> str:
+        return self.loadout.shield or ''
+
+    @property
+    def weapon(self) -> str:
+        """'' = sin arma: se pelea con los puños."""
+        return self.loadout.weapon or ''
+
+    @property
+    def armor_name(self) -> str:
+        return ARMORS[self.armor].name if self.armor else ''
+
+    @property
+    def shield_name(self) -> str:
+        return SHIELDS[self.shield].name if self.shield else ''
 
     @property
     def weapon_def(self):
@@ -148,12 +195,14 @@ class Hero(models.Model):
         return self.combat.attack
 
     def to_state(self, items=None) -> HeroState:
-        """Estado para el motor. `items` permite pasar el inventario ya leído (y bloqueado)."""
-        items = self.items.select_related('item') if items is None else items
+        """Estado para el motor. `items` permite pasar el inventario ya leído (y bloqueado). Lo que
+        lleva puesto lo deduce el motor de esos objetos. ValueError si los datos no son válidos."""
+        if items is None:
+            items = self.items.select_related('item') if self.pk else ()
         return HeroState(
             name=self.name, class_key=self.hero_class, level=self.level, xp=self.xp,
             attrs=self.attributes, skills=dict(self.skills), hp=self.hp, max_hp=self.max_hp,
-            loadout=self.loadout, mp=self.mp, max_mp=self.max_mp, initiative=self.initiative,
+            mp=self.mp, max_mp=self.max_mp, initiative=self.initiative,
             money=self.money, items=tuple(i.to_carried() for i in items),
         )
 
@@ -161,12 +210,23 @@ class Hero(models.Model):
         """El héroe como participante de combate (CA y ataque del motor)."""
         return self.to_state().combatant
 
+    def clean(self):
+        """En el admin: lo que el motor no aceptaría (PX que ya dan el nivel siguiente, maná por encima
+        del máximo, habilidades negativas…) no se guarda, en vez de romper el siguiente turno (E3)."""
+        super().clean()
+        if self.hero_class not in CLASSES or self.max_hp is None or self.hp is None:
+            return  # ya lo señalan los campos
+        try:
+            check_state(self.to_state())
+        except (ValueError, TypeError) as error:
+            raise ValidationError(f'El motor no admite este héroe: {error}') from None
+
 
 class InventoryItem(models.Model):
     """Objeto que lleva el héroe, con sus unidades. `equipped`: una de ellas está puesta.
 
-    Lo que tiene puesto lo dice también `Hero.armor/shield/weapon` (la clave del reglamento, que
-    usa el motor). Los dos cambian juntos y solo por las acciones del motor (equipar, quitar).
+    Es la única fuente de lo que lleva puesto: el motor saca de aquí la armadura, el escudo y el
+    arma (`Item.base`). Solo lo cambian las acciones del motor (equipar, quitar, comprar, vender).
     """
 
     hero = models.ForeignKey(Hero, on_delete=models.CASCADE, related_name='items')
@@ -232,6 +292,14 @@ class Foe(models.Model):
 
     def __str__(self):
         return f'{self.name} ({self.ref})'
+
+    def clean(self):
+        """En el admin: un daño que no son dados («1d6+1») rompería el combate a mitad del turno (E3)."""
+        super().clean()
+        try:
+            DiceSpec.parse(self.damage)
+        except (ValueError, TypeError):
+            raise ValidationError({'damage': 'Escríbelo en notación de dados, por ejemplo «1d6+1».'}) from None
 
     def to_state(self) -> FoeState:
         # Cuándo muere un monstruo lo decide el motor (FoeState.monster).
@@ -307,10 +375,13 @@ class Turn(models.Model):
 class ModelSlot(models.Model):
     """Plaza para una llamada al modelo. Hay `OLLAMA_MAX_CONCURRENT` y se reservan con una sola
     sentencia UPDATE, así que el tope vale entre procesos. Una plaza caducada (proceso caído)
-    se puede volver a usar."""
+    se puede volver a usar. `player` dice de quién es la llamada, para que nadie ocupe más de
+    `OLLAMA_MAX_PER_PLAYER` a la vez (B7)."""
 
     holder = models.CharField('ocupada por', max_length=32, blank=True)
     until = models.DateTimeField('reservada hasta', null=True, blank=True)
+    player = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name='jugador', null=True, blank=True,
+                               on_delete=models.SET_NULL, related_name='+')
 
     class Meta:
         verbose_name = 'plaza de llamada al modelo'

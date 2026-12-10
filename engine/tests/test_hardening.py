@@ -5,7 +5,7 @@ from unittest import mock
 from engine import actions
 from engine.actions import ActionError, EngineError, Intent, IntentError, resolve_intent, validate_intent
 from engine.catalog import CLASSES
-from engine.character import Attributes, hero_max_mana
+from engine.character import Attributes, hero_max_mana, roll_attribute
 from engine.dice import DiceSpec, FixedDice
 from engine.rules import Ruleset, grant_xp
 from engine.state import HERO_DIES_AT, Combatant, FoeState, HeroProgress
@@ -41,11 +41,41 @@ class IntentValidationTests(unittest.TestCase):
                     Intent(**kwargs)
 
     def test_la_dificultad_por_defecto_es_media(self):
-        self.assertEqual(Intent('skill_check', skill='buscar').difficulty, 15)
+        self.assertEqual(validate_intent({'action': 'skill_check', 'skill': 'buscar'}).difficulty, 15)
+        out = resolve_intent(FixedDice([5, 5]), hero(initiative=None), [], Intent('skill_check', skill='buscar'))
+        self.assertEqual(out.events[0]['difficulty'], 15)
 
     def test_el_interprete_no_puede_proponer_estabilizarse(self):
         with self.assertRaises(IntentError):
             validate_intent({'action': 'stabilize'})
+
+
+class RulesetOwnsTheNumbersTests(unittest.TestCase):
+    """E7: cada número de las reglas sale del reglamento que se pasa, no de uno fijo."""
+
+    def test_la_dificultad_normal_es_la_del_reglamento(self):
+        easy = Ruleset(default_difficulty=10)
+        self.assertEqual(validate_intent({'action': 'skill_check', 'skill': 'buscar'}, easy).difficulty, 10)
+        out = resolve_intent(FixedDice([5, 5]), hero(initiative=None), [], Intent('skill_check', skill='buscar'), easy)
+        self.assertEqual(out.events[0]['difficulty'], 10)
+
+    def test_la_tirada_de_atributos(self):
+        three_d6 = Ruleset(attribute_dice=DiceSpec(3, 6), attribute_dice_kept=3)
+        r = roll_attribute(FixedDice([2, 6, 3]), three_d6)
+        self.assertEqual((r.value, r.dropped), (11, ()))
+        with self.assertRaises(ValueError):
+            Ruleset(attribute_dice=DiceSpec(4, 6), attribute_dice_kept=5)
+
+    def test_los_pv_minimos_al_subir_de_nivel(self):
+        generous = Ruleset(min_hp_per_level=3)
+        weak = HeroProgress(level=1, xp=0, hp=10, max_hp=10)
+        self.assertEqual(grant_xp(FixedDice([1]), weak, 10, fue_bonus=-2).level_ups[0].hp_gained, 1)
+        self.assertEqual(grant_xp(FixedDice([1]), weak, 10, fue_bonus=-2, rules=generous).level_ups[0].hp_gained, 3)
+
+    def test_estabilizarse(self):
+        harsh = Ruleset(stabilized_hp=3, bleed_per_failure=2)
+        self.assertEqual(resolve_intent(FixedDice([5, 5]), hero(hp=-6), [], Intent('stabilize'), harsh).hero.hp, 3)
+        self.assertEqual(resolve_intent(FixedDice([4, 5]), hero(hp=-3), [], Intent('stabilize'), harsh).hero.hp, -5)
 
 
 class ResolveOnlyEngineErrorsTests(unittest.TestCase):

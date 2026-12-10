@@ -13,7 +13,8 @@ Léelo entero antes de tocar nada. Si algo de aquí choca con lo que pida la per
 - **Reglas del juego:** las del manual «Aventuras Épicas» (OGL 1.0a).
 
 **Dónde estamos:**
-- Hechas las etapas 1, 2, 3, 6, 7 y 4a. La 4a trajo el mundo reutilizable, el movimiento, el inventario, el comercio y el equipo.
+- Hechas las etapas 1, 2, 4a, 5 y 6, y la 3 salvo la revisión en un móvil real. La 4a trajo el mundo reutilizable, el movimiento, el inventario, el comercio y el equipo.
+- La Etapa 7 (producción) está casi hecha: falta la Sección 15 de la OGL y terminar el despliegue. El estado real del servidor está en la segunda auditoría.
 - **Lo siguiente es la Etapa 4b:** una aventura completa en Villa del Roble, con NPC, misión, encuentros según el lugar y botín. Sus tareas y el criterio de «terminado» están en [docs/roadmap.md](docs/roadmap.md), sección «Etapa 4b».
 - **Antes de empezar la 4b, pregunta qué va primero** (decisión 7 del roadmap):
   - NPC y misión (es lo recomendado).
@@ -43,7 +44,8 @@ En este orden:
 | 4 | [docs/mundo.md](docs/mundo.md) | El sistema del mundo: lugares, mapas y recortes, movimiento, objetos, tiendas, escenarios y quién decide qué. Al final, lo que falta. |
 | 5 | [docs/reglas_aventuras_epicas.md](docs/reglas_aventuras_epicas.md) | Qué reglas del manual están programadas, dónde vive cada una y **cómo se resolvió cada ambigüedad**. No reinterpretes una regla que ya está decidida ahí. |
 | — | `docs/reglas/`, `docs/references/` | El manual y el material de origen. |
-| — | `docs/auditoria_2026-12-09.md` | Una auditoría del proyecto; casi todo lo que encontró está ya resuelto en el roadmap. |
+| 6 | [docs/auditoria_2026-12-09_servidor.md](docs/auditoria_2026-12-09_servidor.md) | **Segunda auditoría**, tras el traspaso al servidor: hallazgos abiertos con código (P, T, E, B, F, D) y un plan («Etapa 0» y tandas). Consúltala antes de tocar algo que salga en ella. Lo ya corregido está en el roadmap, «Correcciones de la segunda auditoría»: a 10-dic quedan los puntos del servidor (P3–P6, D1, D2), que el autor confirme D3, B9 (solo afecta si se sirve con ASGI) y unificar los colores de F9. |
+| — | `docs/auditoria_2026-12-09.md` | La primera auditoría. Casi todo lo que encontró ya está resuelto en el roadmap. |
 | — | `docs/legal/ogl.md` | Lo que pide la licencia OGL antes de publicar. No es prioritario. |
 | — | `docs/poc/`, el `.docx` fundacional | Historia del proyecto. Solo para contexto. |
 
@@ -66,6 +68,7 @@ En este orden:
 5. **Contenido y estado van separados:**
    - **Contenido:** la app `world` (lugares, mapas, objetos, tiendas) se edita en el admin y es igual para todas las partidas.
    - **Estado:** el lugar, el inventario y las compras son de cada partida.
+   - Cada dato vive en un solo sitio. Por ejemplo, lo que lleva puesto el héroe solo está en su inventario (`InventoryItem.equipped`); no le añadas otro campo que lo repita.
 6. **El dinero se guarda en cobre** (1 mo = 10 mp = 100 mc).
 7. **Valores de reglas, en un solo sitio:** van en `Ruleset` o en el catálogo, nunca sueltos por el código.
 8. **El motor no inventa contenido de historia.** El trasfondo, los NPC y las misiones los pone el autor. Si te falta, pídelo; no rellenes con contenido inventado como si fuera definitivo.
@@ -78,6 +81,10 @@ En este orden:
 
 - **Responde siempre en español.**
 - **Documentación al día:** al terminar cada etapa o cambio relevante, actualiza `docs/operacion.md`, `docs/roadmap.md` y `README.md`, y también `docs/mundo.md` o las reglas si les afecta. Comprueba en el código lo que escribas; no documentes de memoria.
+- **Ramas:**
+  - `main` es lo que corre en el servidor.
+  - El desarrollo se hace en ramas propias, como `etapa-4b`, y llega a `main` cuando el autor lo decide.
+  - Antes de empezar, trae lo nuevo de `main`, porque en el servidor también se hacen cambios.
 - **Nada de commits ni push** salvo que te lo pidan: el autor los hace. Al terminar, propón un mensaje de commit.
 - **Migraciones:**
   - Créalas y pruébalas.

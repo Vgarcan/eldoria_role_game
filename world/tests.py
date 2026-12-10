@@ -2,20 +2,25 @@
 import shutil
 import tempfile
 from io import BytesIO, StringIO
+from pathlib import Path
 
+from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
+from django.urls import reverse
 from django.utils import translation
 from PIL import Image
 
 from engine.catalog import COMMON_PACK, STARTER_KITS, STARTER_PACKS
+from engine.economy import gold
 from engine.state import ITEM_KINDS
 
-from .maps import map_view
-from .models import Asset, Item, Place, Route, Scenario, Shop
+from .maps import CROP_ASPECT, _crop, map_view
+from .models import Asset, Item, Place, Route, Scenario, Shop, ShopItem
 
 MEDIA = tempfile.mkdtemp(prefix='eldoria-media-')
 
@@ -128,8 +133,9 @@ class MapViewTests(MediaTestCase):
         self.assertTrue(view.is_crop)
         self.assertEqual(view.owner, self.village)
         x, y, w, h = view.box
-        # La zona (160, 80, 80, 40) con medio tamaño de margen por cada lado: 160×80 centrada.
-        self.assertEqual((round(x), round(y), round(w), round(h)), (120, 60, 160, 80))
+        # La zona (160, 80, 80, 40) con medio tamaño de margen por cada lado pide 160×80; se
+        # ensancha hasta la proporción de la pantalla (80 × 2,4 = 192), centrada en la zona.
+        self.assertEqual((round(x), round(y), round(w), round(h)), (104, 60, 192, 80))
         self.assertTrue(view.markers[0].here)
 
     def test_lo_de_dentro_sin_zona_usa_la_del_primero_que_la_tenga(self):
@@ -142,9 +148,38 @@ class MapViewTests(MediaTestCase):
         self.assertLessEqual(x + w, 400)
         self.assertGreaterEqual(w, 400 * 0.3)  # como poco un trozo que se reconozca
 
+    def test_la_zona_aqui_se_ve_entera(self):
+        """F2: el recorte ya tiene la proporción con que se pinta, así que la pantalla no corta
+        nada; si el mapa no da para ella, la caja sigue conteniendo la zona entera."""
+        css = Path(settings.BASE_DIR, 'static/css/pages/game.css').read_text(encoding='utf-8')
+        self.assertIn(f'.place-map--crop svg {{ aspect-ratio: {CROP_ASPECT}; }}', css)
+        cases = (  # (ancho y alto del mapa, zona, ¿cabe la proporción?): el mapa de ejemplo…
+            (397, 137, (0.34, 0.36, 0.22, 0.6), True), (397, 137, (0.78, 0.48, 0.15, 0.4), True),
+            (400, 200, (0.0, 0.0, 0.05, 0.05), True), (400, 200, (0.9, 0.8, 0.1, 0.2), True),
+            (300, 900, (0.4, 0.1, 0.2, 0.7), False),  # mapa muy alto: no cabe en 2,4
+        )
+        for width, height, area, fits in cases:
+            x, y, w, h = _crop(area, width, height)
+            zx, zy, zw, zh = area[0] * width, area[1] * height, area[2] * width, area[3] * height
+            with self.subTest(map=(width, height), area=area):
+                self.assertTrue(x >= 0 and y >= 0 and x + w <= width + 1e-6 and y + h <= height + 1e-6)
+                self.assertTrue(x <= zx + 1e-6 and y <= zy + 1e-6 and zx + zw <= x + w + 1e-6
+                                and zy + zh <= y + h + 1e-6)
+                if fits:
+                    self.assertAlmostEqual(w / h, CROP_ASPECT, places=6)
+
     def test_sin_mapas_no_hay_vista(self):
         self.assertIsNone(map_view(place('suelto', Place.Kind.WILDERNESS)))
         self.assertIsNone(map_view(None))
+
+    def test_la_vista_previa_del_admin_dibuja_las_zonas(self):
+        """B2: la ficha de un lugar con mapa propio, o con zona en el de fuera, se abre y marca la zona."""
+        self.client.force_login(get_user_model().objects.create_superuser('admin', 'admin@example.com', 'x'))
+        for p, colour in ((self.village, '#f1c40f'), (self.inn, '#c0392b')):  # rojo: «aquí»
+            with self.subTest(place=p.slug):
+                page = self.client.get(reverse('admin:world_place_change', args=[p.pk]))
+                self.assertContains(page, '<rect', count=1)
+                self.assertContains(page, f'stroke="{colour}"')
 
 
 class CatalogTests(TestCase):
@@ -170,6 +205,68 @@ class CatalogTests(TestCase):
         with self.assertRaises(ValidationError):
             Item(slug='cuerda_rara', name='Rara', kind='gear', base='daga', value=10).full_clean()
         Item(slug='espada_de_aldric', name='Espada de Aldric', kind='weapon', base='espada_larga', value=1).full_clean()
+
+
+class PackItemTests(TestCase):
+    """E1: los objetos de los packs de inicio no cambian de clave, tipo ni mecánica, ni se borran:
+    los héroes nuevos los reciben por su clave y se ponen lo que dice su mecánica."""
+
+    def test_no_cambian_de_clave_tipo_ni_mecanica(self):
+        for slug, field, value, error_field in (('cuerda', 'slug', 'soga', 'slug'),
+                                                ('cuerda', 'kind', 'treasure', 'kind'),
+                                                ('espada_larga', 'base', 'mandoble', 'kind')):
+            item = Item.objects.get(slug=slug)
+            setattr(item, field, value)
+            with self.subTest(slug=slug, field=field), self.assertRaises(ValidationError) as error:
+                item.full_clean()
+            self.assertIn('packs de inicio', error.exception.message_dict[error_field][0])
+
+    def test_el_nombre_la_descripcion_y_el_valor_si(self):
+        item = Item.objects.get(slug='cuerda')
+        item.name, item.name_en, item.value = 'Cuerda de cáñamo', 'Hemp rope', item.value + 5
+        item.full_clean()
+
+    def test_el_admin_no_los_borra(self):
+        self.client.force_login(get_user_model().objects.create_superuser('admin', 'admin@example.com', 'x'))
+        rope = Item.objects.get(slug='cuerda')
+        url = reverse('admin:world_item_delete', args=[rope.pk])
+        self.assertContains(self.client.get(url), 'pack de inicio del manual')
+        self.client.post(url, {'post': 'yes'})
+        self.client.post(reverse('admin:world_item_changelist'),
+                         {'action': 'delete_selected', '_selected_action': [rope.pk], 'post': 'yes'})
+        self.assertTrue(Item.objects.filter(slug='cuerda').exists())
+        mine = Item.objects.create(slug='piedra_rara', name='Piedra rara', kind='treasure', value=10)
+        self.client.post(reverse('admin:world_item_delete', args=[mine.pk]), {'post': 'yes'})
+        self.assertFalse(Item.objects.filter(pk=mine.pk).exists())  # los demás sí se borran
+
+
+class ShopPriceTests(TestCase):
+    """E5: ningún precio de tienda por debajo de lo que paga un comerciante, o comprar y volver a
+    vender daría dinero sin fin."""
+
+    def setUp(self):
+        self.shop = Shop.objects.create(slug='tienda', name='Tienda', place=place('posada'))
+        self.sword = Item.objects.get(slug='mandoble')  # vale 50 mo: al venderlo pagan 25
+
+    def test_el_admin_no_deja_poner_un_precio_menor(self):
+        with self.assertRaises(ValidationError) as error:
+            ShopItem(shop=self.shop, item=self.sword, price=gold(5)).full_clean()
+        self.assertIn('Como mínimo 2500 mc', error.exception.message_dict['price'][0])
+        ShopItem(shop=self.shop, item=self.sword, price=gold(25)).full_clean()
+        ShopItem(shop=self.shop, item=self.sword).full_clean()  # sin precio: el valor
+
+    def test_ni_subir_el_valor_por_encima_de_lo_que_cobra_una_tienda(self):
+        ShopItem.objects.create(shop=self.shop, item=self.sword, price=gold(30))
+        self.sword.value = gold(80)  # pagarían 40 mo
+        with self.assertRaises(ValidationError) as error:
+            self.sword.full_clean()
+        self.assertIn('Tienda (3000 mc)', error.exception.message_dict['value'][0])
+        self.sword.value = gold(60)
+        self.sword.full_clean()
+
+    def test_un_precio_bajo_guardado_sin_el_admin_se_cobra_al_minimo(self):
+        row = ShopItem.objects.create(shop=self.shop, item=self.sword, price=gold(5))
+        self.assertEqual(row.unit_price, gold(25))
 
 
 class DemoWorldTests(MediaTestCase):

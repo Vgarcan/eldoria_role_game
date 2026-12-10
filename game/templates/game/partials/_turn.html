@@ -3,7 +3,7 @@
   <div class="bubble bubble--player">
     <span class="crest crest--sm">{% icon hero.hero_class|crest %}</span>
     <div>
-      <p class="bubble__meta"><span class="bubble__who">{% blocktranslate with name=hero.name %}Tú ({{ name }}){% endblocktranslate %}</span><time class="bubble__time" datetime="{{ turn.created_at|date:'c' }}">{{ turn.created_at|time:'H:i' }}</time></p>
+      <p class="bubble__meta"><span class="bubble__who">{% blocktranslate with name=hero.name %}Tú ({{ name }}){% endblocktranslate %}</span><time class="bubble__time" datetime="{{ turn.created_at|date:'c' }}" data-local-time="time">{{ turn.created_at|time:'H:i T' }}</time></p>
       <p class="bubble__text">{{ turn.player_text }}</p>
     </div>
   </div>

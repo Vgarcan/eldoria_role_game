@@ -58,7 +58,6 @@ SKILLS = {s.key: s for s in (
 class ArmorDef:
     key: str
     name: str
-    cost: int  # monedas de oro (mo)
     ac_bonus: int
 
 
@@ -66,7 +65,6 @@ class ArmorDef:
 class ShieldDef:
     key: str
     name: str
-    cost: int
     ac_bonus: int
 
 
@@ -74,45 +72,45 @@ class ShieldDef:
 class WeaponDef:
     key: str
     name: str
-    cost: int | None  # mo; None = sin precio en el manual
     damage: DiceSpec
     light: bool = False       # dagas y espadas cortas
     two_handed: bool = False
     ranged: bool = False
 
 
+# Solo la mecánica. El precio es contenido: está en el catálogo de objetos (`world.Item`, editable en
+# el admin), que cargó con los del manual la migración world 0002 (E7).
 ARMORS = {a.key: a for a in (
-    ArmorDef('tela', 'Tela', 1, 1),
-    ArmorDef('cuero', 'Cuero', 10, 3),
-    ArmorDef('malla', 'Malla', 100, 5),
-    ArmorDef('placas', 'Placas', 150, 7),
+    ArmorDef('tela', 'Tela', 1),
+    ArmorDef('cuero', 'Cuero', 3),
+    ArmorDef('malla', 'Malla', 5),
+    ArmorDef('placas', 'Placas', 7),
 )}
 
 SHIELDS = {s.key: s for s in (
-    ShieldDef('pequeno', 'Pequeño', 10, 1),
-    ShieldDef('mediano', 'Mediano', 20, 2),
-    ShieldDef('grande', 'Grande', 30, 3),
+    ShieldDef('pequeno', 'Pequeño', 1),
+    ShieldDef('mediano', 'Mediano', 2),
+    ShieldDef('grande', 'Grande', 3),
 )}
 
 _D = DiceSpec.parse
 WEAPONS = {w.key: w for w in (
-    WeaponDef('pelea', 'Pelea', None, _D('1d4')),
-    WeaponDef('daga', 'Daga', 2, _D('1d6'), light=True),
-    # AMBIGUO: el manual da el precio del bastón como «1 mp» (¿moneda de plata?).
-    WeaponDef('baston', 'Bastón', None, _D('1d6')),
-    WeaponDef('espada_corta', 'Espada corta', 10, _D('1d8'), light=True),
-    WeaponDef('espada_larga', 'Espada larga', 15, _D('1d10')),
-    WeaponDef('mandoble', 'Mandoble', 50, _D('1d12'), two_handed=True),
-    WeaponDef('dardo', 'Dardo', 1, _D('1d4'), ranged=True),
-    WeaponDef('arco_corto', 'Arco corto', 15, _D('1d6'), ranged=True),
-    WeaponDef('arco_largo', 'Arco largo', 30, _D('1d8'), ranged=True),
-    WeaponDef('ballesta_ligera', 'Ballesta ligera', 35, _D('1d8'), ranged=True),
-    WeaponDef('ballesta', 'Ballesta', 50, _D('1d10'), ranged=True),
-    WeaponDef('maza', 'Maza', 12, _D('1d10')),
-    WeaponDef('lanza', 'Lanza', 6, _D('1d8')),
-    WeaponDef('mangual', 'Mangual', 5, _D('1d8')),
-    WeaponDef('hacha_1_mano', 'Hacha 1 mano', 15, _D('1d8')),
-    WeaponDef('hacha_2_manos', 'Hacha 2 manos', 50, _D('1d12'), two_handed=True),
+    WeaponDef('pelea', 'Pelea', _D('1d4')),
+    WeaponDef('daga', 'Daga', _D('1d6'), light=True),
+    WeaponDef('baston', 'Bastón', _D('1d6')),
+    WeaponDef('espada_corta', 'Espada corta', _D('1d8'), light=True),
+    WeaponDef('espada_larga', 'Espada larga', _D('1d10')),
+    WeaponDef('mandoble', 'Mandoble', _D('1d12'), two_handed=True),
+    WeaponDef('dardo', 'Dardo', _D('1d4'), ranged=True),
+    WeaponDef('arco_corto', 'Arco corto', _D('1d6'), ranged=True),
+    WeaponDef('arco_largo', 'Arco largo', _D('1d8'), ranged=True),
+    WeaponDef('ballesta_ligera', 'Ballesta ligera', _D('1d8'), ranged=True),
+    WeaponDef('ballesta', 'Ballesta', _D('1d10'), ranged=True),
+    WeaponDef('maza', 'Maza', _D('1d10')),
+    WeaponDef('lanza', 'Lanza', _D('1d8')),
+    WeaponDef('mangual', 'Mangual', _D('1d8')),
+    WeaponDef('hacha_1_mano', 'Hacha 1 mano', _D('1d8')),
+    WeaponDef('hacha_2_manos', 'Hacha 2 manos', _D('1d12'), two_handed=True),
 )}
 # AMBIGUO: el manual no indica qué armas son «a 2 manos» salvo por el nombre.
 # Se marcan solo Mandoble y Hacha 2 manos.

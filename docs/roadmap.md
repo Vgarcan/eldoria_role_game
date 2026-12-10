@@ -24,6 +24,7 @@ Etapa 4b Aventura vertical: Villa del Roble   ← necesita tu trasfondo
 Etapa 5  Identidad visual del POC    ← HECHA (9-dic)
 Etapa 6  IA robusta                  ← HECHA (9-dic), salvo ampliar el banco con casos del mundo (llega con la etapa 4)
 Etapa 7  Producción                  ← casi hecha (9-dic): falta la Sección 15 de la OGL y decidir dónde desplegar
+Auditoría 2 (tras el traspaso)       ← fallos rápidos, equipo puesto, motor y backend HECHOS (10-dic); falta la interfaz y lo del servidor
 ```
 
 La etapa 2 iba antes que el mundo porque construirlo sobre los fallos de entonces los habría multiplicado. Por ejemplo, el combate solo admitía un enemigo.
@@ -202,6 +203,43 @@ Se divide en dos partes. La 4a construye el sistema y no necesita contenido. La 
 - [ ] Cumplimiento OGL (H8). Hecho: `LICENSE-OGL.txt` con el texto literal, página `/licencia/` enlazada desde el pie y aviso `main.W004` mientras falte algo. Falta: copiar la Sección 15 del manual (y las de Microlite20 y Microlite74), la línea propia y aprobar qué es contenido abierto y qué Identidad de Producto (`docs/legal/ogl.md`).
 - [ ] Despliegue. Hecho en el servidor (9-dic-2026): Gunicorn, SQLite 3.55.0 privado para Eldoria, base migrada con copia de seguridad íntegra y `/salud/` en 200; la batería de Django vuelve a pasar con el almacenamiento de estáticos de pruebas. Falta resolver HTTPS, exposición de archivos, estáticos, correo y el resto de la Etapa 0 del [informe de auditoría](auditoria_2026-12-09_servidor.md).
 - [ ] `media/` (fotos de perfil y, desde la Etapa 4a, mapas e ilustraciones del mundo). Hecho: límite de 6 MB por petición (413 antes de leerla). Falta, con el despliegue: servirla desde el servidor web y sus copias de seguridad.
+
+## Correcciones de la segunda auditoría
+
+Plan de la [auditoría tras el traspaso al servidor](auditoria_2026-12-09_servidor.md), sección 8. Lo del servidor (P1–P6, D1) se hace en el servidor; el código, en la rama de desarrollo.
+
+- [x] **T1** (en el servidor, 9-dic): las pruebas usan `StaticFilesStorage` y no necesitan `collectstatic`.
+- [x] **Tanda de fallos rápidos** (10-dic, rama `etapa-4b`). Cada uno con su prueba, que falla con el código anterior:
+  - **B2:** la ficha de un lugar con mapa o con zona ya no da error 500 en el admin.
+  - **E4:** al ponerse un escudo con un arma a dos manos empuñada, el consejo es quitarse el arma (antes decía «quítate el escudo»).
+  - **E5:** una tienda nunca cobra menos de lo que paga un comerciante por el mismo objeto. El motor aplica ese mínimo al comprar (`buy_price`), y el admin no deja guardar un precio por debajo ni subir el valor de un objeto por encima del doble de lo que cuesta en una tienda.
+  - **F1:** la consulta de la narración deja de insistir tras 40 intentos también cuando falla la red o el servidor (antes, sin fin).
+  - **F4:** los campos de unidades de la tienda usan el tope del reglamento, y pasarse avisa con «De 1 a 99 unidades de una vez».
+  - **B6:** una acción con un carácter nulo se rechaza en vez de dar error 500 en PostgreSQL.
+  - **B5:** una respuesta de Ollama que llega a gotas se corta en el plazo (antes, 6 s con un plazo de 1 s).
+  - **B3:** las fotos JPG se descodifican ya reducidas y PNG, WebP y GIF tienen un tope de 16 Mpx. Pico de memoria medido con un JPG de 40 Mpx: de 619 MB a 8 MB.
+  - **P7:** `gunicorn` en `requirements.txt` (fuera de Windows) y registro de WhiteNoise y Gunicorn en las decisiones del README.
+- [x] **Equipo puesto y admin** (10-dic, rama `etapa-4b`): una sola fuente de verdad y validaciones en el admin. Pruebas en `game/test_consistency.py` y `world/tests.py`.
+  - **E2:** lo que lleva puesto el héroe solo está en su inventario. `Hero` pierde sus campos de armadura, escudo y arma (migraciones `game 0012`, que iguala el inventario con esos campos, y `0013`, que los quita), y el motor deduce el equipo de los objetos puestos (`loadout_of`).
+  - **E1:** el admin no deja cambiar el tipo ni la base de un objeto que alguien lleva puesto, ni la clave, el tipo o la base de los objetos de los packs de inicio, ni borrar estos.
+  - **E3:** el motor comprueba que el estado es jugable (`check_state`: nivel, PX y enemigos sin repetir). Si una partida tiene datos que no admite, cambiados sin el admin, sus turnos se rechazan con un aviso claro antes de llamar al modelo, y la página se sigue viendo.
+  - **B11:** el admin de partidas exige héroe, valida héroe y enemigos con el motor, sube la revisión al guardar y no pisa un turno jugado mientras se editaba. Las partidas sin héroe ya no rompen «Mis partidas» ni el perfil.
+- [x] **Motor y backend** (10-dic, rama `etapa-4b`):
+  - **E6:** la prueba de independencia del motor usa una lista cerrada de módulos permitidos, de cálculo puro, y prohíbe `open()`: `os`, `pathlib`, `sqlite3`, `pickle` o cualquier biblioteca nueva fallan.
+  - **E7:** la tirada de atributos, los PV mínimos al subir de nivel y los PV de la estabilización pasan a `Ruleset`. `Intent` solo comprueba la forma; la dificultad normal y el tope de unidades salen del reglamento con que se resuelve. El catálogo del motor ya no tiene precios: solo están en `world.Item`.
+  - **B8:** una aclaración del intérprete con cifras que no salen del texto del jugador ni de lo que ve se cambia por la aclaración genérica, y la traza queda como fallo.
+  - **B10:** el login del admin tiene el límite de intentos fallidos de allauth, sin exigir el email verificado.
+  - **B7:** como mucho una llamada al modelo a la vez por jugador (`OLLAMA_MAX_PER_PLAYER`, migración `game 0014`), 5 intentos de narrar un turno antes de dar los hechos tal cual, límite propio para las acciones de botón y tope de partidas nuevas al día. Los valores son **provisionales**.
+- [x] **Interfaz** (10-dic, rama `etapa-4b`). Revisada en el navegador a 390 px:
+  - **F2:** el recorte del mapa se calcula con la proporción con que se ve (2,4:1) y se pinta sin cortar: la zona «aquí» se ve entera.
+  - **F3:** un botón desactivado dice por qué en una línea a la vista, que el lector de pantalla anuncia con el botón: «Te falta 1 mo», «Agotado», «Quítatelo antes de venderlo», «No puedes irte con enemigos cerca». Antes estaba en un `title`, que en el móvil no se ve.
+  - **F5:** si el JS no arranca (un módulo que no carga, 10 s sin arrancar o un navegador sin módulos), la página vuelve a la vista sin JS en vez de quedarse sin navegación. Los `import` de los módulos llevan la huella del despliegue (`_core/storage.py`), así que el navegador no mezcla versiones.
+  - **F6:** la página 500 ya no ofrece el selector de idioma, que daba 403 sin token CSRF.
+  - **F7:** «PX» en todas partes; el chip de ataque escribe «Ataco a lobo 2» y la lista de enemigos ya no enseña el código interno (`lobo_2`); el chat avisa de que solo enseña las últimas 20 acciones y de que lo anterior está en el Diario.
+  - **F8:** las horas del chat y del Diario salen en la zona horaria del jugador. Sin JS, en la del servidor y con su nombre detrás.
+  - **F9:** el foco de los campos tiene ahora un contraste de 4,1:1 a 6:1 con los fondos (antes 2,55:1; WCAG pide 3:1). Tres colores escritos a mano pasan a sus variables.
+  - **Pendiente de F9:** quedan unos 160 colores hexadecimales y 180 `rgb()` escritos a mano. Casi ninguno coincide con una variable de `variables.css`, así que unificarlos es una decisión de diseño (qué paleta queda), no una sustitución mecánica.
+- [ ] **Servidor:** P3, P4, P5, P6 y documentar el despliegue real (D1, D2).
 
 ---
 

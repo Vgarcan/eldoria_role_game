@@ -13,6 +13,11 @@ import { initNarration } from './components/narration.js';
 import { initSkillPoints } from './components/skill-points.js';
 import { initRaceChoices } from './components/race-choices.js';
 import { initAvatarPreview } from './components/avatar-preview.js';
+import { initLocalTimes } from './components/local-times.js';
+
+// Si este módulo se ejecuta es que todos sus imports han cargado: el JS ha arrancado. La página
+// quita `js` si no llega esta marca a tiempo (base.html, F5); aquí se vuelve a poner.
+document.documentElement.classList.add('js', 'js-ready');
 
 onReady(() => {
   initNavToggle();
@@ -26,6 +31,7 @@ onReady(() => {
   initSkillPoints();
   initRaceChoices();
   initAvatarPreview();
+  initLocalTimes();
 });
 
 // Tras un turno sin recarga los paneles son nuevos: se vuelven a enlazar.
@@ -33,6 +39,7 @@ document.addEventListener('game:updated', (event) => {
   initSceneToggle();
   initTurnComposer();
   initNarration(event.detail);
+  initLocalTimes();
   const chat = document.querySelector('[data-tab-panel="chat"]');
   if (desktopQuery.matches || chat?.classList.contains('is-active')) scrollChatToEnd(true);
   if (desktopQuery.matches) document.querySelector('[data-composer-input]')?.focus({ preventScroll: true });

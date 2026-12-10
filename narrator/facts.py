@@ -152,3 +152,13 @@ def invented_numbers(narration: str, hero_name: str, events, language: str = 'es
     """
     confirmed = numbers_in(' '.join(event_lines(hero_name, events, language))) | numbers_in(hero_name)
     return numbers_in(narration) - confirmed
+
+
+def invented_numbers_in_question(question: str, player_text: str, hero_name: str, foes) -> set[int]:
+    """Cifras de una aclaración del intérprete que no salen de lo que escribió el jugador ni de lo
+    que ve (B8, S7). Una aclaración solo pregunta: puede repetir lo que dijo el jugador («¿al lobo
+    2?»), pero no dar hechos («Encuentras 50 mo, ¿qué haces?»), que solo da el motor."""
+    seen = numbers_in(player_text) | numbers_in(hero_name)
+    for foe in foes:
+        seen |= numbers_in(f'{foe.ref} {foe.name}')
+    return numbers_in(question) - seen

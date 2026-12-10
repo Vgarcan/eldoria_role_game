@@ -11,8 +11,8 @@ from django.utils import timezone
 
 from engine.dice import FixedDice
 from game.forms import NewCampaignForm
-from game.limits import model_slot
-from game.models import Foe, ModelSlot, Turn, narration_lease
+from game.limits import MAX_NARRATION_ATTEMPTS, model_slot
+from game.models import Campaign, Foe, ModelSlot, Turn, narration_lease
 from game.services import TurnError, _names_foe, narrate_turn, spawn_foe, submit_turn
 from game.test_turns import ATTACK, HERO_FIRST, ScriptedGM, User, make_game
 from narrator.base import GameMasterUnavailable
@@ -106,6 +106,67 @@ class ModelSlotTests(ServiceTestCase):
         with model_slot(gm), model_slot(gm):
             self.assertEqual(ModelSlot.objects.exclude(holder='').count(), 2)
         self.assertEqual(ModelSlot.objects.exclude(holder='').count(), 0)
+
+
+@override_settings(OLLAMA_MAX_CONCURRENT=2, OLLAMA_QUEUE_WAIT=0, OLLAMA_MAX_PER_PLAYER=1)
+class FairUseTests(ServiceTestCase):
+    """B7: un jugador no acapara el modelo, ni con varias partidas ni reintentando la narración."""
+
+    def busy_elsewhere(self, player, until=None):
+        """Una llamada del jugador en otra partida (o en otra pestaña) ocupa la plaza 1."""
+        until = until or timezone.now() + timedelta(minutes=5)
+        ModelSlot.objects.update_or_create(pk=1, defaults={'holder': 'otra', 'until': until, 'player': player})
+
+    def test_con_su_llamada_anterior_en_curso_espera_y_se_le_explica(self):
+        self.busy_elsewhere(self.user)
+        gm = ModelGM({'action': 'converse'})
+        turn = self.submit(gm=gm, campaign=make_game(self.user))
+        self.assertEqual(turn.status, Turn.Status.REJECTED)
+        self.assertIn('aún está con tu acción anterior', turn.rejection_reason)
+        self.assertEqual(gm.slots_held, [])  # la plaza 2 seguía libre, pero no era para él
+
+    def test_la_plaza_libre_es_para_los_demas(self):
+        self.busy_elsewhere(self.user)
+        stranger = make_game(User.objects.create_user('b', 'b@example.com', 'x'))
+        gm = ModelGM({'action': 'converse'})
+        self.assertEqual(self.submit(gm=gm, campaign=stranger).status, Turn.Status.COMPLETE)
+        self.assertEqual(gm.slots_held, [2])
+
+    def test_una_llamada_suya_caducada_no_cuenta(self):
+        self.busy_elsewhere(self.user, until=timezone.now() - timedelta(seconds=1))
+        self.assertEqual(self.submit(gm=ModelGM({'action': 'converse'})).status, Turn.Status.COMPLETE)
+
+    @override_settings(OLLAMA_MAX_PER_PLAYER=0)
+    def test_sin_tope_por_jugador(self):
+        self.busy_elsewhere(self.user)
+        self.assertEqual(self.submit(gm=ModelGM({'action': 'converse'})).status, Turn.Status.COMPLETE)
+
+    def test_la_plaza_dice_de_quien_es_mientras_dura(self):
+        with model_slot(ModelGM(), self.user.pk):
+            self.assertNotEqual(ModelSlot.objects.get(player=self.user).holder, '')
+        self.assertFalse(ModelSlot.objects.filter(player__isnull=False).exists())
+
+    def test_la_narracion_no_se_reintenta_sin_fin(self):
+        gm = ModelGM({'action': 'skill_check', 'skill': 'buscar'}, narrate_error=GameMasterUnavailable('caído'))
+        turn = self.submit('busco huellas', gm=gm, narrate=False)
+        for _ in range(MAX_NARRATION_ATTEMPTS):
+            turn = narrate_turn(turn, gm)
+            self.assertEqual(turn.status, Turn.Status.PENDING_NARRATION)
+        turn = narrate_turn(turn, gm)  # el siguiente reintento da los hechos tal cual
+        self.assertEqual(turn.status, Turn.Status.COMPLETE)
+        self.assertIn('lo intenta', turn.narration)
+        self.assertEqual(gm.narrate_calls, MAX_NARRATION_ATTEMPTS)  # sin volver a llamar al modelo
+
+    @override_settings(GAME_CAMPAIGNS_PER_DAY=1)
+    def test_partidas_nuevas_al_dia(self):
+        form = NewCampaignForm({'title': 'Otra', 'name': 'Aria', 'race': 'enano', 'hero_class': 'guerrero'},
+                               owner=self.user)
+        self.assertFalse(form.is_valid())
+        self.assertIn('Has creado 1 partida en las últimas 24 horas', str(form.non_field_errors()))
+        Campaign.objects.update(created_at=timezone.now() - timedelta(hours=25))
+        form = NewCampaignForm({'title': 'Otra', 'name': 'Aria', 'race': 'enano', 'hero_class': 'guerrero'},
+                               owner=self.user)
+        self.assertTrue(form.is_valid(), form.errors)
 
 
 class TurnLimitTests(ServiceTestCase):
@@ -382,9 +443,15 @@ class SettingsCheckTests(TestCase):
     def test_el_plazo_mas_la_espera_deben_caber_antes_de_dar_el_turno_por_interrumpido(self):
         self.assertIn('game.E005', self.ids())
 
-    @override_settings(OLLAMA_TIMEOUT=0, OLLAMA_MAX_CONCURRENT=0, OLLAMA_QUEUE_WAIT=-1, GAME_TURNS_PER_DAY=-1)
+    @override_settings(OLLAMA_TIMEOUT=0, OLLAMA_MAX_CONCURRENT=0, OLLAMA_QUEUE_WAIT=-1, GAME_TURNS_PER_DAY=-1,
+                       OLLAMA_MAX_PER_PLAYER=-1)
     def test_valores_imposibles(self):
-        self.assertTrue({'game.E001', 'game.E002', 'game.E003', 'game.E004'} <= self.ids())
+        self.assertTrue({'game.E001', 'game.E002', 'game.E003', 'game.E004', 'game.E006'} <= self.ids())
+
+    def test_los_limites_nuevos_tambien_se_comprueban(self):
+        for name in ('GAME_ACTIONS_PER_MINUTE', 'GAME_ACTIONS_PER_DAY', 'GAME_CAMPAIGNS_PER_DAY'):
+            with self.subTest(setting=name), override_settings(**{name: -1}):
+                self.assertIn('game.E004', self.ids())
 
     @override_settings(GAME_MASTER='narrator.ollama.OllamaGameMaster', DEBUG=False,
                        OLLAMA_BASE_URL='http://ollama.example:11434')

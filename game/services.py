@@ -1,7 +1,8 @@
 """Servicio de partida y turnos (capa de aplicación).
 
 Flujo (README §7): límite de acciones del jugador → reclamar la petición → comprobar sin
-gastar modelo (revisión, muerte, otro turno en curso) → interpretar SIN bloqueos → transacción
+gastar modelo (revisión, muerte, otro turno en curso, datos que el motor admite) → interpretar
+SIN bloqueos → transacción
 corta con la partida bloqueada (revisión vigente, motor, efectos, evento, revisión+1) → narrar
 tras el commit, en la misma petición o en otra que pide la página. Un fallo del Maestro de
 Juego nunca revierte ni repite efectos ya confirmados, y ningún turno se queda atascado: o se
@@ -32,6 +33,7 @@ from engine.actions import (
     EngineError,
     Intent,
     IntentError,
+    check_state,
     resolve_intent,
     validate_intent,
 )
@@ -41,9 +43,10 @@ from engine.dice import DiceRoller, RandomDice
 from engine.state import HERO_DIES_AT
 from narrator.base import GameMasterUnavailable, InterpretContext, NarrationContext, VisibleFoe
 from narrator.facts import event_lines, money_text
+from narrator.fake import FakeGameMaster
 from world.models import Place
 
-from .limits import ModelBusy, model_slot, turn_limit_reason
+from .limits import MAX_NARRATION_ATTEMPTS, ModelBusy, model_slot, turn_limit_reason
 from .models import AIInvocation, Campaign, Foe, Hero, Turn, narration_lease
 from .world_state import apply_world_outcome, item_names, place_names, surroundings
 
@@ -61,10 +64,14 @@ GM_UNAVAILABLE = gettext_lazy('El Maestro de Juego no está disponible ahora mis
 BUSY_REASON = gettext_lazy('Ya hay una acción en curso en esta partida. Espera a que termine.')
 GM_BUSY = gettext_lazy('El Maestro de Juego está atendiendo otras partidas. Tu acción no ha tenido '
                        'efecto: inténtalo de nuevo en un momento.')
+PLAYER_BUSY = gettext_lazy('El Maestro de Juego aún está con tu acción anterior. Esta no ha tenido efecto: '
+                           'inténtala de nuevo en un momento.')
 WHICH_FOE = gettext_lazy('¿A cuál atacas? Di su número, por ejemplo «%(example)s».')
 INTERRUPTED_REASON = gettext_lazy('La acción se interrumpió antes de resolverse y no ha tenido efecto.')
 INTERNAL_ERROR = gettext_lazy('Algo falló al resolver tu acción y no ha tenido ningún efecto. '
                               'Inténtalo de nuevo.')
+BROKEN_STATE = gettext_lazy('Los datos de esta partida no son válidos y no se puede jugar hasta que los '
+                            'corrijan. Avisa al administrador.')
 
 # Motivos de rechazo del motor (ActionError.code), con sus datos como %(nombre)s.
 ACTION_ERROR_TEXTS = {
@@ -90,7 +97,10 @@ ACTION_ERROR_TEXTS = {
     'already_equipped': gettext_lazy('Ya llevas puesto %(item)s.'),
     'class_cannot_use': gettext_lazy('Tu clase (%(hero_class)s) no puede llevar %(item)s.'),
     'two_handed_shield': gettext_lazy('Un arma a dos manos no se combina con escudo: quítate antes el escudo.'),
+    'shield_two_handed': gettext_lazy('Con un arma a dos manos no te queda mano para el escudo: '
+                                      'quítate antes el arma.'),
     'not_equipped': gettext_lazy('No llevas puesto %(item)s.'),
+    'invalid_state': BROKEN_STATE,  # StateError: datos de la partida que el reglamento no admite
 }
 
 # Lo que aparece como acción del jugador al pulsar un botón de la partida.
@@ -316,13 +326,15 @@ def narrate_turn(turn: Turn, gm=None) -> Turn:
     mine = mine.filter(narration_started_at=started)  # mientras la reserva siga siendo nuestra
 
     gm = gm or get_game_master()
+    if turn.narration_attempts >= MAX_NARRATION_ATTEMPTS:
+        gm = FakeGameMaster()  # B7: tras tantos fallos, los hechos tal cual, sin volver a llamar al modelo
     context = NarrationContext(
         hero_name=turn.campaign.hero.name, player_text=turn.player_text,
         intent=turn.intent or {}, events=_localized_events(turn.campaign, turn.events),
         language=campaign_language(turn.campaign),
     )
     try:
-        with model_slot(gm):
+        with model_slot(gm, turn.campaign.owner_id):
             text = gm.narrate(context)
     except Exception as error:  # noqa: BLE001 - el narrador es un adaptador externo
         if isinstance(error, ModelBusy):
@@ -361,17 +373,31 @@ def _precheck(turn: Turn, campaign: Campaign) -> str | None:
         return in_language(campaign, ACTION_ERROR_TEXTS['hero_dead']) % {'hero': campaign.hero.name}
     if Turn.objects.filter(campaign=campaign, status=Turn.Status.RECEIVED).exclude(pk=turn.pk).exists():
         return in_language(campaign, BUSY_REASON)
+    if _state_is_broken(campaign):
+        return in_language(campaign, BROKEN_STATE)
     return None
+
+
+def _state_is_broken(campaign: Campaign) -> bool:
+    """¿Tiene la partida datos que el motor no acepta (E1, E3)? Solo pasa si se tocaron sin el admin:
+    mejor decirlo antes de gastar una llamada al modelo que fallar a mitad del turno."""
+    try:
+        hero = Hero.objects.get(campaign=campaign)
+        check_state(hero.to_state(), [f.to_state() for f in campaign.foes.filter(active=True)])
+    except (ValueError, TypeError, Hero.DoesNotExist):  # EngineError y DiceError son ValueError
+        logger.error('La partida %s tiene datos que el motor no acepta', campaign.pk, exc_info=True)
+        return True
+    return False
 
 
 def _interpret(turn: Turn, campaign: Campaign, gm, text: str) -> Intent | str:
     """Intención propuesta y validada, o el motivo de rechazo si el Maestro de Juego no responde."""
     try:
-        with model_slot(gm):
+        with model_slot(gm, campaign.owner_id):
             return validate_intent(gm.interpret(_interpret_context(campaign), text))
-    except ModelBusy:
+    except ModelBusy as busy:
         logger.warning('Sin plaza para interpretar el turno %s', turn.pk)
-        return in_language(campaign, GM_BUSY)
+        return in_language(campaign, PLAYER_BUSY if busy.own else GM_BUSY)
     except GameMasterUnavailable:
         logger.warning('Maestro de Juego no disponible en el turno %s', turn.pk, exc_info=True)
         return in_language(campaign, GM_UNAVAILABLE)
@@ -432,6 +458,8 @@ def submit_turn(
         raise TurnError(_('Escribe qué quieres hacer.'))
     if len(text) > MAX_TEXT_LEN:
         raise TurnError(_('La acción no puede superar %(max)d caracteres.') % {'max': MAX_TEXT_LEN})
+    if '\x00' in text:  # PostgreSQL no guarda el carácter nulo: sería un error 500, no un rechazo
+        raise TurnError(_('La acción tiene caracteres no válidos.'))
     existing = Turn.objects.filter(campaign=campaign, request_id=request_id).first()
     if existing is not None:  # reenvío: ni cuenta para el límite ni repite efectos
         if existing.player_text != text:
@@ -507,12 +535,19 @@ def submit_action(
     """Acción de un botón de la partida (moverse, comprar, vender, equiparse, quitarse algo).
 
     Mismas garantías que `submit_turn` (idempotente por `request_id`, revisión vigente, una sola
-    transacción con la partida bloqueada), pero sin llamar al modelo: ni cuenta para el límite de
-    acciones ni espera plaza. La autorización de la partida es previa.
+    transacción con la partida bloqueada), pero sin llamar al modelo: no espera plaza, y su límite
+    de acciones es otro, el de los botones (B7). La autorización de la partida es previa.
     """
     if intent.action not in WORLD_ACTIONS:
         raise TurnError(str(ACTION_NOT_ALLOWED))
     text = action_label(campaign, intent)
+    existing = Turn.objects.filter(campaign=campaign, request_id=request_id).first()
+    if existing is not None:  # reenvío (doble clic): ni cuenta para el límite ni repite efectos
+        if existing.player_text != text:
+            raise TurnConflict(_('Este identificador de petición ya se usó con otra acción.'))
+        return existing
+    if reason := turn_limit_reason(campaign.owner_id, Turn.Source.ACTION):
+        raise TurnError(reason)
     turn, created = _claim(campaign, request_id, text, expected_revision, source=Turn.Source.ACTION)
     if not created:
         if turn.player_text != text:

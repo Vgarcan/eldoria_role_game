@@ -2,13 +2,22 @@
 import unittest
 from dataclasses import replace
 
-from engine.actions import WORLD_ACTIONS, ActionError, Intent, IntentError, resolve_intent, validate_intent
+from engine.actions import (
+    WORLD_ACTIONS,
+    ActionError,
+    Intent,
+    IntentError,
+    StateError,
+    check_state,
+    resolve_intent,
+    validate_intent,
+)
 from engine.catalog import CLASSES, COMMON_PACK, STARTER_KITS, STARTER_PACKS
 from engine.character import Attributes, Loadout
 from engine.dice import FixedDice
-from engine.economy import coins, gold, sell_price, silver, starting_money
+from engine.economy import buy_price, coins, gold, sell_price, silver, starting_money
 from engine.ruleset import AE_RULESET, Ruleset
-from engine.state import Carried, Exit, HeroState, ItemSpec, Offer, Surroundings
+from engine.state import Carried, Exit, HeroState, ItemSpec, Offer, Surroundings, loadout_of
 from engine.tests.test_actions import wolf
 
 SWORD = ItemSpec('weapon', gold(15), 'espada_larga')
@@ -99,12 +108,39 @@ class ItemStateTests(unittest.TestCase):
             Surroundings(exits=(Exit('posada', 1), Exit('posada', 2)))
 
 
+class StateConsistencyTests(unittest.TestCase):
+    """E2 y E3: el equipo puesto sale de los objetos, y un estado imposible se rechaza antes de
+    resolver nada (no a mitad del turno)."""
+
+    def test_sin_loadout_el_equipo_sale_de_los_objetos_puestos(self):
+        self.assertEqual(hero(loadout=None).loadout, Loadout('malla', 'mediano', 'espada_larga'))
+        self.assertEqual(hero(loadout=None, items=()).loadout, Loadout())
+        self.assertEqual(loadout_of(hero().items), hero().loadout)
+
+    def test_un_equipo_que_no_coincide_con_los_objetos_se_rechaza(self):
+        # El «escudo fantasma»: el equipo dice escudo, pero no lleva ninguno puesto.
+        with self.assertRaises(ValueError):
+            hero(items=hero().items[:2])
+
+    def test_estados_que_no_se_pueden_construir(self):
+        for kw in ({'class_key': 'pirata'}, {'level': 0}, {'xp': -1}, {'hp': 21}):
+            with self.subTest(kw=kw), self.assertRaises(ValueError):
+                hero(**kw)
+
+    def test_estados_que_el_reglamento_no_admite(self):
+        for kw in ({'level': AE_RULESET.max_level + 1}, {'xp': 10}):  # nivel 1: con 10 PX ya habría subido
+            with self.subTest(kw=kw), self.assertRaises(StateError) as error:
+                resolve(Intent('converse'), h=hero(**kw))
+            self.assertEqual(error.exception.code, 'invalid_state')
+        check_state(hero(xp=9))
+        check_state(hero(level=AE_RULESET.max_level, xp=0))
+
+
 class WorldIntentTests(unittest.TestCase):
     def test_campos_de_cada_accion(self):
         self.assertEqual(Intent('buy', item_id='cuerda', shop_id='tienda').quantity, 1)
         for kwargs in ({'action': 'move'}, {'action': 'buy', 'item_id': 'cuerda'},
                        {'action': 'buy', 'item_id': 'cuerda', 'shop_id': 't', 'quantity': 0},
-                       {'action': 'sell', 'item_id': 'cuerda', 'shop_id': 't', 'quantity': 100},
                        {'action': 'sell', 'item_id': 'cuerda', 'shop_id': 't', 'quantity': True},
                        {'action': 'equip', 'item_id': ' '}, {'action': 'equip', 'item_id': 'x', 'quantity': 2},
                        {'action': 'move', 'place_id': 'posada', 'item_id': 'cuerda'},
@@ -162,6 +198,27 @@ class BuyTests(unittest.TestCase):
         self.assertEqual(outcome.bought, (('cuerda', 3),))
         self.assertEqual(outcome.events, ({'type': 'buy', 'item': 'cuerda', 'quantity': 3, 'cost': gold(3)},))
         self.assertEqual(outcome.elapsed_seconds, AE_RULESET.trade_seconds)
+
+    def test_el_tope_de_unidades_es_el_del_reglamento(self):
+        """E7: lo comprueba el motor al resolver, con el reglamento que recibe."""
+        rich = hero(money=gold(1000))
+        hundred = Intent('buy', item_id='cuerda', shop_id='t', quantity=100)
+        with self.assertRaises(IntentError):
+            resolve(hundred, h=rich, world=SHOP)
+        self.assertEqual(resolve(hundred, h=rich, world=SHOP, rules=Ruleset(max_quantity=200)).bought,
+                         (('cuerda', 100),))
+
+    def test_nunca_cuesta_menos_de_lo_que_paga_la_venta(self):
+        """E5: con un precio por debajo de lo que paga el comerciante, comprar y vender daría dinero."""
+        cheap = Surroundings(offers=(Offer('mandoble', GREATSWORD, gold(5)),), buys=True)
+        rich = hero(money=gold(100))
+        bought = resolve(Intent('buy', item_id='mandoble', shop_id='t'), h=rich, world=cheap)
+        self.assertEqual(bought.money, gold(100) - sell_price(GREATSWORD.value))
+        after = replace(rich, money=bought.money, items=bought.items)
+        sold = resolve(Intent('sell', item_id='mandoble', shop_id='t'), h=after, world=cheap)
+        self.assertEqual(sold.money, gold(100))  # ni gana ni pierde
+        self.assertEqual(buy_price(gold(5), gold(50)), gold(25))
+        self.assertEqual(buy_price(gold(55), gold(50)), gold(55))  # un precio normal no cambia
 
     def test_lo_comprado_se_suma_a_lo_que_ya_lleva(self):
         torches = Surroundings(offers=(Offer('antorcha', TORCH, 2),))
@@ -225,7 +282,7 @@ class SellTests(unittest.TestCase):
 
     def test_de_tres_dagas_se_pueden_vender_las_dos_que_no_lleva(self):
         dagger = ItemSpec('weapon', gold(2), 'daga')
-        h = hero(loadout=Loadout('malla', 'mediano', 'daga'), items=(Carried('daga', dagger, 3, equipped=True),))
+        h = hero(loadout=None, items=(Carried('daga', dagger, 3, equipped=True),))
         outcome = resolve(Intent('sell', item_id='daga', shop_id='t', quantity=2), h=h, world=SHOP)
         self.assertEqual(items_of(outcome)['daga'], (1, True))
         with self.assertRaises(ActionError):
@@ -246,13 +303,13 @@ class EquipTests(unittest.TestCase):
         self.assertEqual(outcome.elapsed_seconds, AE_RULESET.equip_seconds)
         # La CA y el daño los vuelve a calcular el motor con el equipo nuevo.
         self.assertEqual(h.combatant.damage.sides, 10)
-        self.assertEqual(replace(h, loadout=outcome.loadout).combatant.damage.sides, 6)
+        self.assertEqual(replace(h, loadout=outcome.loadout, items=outcome.items).combatant.damage.sides, 6)
 
     def test_quitarse_algo(self):
         outcome = resolve(Intent('unequip', item_id='escudo_mediano'))
         self.assertEqual(outcome.loadout, Loadout('malla', None, 'espada_larga'))
         self.assertEqual(items_of(outcome)['escudo_mediano'], (1, False))
-        self.assertEqual(replace(hero(), loadout=outcome.loadout).combatant.armor_class,
+        self.assertEqual(replace(hero(), loadout=outcome.loadout, items=outcome.items).combatant.armor_class,
                          hero().combatant.armor_class - 2)
         with self.assertRaises(ActionError) as error:
             resolve(Intent('unequip', item_id='antorcha'))
@@ -263,8 +320,11 @@ class EquipTests(unittest.TestCase):
             (hero(), 'antorcha', 'not_equippable'),
             (hero(), 'espada_larga', 'already_equipped'),
             (hero(), 'cuerda', 'not_carried'),
-            # Un mandoble no deja mano para el escudo.
+            # Un mandoble no deja mano para el escudo: hay que quitarse lo que ya estaba puesto (E4).
             (hero(items=(*hero().items, Carried('mandoble', GREATSWORD, 1))), 'mandoble', 'two_handed_shield'),
+            (hero(loadout=None,
+                  items=(Carried('mandoble', GREATSWORD, 1, equipped=True), Carried('escudo_mediano', SHIELD, 1))),
+             'escudo_mediano', 'shield_two_handed'),
             # El mago solo lleva armadura de tela.
             (hero(class_key='mago', loadout=Loadout(), items=(Carried('armadura_malla', MAIL, 1),)),
              'armadura_malla', 'class_cannot_use'),

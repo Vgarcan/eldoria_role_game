@@ -221,6 +221,18 @@ class EnglishNarratorTests(unittest.TestCase):
         self.assertEqual(FakeGameMaster().interpret(ctx(*two), 'Ataco a lobo 1 (lobo_1)'),
                          {'action': 'attack', 'target_id': 'lobo_1'})
 
+    def test_ataque_por_el_nombre_con_numero_que_ve_el_jugador(self):
+        # Así llegan desde la partida: el nombre visible lleva el número («Lobo 2»), y el chip
+        # de ataque escribe «Ataco a Lobo 2» sin el código interno.
+        two = (('lobo_1', 'Lobo 1'), ('lobo_2', 'Lobo 2'))
+        self.assertEqual(FakeGameMaster().interpret(ctx(*two), 'Ataco a Lobo 2'),
+                         {'action': 'attack', 'target_id': 'lobo_2'})
+        self.assertEqual(FakeGameMaster().interpret(ctx_en(('lobo_1', 'Wolf 1'), ('lobo_2', 'Wolf 2')),
+                                                    'I attack Wolf 1'),
+                         {'action': 'attack', 'target_id': 'lobo_1'})
+        # «el lobo» a secas no basta para elegir entre dos.
+        self.assertIn('clarification', FakeGameMaster().interpret(ctx(*two), 'Ataco al lobo'))
+
     def test_ollama_usa_los_prompts_del_idioma_de_la_partida(self):
         adapter = gm()
         with mock.patch.object(adapter, '_post', return_value=reply('{"action":"converse"}')) as post:
@@ -300,6 +312,9 @@ class CombatRoundNarrationTests(unittest.TestCase):
 
 # ---------------------------------------------------------------- Etapa 6: IA robusta
 import itertools  # noqa: E402
+import threading  # noqa: E402
+import time  # noqa: E402
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: E402
 
 from narrator.base import GameMasterUnavailable  # noqa: E402
 from narrator.facts import invented_numbers, numbers_in  # noqa: E402
@@ -314,6 +329,8 @@ class FakeHTTPResponse:
 
     def read(self, size=-1):
         return self.chunks.pop(0) if self.chunks else b''
+
+    read1 = read
 
     def __enter__(self):
         return self
@@ -405,6 +422,38 @@ class DeadlineTests(unittest.TestCase):
                 adapter.interpret(ctx(), 'hola')
         self.assertFalse(adapter.last_call.ok)
 
+    def test_un_servidor_que_responde_a_gotas_se_corta_a_tiempo(self):
+        """B5: un servidor local (no Ollama) que manda un byte cada 0,1 s. Antes la lectura esperaba
+        a llenar el trozo y el plazo solo se miraba entre trozos: aquí, unos 6 s con un plazo de 1."""
+        payload = body('{"action":"converse"}')
+
+        class Drip(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers['Content-Length']))
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(payload)))
+                self.end_headers()
+                try:
+                    for byte in payload:
+                        self.wfile.write(bytes([byte]))
+                        time.sleep(0.1)
+                except OSError:
+                    pass  # el cliente ya se ha ido
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(('127.0.0.1', 0), Drip)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        adapter = OllamaGameMaster(base_url=f'http://127.0.0.1:{server.server_port}', model='m', timeout=1)
+        start = time.monotonic()
+        with self.assertRaises(GameMasterUnavailable):
+            adapter.interpret(ctx(), 'hola')
+        self.assertLess(time.monotonic() - start, 2)
+
     def test_el_reintento_sin_think_usa_el_mismo_plazo(self):
         adapter = OllamaGameMaster(base_url='http://ollama.test:11434', model='m', timeout=5)
         err = urllib.error.HTTPError('u', 400, 'no think', {}, io.BytesIO(b''))
@@ -480,6 +529,23 @@ class FactCheckTests(unittest.TestCase):
         with mock.patch.object(adapter, '_post', return_value=reply('Aria se cura 20 puntos.')):
             texto = adapter.narrate(NarrationContext('Aria', 'me curo 20 puntos', {'action': 'converse'}, ()))
         self.assertNotIn('20', texto)
+
+    def test_una_aclaracion_con_cifras_inventadas_es_un_fallo(self):
+        """B8: la pregunta del intérprete se muestra tal cual, así que tampoco puede dar hechos."""
+        adapter = gm()
+        invented = reply('{"action": "clarify", "clarification": "Encuentras 50 mo, ¿qué haces?"}')
+        with mock.patch.object(adapter, '_post', return_value=invented), self.assertRaises(GameMasterError):
+            adapter.interpret(ctx(('lobo_1', 'Lobo')), 'busco tesoros')
+        self.assertFalse(adapter.last_call.ok)
+        self.assertIn('cifras no confirmadas en la aclaración: [50]', adapter.last_call.error)
+
+    def test_una_aclaracion_puede_repetir_lo_que_dijo_el_jugador_o_lo_que_ve(self):
+        adapter = gm()
+        for question, text in (('¿Al lobo 3? No lo ves.', 'ataco al lobo 3'), ('¿A lobo_2 o a lobo_1?', 'ataco')):
+            answer = reply(json.dumps({'action': 'clarify', 'clarification': question}))
+            with self.subTest(question=question), mock.patch.object(adapter, '_post', return_value=answer):
+                self.assertEqual(adapter.interpret(ctx(('lobo_1', 'Lobo'), ('lobo_2', 'Lobo')), text)['clarification'],
+                                 question)
 
     def test_los_prompts_piden_cifras_con_numeros(self):
         self.assertIn('15, no «quince»', NARRATE_SYSTEM)

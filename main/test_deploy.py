@@ -2,13 +2,17 @@
 comprobación de salud y comprobaciones de despliegue."""
 import json
 import os
+import re
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 from unittest import mock
 
 from django.conf import settings
 from django.core.checks import run_checks
 from django.core.exceptions import ImproperlyConfigured
+from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
@@ -192,6 +196,30 @@ class DeployChecksTests(SimpleTestCase):
     def test_se_puede_aceptar_un_aviso_a_sabiendas(self):
         self.pending.return_value = 4
         self.assertNotIn('main.W004', self.ids())
+
+
+class StaticStorageTests(SimpleTestCase):
+    """F5: en producción, los `import` de los módulos JS apuntan al archivo con su huella, así que
+    tras un despliegue el navegador no mezcla versiones de su caché."""
+
+    def test_los_import_de_js_llevan_huella(self):
+        from _core import settings as production
+        backend = production.STORAGES['staticfiles']['BACKEND']
+        self.assertEqual(backend, '_core.storage.EldoriaStaticStorage')
+        with tempfile.TemporaryDirectory() as source, tempfile.TemporaryDirectory() as root:
+            Path(source, 'js', 'core').mkdir(parents=True)
+            Path(source, 'js', 'core', 'dom.js').write_text('export const ready = true;\n', encoding='utf-8')
+            Path(source, 'js', 'main.js').write_text("import { ready } from './core/dom.js';\n", encoding='utf-8')
+            with override_settings(STATICFILES_DIRS=[source], STATIC_ROOT=root,
+                                   STATICFILES_FINDERS=['django.contrib.staticfiles.finders.FileSystemFinder'],
+                                   STORAGES={**settings.STORAGES, 'staticfiles': {'BACKEND': backend}}):
+                call_command('collectstatic', interactive=False, verbosity=0)
+            paths = json.loads(Path(root, 'staticfiles.json').read_text(encoding='utf-8'))['paths']
+            main = Path(root, paths['js/main.js']).read_text(encoding='utf-8')
+        dom = paths['js/core/dom.js'].removeprefix('js/')
+        self.assertRegex(dom, r'^core/dom\.[0-9a-f]{12}\.js$')
+        self.assertIn(f'from "./{dom}"', main)
+        self.assertFalse(re.search(r"from ['\"]\./core/dom\.js['\"]", main))
 
 
 class LicenseTests(TestCase):

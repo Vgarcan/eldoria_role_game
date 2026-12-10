@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from types import MappingProxyType
 
-from .catalog import ARMORS, SHIELDS, WEAPONS
+from .catalog import ARMORS, CLASSES, SHIELDS, WEAPONS
 from .character import Attributes, Loadout, combat_profile
 from .dice import DiceSpec
 from .ruleset import AE_RULESET, Ruleset
@@ -69,6 +69,11 @@ class Carried:
             raise ValueError('quantity debe ser un entero >= 1')
         if self.equipped and self.spec.slot is None:
             raise ValueError(f'{self.ref} no se puede llevar puesto')
+
+
+def loadout_of(items) -> Loadout:
+    """Lo que lleva puesto un héroe según sus objetos: la base de cada objeto puesto, en su hueco."""
+    return Loadout(**{i.spec.slot: i.spec.base for i in items if i.equipped})
 
 
 @dataclass(frozen=True)
@@ -179,7 +184,11 @@ class HeroState:
     Guarda los datos de origen (atributos, nivel, equipo, PV); la CA, el ataque y el daño los
     deriva el motor (`combatant`), así no pueden desincronizarse del equipo o los atributos.
     `initiative` es su iniciativa en el combate en curso (None = fuera de combate). `money` va en
-    monedas de cobre e `items` son los objetos que lleva; `loadout` dice qué tiene puesto.
+    monedas de cobre e `items` son los objetos que lleva.
+
+    Lo que tiene puesto lo dicen sus objetos (`loadout_of(items)`): sin `loadout`, el motor lo
+    deduce de ellos, y uno que no coincida se rechaza (E2). Sin objetos (`items` vacío), el equipo
+    es el de `loadout`: así se prueban las reglas de combate sin inventario.
     """
 
     name: str
@@ -190,7 +199,7 @@ class HeroState:
     skills: Mapping[str, int]
     hp: int
     max_hp: int
-    loadout: Loadout = Loadout()
+    loadout: Loadout | None = None
     mp: int = 0
     max_mp: int = 0
     initiative: int | None = None
@@ -198,6 +207,8 @@ class HeroState:
     items: tuple[Carried, ...] = ()
 
     def __post_init__(self):
+        if self.class_key not in CLASSES:
+            raise ValueError(f'Clase desconocida: {self.class_key!r}')
         if self.level < 1:
             raise ValueError('level debe ser >= 1')
         if self.xp < 0:
@@ -206,7 +217,7 @@ class HeroState:
             raise ValueError(f'PV fuera de rango: {self.hp}/{self.max_hp}')
         if self.max_mp < 0 or not 0 <= self.mp <= self.max_mp:
             raise ValueError(f'maná fuera de rango: {self.mp}/{self.max_mp}')
-        if not isinstance(self.loadout, Loadout):
+        if self.loadout is not None and not isinstance(self.loadout, Loadout):
             raise ValueError('loadout debe ser un Loadout')
         if self.initiative is not None and type(self.initiative) is not int:
             raise ValueError('initiative debe ser un entero o None')
@@ -221,6 +232,11 @@ class HeroState:
         worn = [i.spec.slot for i in items if i.equipped]
         if len(worn) != len(set(worn)):
             raise ValueError('Dos objetos puestos en el mismo hueco del equipo')
+        if items or self.loadout is None:
+            loadout = loadout_of(items)
+            if self.loadout is not None and self.loadout != loadout:
+                raise ValueError(f'El equipo {self.loadout} no coincide con los objetos puestos ({loadout})')
+            object.__setattr__(self, 'loadout', loadout)
         object.__setattr__(self, 'items', items)
         # Copia de solo lectura: cambiar el diccionario original no altera este estado.
         object.__setattr__(self, 'skills', MappingProxyType(dict(self.skills)))

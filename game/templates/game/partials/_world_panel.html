@@ -20,6 +20,7 @@
     <div class="panel ornate">
       <h3 class="panel__title">{% icon 'compass' %}{% translate 'Caminos' %}</h3>
       {% if exits %}
+        {% if foes %}<p class="panel__why" id="why-exits">{% icon 'bolt' %}{% translate 'No puedes irte con enemigos cerca' %}</p>{% endif %}
         <ul class="panel-list action-list">
           {% for exit, minutes in exits %}
             <li class="action-row">
@@ -27,7 +28,7 @@
               <form method="post" action="{% url 'game:world_action' pk=campaign.pk %}">
                 <input type="hidden" name="action" value="move"><input type="hidden" name="place" value="{{ exit.slug }}">
                 {% include 'game/partials/_action_meta.html' %}
-                <button class="btn btn--sm" type="submit"{% if foes %} disabled title="{% translate 'No puedes irte con enemigos cerca' %}"{% endif %}>{% translate 'Ir' %}</button>
+                <button class="btn btn--sm" type="submit"{% if foes %} disabled aria-describedby="why-exits"{% endif %}>{% translate 'Ir' %}</button>
               </form>
             </li>
           {% endfor %}

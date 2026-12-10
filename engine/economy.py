@@ -44,3 +44,9 @@ def starting_money(dice: DiceRoller, rules: Ruleset = AE_RULESET) -> tuple[int, 
 def sell_price(value: int, rules: Ruleset = AE_RULESET) -> int:
     """Lo que paga un comerciante por una unidad que vale `value` (redondeando hacia abajo)."""
     return value * rules.sell_percent // 100
+
+
+def buy_price(price: int, value: int, rules: Ruleset = AE_RULESET) -> int:
+    """Lo que cuesta comprar una unidad: el precio de la tienda, pero nunca menos de lo que paga un
+    comerciante al venderla. Si no, comprar y volver a vender daría dinero sin fin."""
+    return max(price, sell_price(value, rules))

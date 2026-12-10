@@ -19,7 +19,7 @@ def profile(request):
     return render(request, 'accounts/profile.html', {
         'stats': stats,
         'favourite_class': _(favourite.name) if favourite else '',
-        'recent': Campaign.objects.filter(owner=request.user).select_related('hero')[:3],
+        'recent': Campaign.objects.filter(owner=request.user, hero__isnull=False).select_related('hero')[:3],
     })
 
 

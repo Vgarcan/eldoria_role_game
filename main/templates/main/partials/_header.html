@@ -27,7 +27,8 @@
         <a class="site-nav__link" href="{% url 'account_login' %}">{% icon 'login' %}{% translate 'Iniciar sesión' %}</a>
         <a class="site-nav__link site-nav__link--accent" href="{% url 'account_signup' %}">{% icon 'quill' %}{% translate 'Registrarse' %}</a>
       {% endif %}
-      {% include 'main/partials/_language_switch.html' %}
+      {# Sin petición (la página 500) no hay token CSRF: el formulario daría 403 (F6). #}
+      {% if request %}{% include 'main/partials/_language_switch.html' %}{% endif %}
     </nav>
   </div>
 </header>

@@ -16,14 +16,15 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from types import MappingProxyType
 
 from .catalog import CLASSES, SKILLS, WEAPONS
 from .character import UNARMED, Loadout, recalculated_mana, skill_bonus
 from .combat import RoundResult, attack_event, roll_event, run_round, standing
 from .dice import DiceRoller
-from .economy import sell_price
+from .economy import buy_price, sell_price
 from .results import LevelUp
-from .rules import actions_per_turn, grant_xp, resolve_attack, resolve_check
+from .rules import actions_per_turn, grant_xp, resolve_attack, resolve_check, xp_to_next_level
 from .ruleset import AE_RULESET, Difficulty, Ruleset
 from .state import Carried, FoeState, HeroProgress, HeroState, ItemSpec, Surroundings
 
@@ -64,6 +65,25 @@ class ActionError(EngineError):
         self.params = params
 
 
+class StateError(EngineError):
+    """El estado recibido no cumple las reglas (por ejemplo, datos editados a mano): no se resuelve
+    nada. La aplicación lo muestra con el código `invalid_state`."""
+
+    code = 'invalid_state'
+    params = MappingProxyType({})
+
+
+def check_state(hero: HeroState, foes: Sequence[FoeState] = (), rules: Ruleset = AE_RULESET) -> None:
+    """Lo que el reglamento exige al estado antes de resolver nada (E3). La forma de los datos ya
+    la comprueban HeroState y FoeState al construirse; aquí, lo que depende de `rules`."""
+    if hero.level > rules.max_level:
+        raise StateError(f'Nivel {hero.level} por encima del máximo ({rules.max_level})')
+    if hero.level < rules.max_level and hero.xp >= xp_to_next_level(hero.level, rules):
+        raise StateError(f'Los PX ({hero.xp}) ya alcanzan el nivel siguiente: el héroe tendría que haber subido')
+    if len({f.ref for f in foes}) != len(tuple(foes)):
+        raise StateError('Dos enemigos con la misma referencia')
+
+
 # Campos que exige y que admite cada acción (además de `action`).
 _FIELDS = {
     'converse': (frozenset(), frozenset()),
@@ -94,7 +114,10 @@ def _text(value, field: str, max_len: int) -> str:
 class Intent:
     """Intención ya validada: no se puede construir una que no cumpla el esquema.
 
-    Así `resolve_intent` nunca recibe datos que le hagan fallar con errores de Python.
+    Así `resolve_intent` nunca recibe datos que le hagan fallar con errores de Python. Aquí solo
+    se comprueba la forma; lo que depende del reglamento (la dificultad normal y el tope de
+    unidades) lo aplican `validate_intent` y `resolve_intent` con el que reciben (E7). Una
+    prueba sin dificultad usa la normal del reglamento.
     """
 
     action: str
@@ -120,11 +143,10 @@ class Intent:
         if self.action == 'skill_check':
             if not isinstance(self.skill, str) or self.skill not in SKILLS:
                 raise IntentError(f'Habilidad desconocida: {self.skill!r}')
-            difficulty = DEFAULT_DIFFICULTY if self.difficulty is None else self.difficulty
             # type() y no isinstance(): ni True ni 15.0 son una dificultad.
-            if type(difficulty) is not int or difficulty not in VALID_DIFFICULTIES:
-                raise IntentError(f'Dificultad no válida: {difficulty!r}')
-            object.__setattr__(self, 'difficulty', difficulty)
+            if self.difficulty is not None and (type(self.difficulty) is not int
+                                                or self.difficulty not in VALID_DIFFICULTIES):
+                raise IntentError(f'Dificultad no válida: {self.difficulty!r}')
         elif self.action == 'attack':
             object.__setattr__(self, 'target_id', _text(self.target_id, 'target_id', MAX_ID_LEN))
         elif self.action == 'clarify':
@@ -135,8 +157,8 @@ class Intent:
                 object.__setattr__(self, name, _text(getattr(self, name), name, MAX_ID_LEN))
         if self.action in ('buy', 'sell'):
             quantity = 1 if self.quantity is None else self.quantity
-            if type(quantity) is not int or not 1 <= quantity <= MAX_QUANTITY:
-                raise IntentError(f'Cantidad no válida: {quantity!r} (de 1 a {MAX_QUANTITY})')
+            if type(quantity) is not int or quantity < 1:
+                raise IntentError(f'Cantidad no válida: {quantity!r}')
             object.__setattr__(self, 'quantity', quantity)
 
     def as_dict(self) -> dict:
@@ -165,6 +187,16 @@ def validate_intent(raw: object, rules: Ruleset = AE_RULESET) -> Intent:
         elif type(proposed) is int and proposed in VALID_DIFFICULTIES:
             data['difficulty'] = int(Difficulty.HARD) if proposed >= Difficulty.HARD else rules.default_difficulty
     return Intent(**data)
+
+
+def _within_rules(intent: Intent, rules: Ruleset) -> Intent:
+    """Lo que depende del reglamento con que se resuelve (E7): la dificultad normal si la prueba
+    no dice otra y el tope de unidades de una compra o una venta."""
+    if intent.action == 'skill_check' and intent.difficulty is None:
+        return replace(intent, difficulty=rules.default_difficulty)
+    if intent.quantity is not None and intent.quantity > rules.max_quantity:
+        raise IntentError(f'Cantidad no válida: {intent.quantity} (de 1 a {rules.max_quantity})')
+    return intent
 
 
 # ---------------------------------------------------------------- Resolución
@@ -232,12 +264,13 @@ def _after_round(dice: DiceRoller, hero: HeroState, round_: RoundResult, rules: 
 def _stabilize(dice: DiceRoller, hero: HeroState, foes: tuple[FoeState, ...], rules: Ruleset) -> TurnOutcome:
     """Héroe moribundo (PV 0 a −9): prueba de Sanación/Hierbas contra 10.
 
-    Éxito: recobra el sentido con 1 PV. Fallo: pierde 1 PV (a −10 muere). Los enemigos no
+    Éxito: recobra el sentido con `stabilized_hp` PV (1). Fallo: pierde `bleed_per_failure` (1; a −10
+    muere). Los enemigos no
     actúan mientras tanto. DECISIÓN DE DISEÑO: el manual no define estabilizar (ver
     docs/reglas_aventuras_epicas.md).
     """
     event = _check_event(dice, hero, STABILIZE_SKILL, rules.stabilize_dc, rules)
-    hp = 1 if event['success'] else max(hero.hp - 1, rules.hero_dies_at)
+    hp = rules.stabilized_hp if event['success'] else max(hero.hp - rules.bleed_per_failure, rules.hero_dies_at)
     events = [{'type': 'stabilized' if event['success'] else 'bleeding', 'roll': event['roll'],
                'difficulty': event['difficulty'], 'bonus': event['bonus'], 'hp_after': hp}]
     if hp <= rules.hero_dies_at:
@@ -379,7 +412,7 @@ def _buy(dice, hero: HeroState, foes: tuple[FoeState, ...], intent: Intent, rule
     quantity = intent.quantity
     if offer.stock is not None and quantity > offer.stock:
         raise ActionError(f'Solo quedan {offer.stock}', 'out_of_stock', item=offer.ref, stock=offer.stock)
-    cost = offer.price * quantity
+    cost = buy_price(offer.price, offer.spec.value, rules) * quantity
     if cost > hero.money:
         raise ActionError('No tienes dinero suficiente', 'not_enough_money', cost=cost, money=hero.money)
     event = {'type': 'buy', 'item': offer.ref, 'quantity': quantity, 'cost': cost}
@@ -423,8 +456,11 @@ def _equip(dice, hero: HeroState, foes: tuple[FoeState, ...], intent: Intent, ru
     if slot in allowed and worn[slot] not in allowed[slot]:
         raise ActionError(f'Un {cls.name.lower()} no puede llevar «{item.ref}»', 'class_cannot_use',
                           item=item.ref, hero_class=cls.name)
-    if worn['shield'] is not None and WEAPONS[worn['weapon'] or UNARMED].two_handed:
-        raise ActionError('Un arma a dos manos no se combina con escudo', 'two_handed_shield')
+    if slot in ('weapon', 'shield') and worn['shield'] is not None and WEAPONS[worn['weapon'] or UNARMED].two_handed:
+        # El consejo dice qué quitarse: lo que ya estaba puesto, no lo que se intenta poner.
+        if slot == 'weapon':
+            raise ActionError('Un arma a dos manos no se combina con escudo', 'two_handed_shield')
+        raise ActionError('Con un arma a dos manos no queda mano para el escudo', 'shield_two_handed')
     items = tuple(replace(i, equipped=i.ref == item.ref or (i.equipped and i.spec.slot != slot))
                   for i in hero.items)
     event = {'type': 'equip', 'item': item.ref, 'slot': slot}
@@ -471,10 +507,12 @@ def resolve_intent(
     """
     if not isinstance(intent, Intent):
         raise IntentError('Se esperaba una intención validada (Intent)')
+    intent = _within_rules(intent, rules)
     world = Surroundings() if world is None else world
     if not isinstance(world, Surroundings):
         raise IntentError('world debe ser un Surroundings')
     foes = tuple(foes)
+    check_state(hero, foes, rules)
     if hero.initiative is None or not standing(foes):
         # Fuera de combate nadie conserva iniciativa: el próximo combate la tira de nuevo.
         hero = replace(hero, initiative=None)

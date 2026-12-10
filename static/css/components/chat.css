@@ -87,6 +87,9 @@ html:not(.js) .scene__toggle { display: none; }
 
 /* Registro */
 .chat-log { display: grid; gap: var(--space-3); padding-block: var(--space-2) var(--space-3); }
+/* Aviso de que el chat solo enseña los últimos turnos (F7). */
+.chat-log__older { display: flex; align-items: center; justify-content: center; gap: var(--space-2); margin: 0; color: var(--ink-soft); font-size: 0.86rem; font-style: italic; text-align: center; }
+.chat-log__older .icon { flex-shrink: 0; width: 1rem; height: 1rem; color: var(--gold-deep); }
 @media (min-width: 75rem) {
   .chat-log {
     flex: 1; min-height: 0; overflow-y: auto; align-content: start;

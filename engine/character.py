@@ -57,26 +57,29 @@ class Attributes:
 # ------------------------------------------------------------- Generación
 @dataclass(frozen=True)
 class AttributeRoll:
-    """4d6 descartando el más bajo. Conserva la tirada real."""
+    """Tirada de un atributo (en Aventuras Épicas, 4d6 descartando el más bajo). Conserva la tirada real."""
 
     roll: DiceRoll
     kept: tuple[int, ...]
-    dropped: int
+    dropped: tuple[int, ...]
 
     @property
     def value(self) -> int:
         return sum(self.kept)
 
 
-def roll_attribute(dice: DiceRoller) -> AttributeRoll:
-    roll = dice.roll(DiceSpec(4, 6))
+def roll_attribute(dice: DiceRoller, rules: Ruleset = AE_RULESET) -> AttributeRoll:
+    roll = dice.roll(rules.attribute_dice)
     ordered = sorted(roll.rolls)
-    return AttributeRoll(roll=roll, kept=tuple(ordered[1:]), dropped=ordered[0])
+    cut = len(ordered) - rules.attribute_dice_kept
+    return AttributeRoll(roll=roll, kept=tuple(ordered[cut:]), dropped=tuple(ordered[:cut]))
 
 
-def roll_attribute_set(dice: DiceRoller) -> tuple[AttributeRoll, AttributeRoll, AttributeRoll]:
+def roll_attribute_set(
+    dice: DiceRoller, rules: Ruleset = AE_RULESET,
+) -> tuple[AttributeRoll, AttributeRoll, AttributeRoll]:
     """Tres tiradas; el jugador las asigna a FUE/DES/MEN a su gusto (o en orden)."""
-    return roll_attribute(dice), roll_attribute(dice), roll_attribute(dice)
+    return roll_attribute(dice, rules), roll_attribute(dice, rules), roll_attribute(dice, rules)
 
 
 def assign_attributes(rolls: tuple[int, int, int], class_key: str) -> Attributes:

@@ -27,7 +27,7 @@
               {% elif e.type == 'hero_down' %}{% blocktranslate with target=e.target|name_t:hero %}{{ target }} cayó inconsciente.{% endblocktranslate %}
               {% elif e.type == 'hero_dead' %}{% blocktranslate with target=e.target|name_t:hero %}{{ target }} murió.{% endblocktranslate %}
               {% endif %}
-              <time class="chronicle__when" datetime="{{ item.turn.created_at|date:'c' }}">{{ item.turn.created_at|date:'j M · H:i' }}</time>
+              <time class="chronicle__when" datetime="{{ item.turn.created_at|date:'c' }}" data-local-time="datetime">{{ item.turn.created_at|date:'j M · H:i T' }}</time>
             </p>
           </li>
           {% endwith %}

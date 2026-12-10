@@ -7,6 +7,7 @@ from .models import User
 
 AVATAR_ERRORS = {
     'too_big': _('La imagen es demasiado grande. Máximo: %(mb)s MB.'),
+    'too_many_pixels': _('La imagen tiene demasiada resolución. Redúcela o súbela en JPG.'),
     'format': _('Usa una imagen JPG, PNG, WebP o GIF.'),
     'invalid': _('No se ha podido leer la imagen. Prueba con otra.'),
 }

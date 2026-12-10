@@ -116,7 +116,7 @@ def grant_xp(
             xp -= xp_to_next_level(level, rules)
             level += 1
             hp_roll = dice.roll(DiceSpec(1, hp_die))
-            gain = max(1, hp_roll.total + fue_bonus)
+            gain = max(rules.min_hp_per_level, hp_roll.total + fue_bonus)
             max_hp += gain
             hp += gain
             level_ups.append(LevelUp(

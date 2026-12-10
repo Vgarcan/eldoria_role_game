@@ -5,7 +5,7 @@ from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
 from engine.actions import MAX_ID_LEN, MAX_QUANTITY, WORLD_ACTIONS, Intent, IntentError
-from engine.catalog import ATTRIBUTE_KEYS, SKILLS, STARTER_KITS
+from engine.catalog import ATTRIBUTE_KEYS, SKILLS
 from engine.character import (
     Attributes,
     apply_race,
@@ -21,6 +21,7 @@ from engine.dice import RandomDice
 from engine.economy import starting_money
 from engine.rules import AE_RULESET
 
+from .limits import campaign_limit_reason
 from .models import Campaign, Hero
 from .world_state import give_starting_pack, start_place
 
@@ -92,6 +93,8 @@ class NewCampaignForm(forms.ModelForm):
 
     def clean(self):
         data = super().clean()
+        if reason := campaign_limit_reason(self.owner.pk):  # B7
+            raise forms.ValidationError(reason)
         race, hero_class = data.get('race'), data.get('hero_class')
         if race and hero_class:
             try:  # valida las elecciones raciales con las reglas del motor
@@ -118,15 +121,13 @@ class NewCampaignForm(forms.ModelForm):
         hero = super().save(commit=False)
         hero.campaign = campaign
         hero.strength, hero.dexterity, hero.mind = attrs.fue, attrs.des, attrs.men
-        kit = STARTER_KITS[data['hero_class']]
-        hero.armor, hero.shield, hero.weapon = kit.armor or '', kit.shield or '', kit.weapon
         hero.hp = hero.max_hp = hp.total
         hero.mp = hero.max_mp = mana
         # AMBIGUO: se conceden 4 puntos de habilidad en el nivel 1 (el manual solo dice +4 por nivel).
         hero.skill_points = AE_RULESET.skill_points_per_level
         hero.money = money
         hero.save()
-        give_starting_pack(hero)
+        give_starting_pack(hero)  # con lo de STARTER_KITS puesto: es lo que lleva
         return campaign
 
 

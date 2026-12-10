@@ -65,11 +65,12 @@ class FakeGameMaster:
         if words & set(_ATTACK):
             if not context.foes:
                 return {'action': 'clarify', 'clarification': t['nobody']}
-            # Por referencia (lobo_2, como en los botones de ataque) o por nombre único.
+            # Por referencia (lobo_2) o por el nombre que ve el jugador, con su número si hay varios
+            # iguales («lobo 2», «wolf 2»): todas sus palabras tienen que estar en el texto.
             by_ref = [f for f in context.foes if _norm(f.ref) in words]
             if len(by_ref) == 1:
                 return {'action': 'attack', 'target_id': by_ref[0].ref}
-            named = [f for f in context.foes if _norm(f.name) in words]
+            named = [f for f in context.foes if _words(f.name) <= words]
             if len(named) == 1:
                 return {'action': 'attack', 'target_id': named[0].ref}
             if len(context.foes) == 1:

@@ -1,19 +1,21 @@
 """Etapa 4a: lugar, movimiento, inventario, comercio y equipo en la partida (botones sin modelo)."""
 import logging
 import uuid
+from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.templatetags.static import static
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
-from engine.actions import Intent
+from engine.actions import MAX_QUANTITY, Intent
 from engine.dice import FixedDice
 from engine.economy import gold
 from game.forms import NewCampaignForm
 from game.models import Campaign, Foe, InventoryItem, Purchase, Turn
 from game.scenes import DEFAULT_SCENE, SCENES
-from game.services import TurnConflict, submit_action, submit_turn
+from game.services import TurnConflict, TurnError, spawn_foe, submit_action, submit_turn
 from game.test_turns import ScriptedGM, make_game
 from game.world_state import give_starting_pack
 from world.models import Item, Place, Route, Scenario, Shop, ShopItem
@@ -32,7 +34,7 @@ def build_world():
     Route.objects.create(origin=village, destination=forest, minutes=45)
     shop = Shop.objects.create(slug='almacen', place=inn, name='Almacén', buys=True)
     ShopItem.objects.create(shop=shop, item=Item.objects.get(slug='cuerda'))
-    ShopItem.objects.create(shop=shop, item=Item.objects.get(slug='mandoble'), price=gold(5), stock=1)
+    ShopItem.objects.create(shop=shop, item=Item.objects.get(slug='daga'), price=gold(3), stock=1)
     Scenario.objects.create(slug='villa_del_roble', start=village, name='Villa')
     return village, inn, forest, shop
 
@@ -46,7 +48,7 @@ class WorldGameTestCase(TestCase):
         self.campaign = self.new_game(self.user)
 
     def new_game(self, user):
-        campaign = make_game(user)
+        campaign = make_game(user, armor='', shield='', weapon='')  # lo que lleva puesto, del pack
         campaign.place = self.village
         campaign.save()
         hero = campaign.hero
@@ -156,13 +158,13 @@ class TradeTests(WorldGameTestCase):
         self.assertEqual(self.carried()['cuerda'], (3, False))  # traía una del pack
 
     def test_las_existencias_son_de_cada_partida(self):
-        self.assertEqual(self.act('buy', item_id='mandoble', shop_id='almacen').status, Turn.Status.COMPLETE)
-        again = self.act('buy', item_id='mandoble', shop_id='almacen')
-        self.assertEqual(again.rejection_reason, 'Solo quedan 0 de Mandoble.')
+        self.assertEqual(self.act('buy', item_id='daga', shop_id='almacen').status, Turn.Status.COMPLETE)
+        again = self.act('buy', item_id='daga', shop_id='almacen')
+        self.assertEqual(again.rejection_reason, 'Solo quedan 0 de Daga.')
         self.assertEqual(Purchase.objects.get(campaign=self.campaign).quantity, 1)
         other = self.new_game(User.objects.create_user('b', 'b@example.com', 'x'))
         self.act('move', campaign=other, place_id='posada')
-        self.assertEqual(self.act('buy', campaign=other, item_id='mandoble', shop_id='almacen').status,
+        self.assertEqual(self.act('buy', campaign=other, item_id='daga', shop_id='almacen').status,
                          Turn.Status.COMPLETE)
 
     def test_sin_dinero_suficiente(self):
@@ -202,6 +204,19 @@ class TradeTests(WorldGameTestCase):
         self.assertEqual(turn.status, Turn.Status.REJECTED)
         self.assertEqual(self.hero().money, gold(10))
 
+    @override_settings(GAME_ACTIONS_PER_MINUTE=2)
+    def test_los_botones_tienen_su_propio_limite(self):
+        """B7: no llaman al modelo, pero cada uno deja un turno: también tienen tope."""
+        Turn.objects.update(created_at=timezone.now() - timedelta(minutes=2))  # el paseo de setUp ya no cuenta
+        before = Turn.objects.count()
+        request_id = uuid.uuid4()
+        self.act('buy', item_id='cuerda', shop_id='almacen', request_id=request_id)
+        self.act('buy', item_id='cuerda', shop_id='almacen')
+        self.act('buy', item_id='cuerda', shop_id='almacen', request_id=request_id)  # doble clic: no cuenta
+        with self.assertRaisesMessage(TurnError, 'demasiado rápido'):
+            self.act('buy', item_id='cuerda', shop_id='almacen')
+        self.assertEqual(Turn.objects.count() - before, 2)
+
     @override_settings(GAME_TURNS_PER_MINUTE=1)
     def test_los_botones_no_cuentan_para_el_limite_de_acciones(self):
         for _ in range(3):
@@ -216,7 +231,6 @@ class TradeTests(WorldGameTestCase):
 class EquipTests(WorldGameTestCase):
     def test_quitarse_el_escudo_y_empunar_el_mandoble(self):
         armor_class = self.hero().armor_class
-        Item.objects.get(slug='mandoble')
         InventoryItem.objects.create(hero=self.hero(), item=Item.objects.get(slug='mandoble'))
         refused = self.act('equip', item_id='mandoble')
         self.assertEqual(refused.rejection_reason,
@@ -232,13 +246,16 @@ class EquipTests(WorldGameTestCase):
         self.assertEqual(str(hero.attack.damage.with_modifier(0)), '1d12')
         self.assertEqual(self.carried()['espada_larga'], (1, False))
         self.assertEqual(self.carried()['mandoble'], (1, True))
+        # Al revés, el consejo es quitarse el arma (E4).
+        refused = self.act('equip', item_id='escudo_mediano')
+        self.assertEqual(refused.rejection_reason,
+                         'Con un arma a dos manos no te queda mano para el escudo: quítate antes el arma.')
 
     def test_el_mago_no_se_pone_la_cota(self):
         hero = self.hero()
         hero.hero_class = 'mago'
-        hero.armor, hero.shield, hero.weapon = '', '', ''
         hero.save()
-        InventoryItem.objects.filter(hero=hero).update(equipped=False)
+        InventoryItem.objects.filter(hero=hero).update(equipped=False)  # lo que lleva puesto: nada
         turn = self.act('equip', item_id='armadura_malla')
         self.assertEqual(turn.rejection_reason, 'Tu clase (mago) no puede llevar Cota de mallas.')
 
@@ -285,11 +302,55 @@ class WorldViewTests(WorldGameTestCase):
         self.assertEqual(self.client.get(shop_url).status_code, 404)
         self.post_action(action='move', place='posada')
         html = self.client.get(shop_url).content.decode()
-        self.assertIn('Mandoble', html)
+        self.assertIn('Daga', html)
         self.assertIn('queda 1', html)
         response = self.post_action(action='buy', item='cuerda', shop='almacen', quantity='1', next=shop_url)
         self.assertRedirects(response, shop_url, fetch_redirect_response=False)  # sin gastar el aviso
         self.assertContains(self.client.get(shop_url), 'Aria compra Cuerda (10 m) por 1 mo.')  # aviso
+
+    def test_el_tope_de_unidades_es_el_del_reglamento(self):
+        """F4: los campos de unidades no pasan del tope y, si llega más, se dice cuál es."""
+        shop_url = reverse('game:shop', args=[self.campaign.pk, 'almacen'])
+        self.post_action(action='move', place='posada')
+        InventoryItem.objects.filter(hero=self.hero(), item__slug='antorcha').update(quantity=MAX_QUANTITY + 50)
+        html = self.client.get(shop_url).content.decode()
+        for field, limit in (('buy-cuerda', MAX_QUANTITY), ('buy-daga', 1), ('sell-antorcha', MAX_QUANTITY)):
+            with self.subTest(field=field):
+                self.assertRegex(html, rf'id="{field}"[^>]*\bmax="{limit}"')
+        moves = Turn.objects.filter(campaign=self.campaign).count()
+        self.post_action(action='sell', item='antorcha', shop='almacen', quantity=str(MAX_QUANTITY + 1), next=shop_url)
+        self.assertContains(self.client.get(shop_url), f'De 1 a {MAX_QUANTITY} unidades de una vez.')
+        self.assertEqual(Turn.objects.filter(campaign=self.campaign).count(), moves)
+
+    def test_los_botones_desactivados_dicen_por_que_a_la_vista(self):
+        """F3: en el móvil no hay ratón; el motivo se lee junto al botón y lo anuncia el lector."""
+        shop_url = reverse('game:shop', args=[self.campaign.pk, 'almacen'])
+        self.post_action(action='move', place='posada')
+        hero = self.hero()
+        hero.money = gold(2)  # la daga cuesta 3 mo
+        hero.save()
+        html = self.client.get(shop_url).content.decode()
+        self.assertIn('id="why-buy-daga">Te falta 1 mo</span>', html)
+        self.assertRegex(html, r'disabled aria-describedby="why-buy-daga"')
+        self.assertNotIn('why-buy-cuerda', html)  # la cuerda sí se puede comprar
+        self.assertIn('id="why-sell-espada_larga">Quítatelo antes de venderlo</span>', html)
+        self.assertRegex(html, r'disabled aria-describedby="why-sell-espada_larga"')
+        self.assertNotRegex(html, r'<button(?=[^>]*\sdisabled)[^>]*\stitle=')  # ya no se esconde en un title
+
+        hero.money = gold(10)
+        hero.save()
+        self.post_action(action='buy', item='daga', shop='almacen', quantity='1', next=shop_url)
+        self.assertContains(self.client.get(shop_url), 'id="why-buy-daga">Agotado</span>')
+
+        page = self.client.get(self.page).content.decode()
+        self.assertNotIn('why-exits', page)
+        self.assertNotIn('why-equip', page)
+        spawn_foe(self.campaign, 'lobo')
+        page = self.client.get(self.page).content.decode()
+        self.assertIn('No puedes irte con enemigos cerca', page)
+        self.assertIn('No puedes cambiarte de equipo con enemigos cerca', page)
+        self.assertIn('disabled aria-describedby="why-exits"', page)
+        self.assertIn('disabled aria-describedby="why-equip"', page)
 
     def test_no_se_vuelve_a_otro_sitio(self):
         response = self.post_action(action='move', place='bosque', next='https://malicioso.example/')
@@ -323,7 +384,7 @@ class WorldViewTests(WorldGameTestCase):
 
     def test_partida_antigua_sin_inventario_ni_lugar(self):
         Scenario.objects.all().delete()
-        campaign = make_game(self.user)
+        campaign = make_game(self.user, armor='', shield='', weapon='')
         response = self.client.get(reverse('game:campaign_detail', args=[campaign.pk]))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Tu bolsa está vacía')

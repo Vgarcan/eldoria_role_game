@@ -16,7 +16,7 @@
 .status-banner--down .icon { color: var(--blood); fill: rgb(178 58 44 / 0.25); animation: heartbeat 1.3s ease-in-out infinite; }
 @keyframes danger-pulse { 50% { box-shadow: 0 0 0 4px rgb(178 58 44 / 0.18), 0 0 22px rgb(178 58 44 / 0.35); } }
 .status-banner--dead {
-  border: 1px solid #000; color: #efe3c4;
+  border: 1px solid #000; color: var(--night-text);
   background: linear-gradient(135deg, #3b2e26, #15100c), var(--leather);
   box-shadow: inset 0 0 0 1px rgb(226 196 127 / 0.3), var(--shadow-panel);
 }

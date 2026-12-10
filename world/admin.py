@@ -1,7 +1,7 @@
 """Administración del contenido del mundo. Es la herramienta de edición mientras no exista el
 editor propio en la web (docs/mundo.md, «Siguientes pasos»)."""
 from django.contrib import admin
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 
 from engine.economy import coins
 
@@ -75,11 +75,10 @@ class PlaceAdmin(admin.ModelAdmin):
         view = map_view(place) if place.pk else None
         if view is None:
             return 'Sin mapa: marca la zona en el mapa del lugar de fuera, o dale un mapa propio.'
-        rects = format_html('').join(
-            format_html('<rect x="{}" y="{}" width="{}" height="{}" fill="none" stroke="{}" stroke-width="{}"/>',
-                        m.x, m.y, m.width, m.height, '#c0392b' if m.here else '#f1c40f',
-                        max(view.box[2], view.box[3]) / 150)
-            for m in view.markers)
+        stroke = max(view.box[2], view.box[3]) / 150
+        rects = format_html_join(
+            '', '<rect x="{}" y="{}" width="{}" height="{}" fill="none" stroke="{}" stroke-width="{}"/>',
+            ((m.x, m.y, m.width, m.height, '#c0392b' if m.here else '#f1c40f', stroke) for m in view.markers))
         return format_html(
             '<svg viewBox="{}" style="width:360px;max-width:100%;border:1px solid #ccc">'
             '<image href="{}" width="{}" height="{}"/>{}</svg>',
@@ -104,6 +103,13 @@ class ItemAdmin(admin.ModelAdmin):
     @admin.display(description='valor', ordering='value')
     def price(self, item):
         return money(item.value)
+
+    def get_deleted_objects(self, objs, request):
+        """Los objetos de los packs de inicio no se borran: los héroes nuevos empezarían sin ellos.
+        Salen como protegidos y el admin no deja borrarlos (ni uno a uno ni en bloque)."""
+        deleted, counts, perms, protected = super().get_deleted_objects(objs, request)
+        packs = [f'{item} (pack de inicio del manual)' for item in objs if item.in_starter_pack]
+        return deleted, counts, perms, [*protected, *packs]
 
 
 class ShopItemInline(admin.TabularInline):

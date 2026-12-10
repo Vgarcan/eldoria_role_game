@@ -25,7 +25,7 @@ msgstr "Adventurer's hall"
 msgid "Aventurero desde"
 msgstr "Adventurer since"
 
-#: accounts/templates/accounts/profile.html:31 accounts/templates/accounts/profile_settings.html:45 main/templates/main/partials/_language_switch.html:8 accounts/forms.py:19
+#: accounts/templates/accounts/profile.html:31 accounts/templates/accounts/profile_settings.html:45 main/templates/main/partials/_language_switch.html:8 accounts/forms.py:20
 msgid "Idioma"
 msgstr "Language"
 
@@ -183,7 +183,7 @@ msgstr "My adventures"
 msgid "La aventura y el héroe"
 msgstr "The adventure and the hero"
 
-#: game/templates/game/campaign_form.html:36 game/forms.py:68
+#: game/templates/game/campaign_form.html:36 game/forms.py:69
 msgid "Raza"
 msgstr "Race"
 
@@ -191,7 +191,7 @@ msgstr "Race"
 msgid "Cada raza modifica tus atributos. El trasfondo lo escribirás tú."
 msgstr "Each race modifies your attributes. You will write the backstory yourself."
 
-#: game/templates/game/campaign_form.html:48 game/forms.py:68
+#: game/templates/game/campaign_form.html:48 game/forms.py:69
 msgid "Clase"
 msgstr "Class"
 
@@ -267,27 +267,27 @@ msgstr "Bag"
 msgid "Dinero"
 msgstr "Money"
 
-#: game/templates/game/partials/_bag_panel.html:14 game/templates/game/shop.html:64
-msgid "Puesto"
-msgstr "Worn"
-
-#: game/templates/game/partials/_bag_panel.html:20
+#: game/templates/game/partials/_bag_panel.html:8
 msgid "No puedes cambiarte de equipo con enemigos cerca"
 msgstr "You cannot change equipment with enemies nearby"
 
-#: game/templates/game/partials/_bag_panel.html:20
+#: game/templates/game/partials/_bag_panel.html:15 game/templates/game/shop.html:66
+msgid "Puesto"
+msgstr "Worn"
+
+#: game/templates/game/partials/_bag_panel.html:21
 msgid "Quitar"
 msgstr "Remove"
 
-#: game/templates/game/partials/_bag_panel.html:20
+#: game/templates/game/partials/_bag_panel.html:21
 msgid "Equipar"
 msgstr "Equip"
 
-#: game/templates/game/partials/_bag_panel.html:29
+#: game/templates/game/partials/_bag_panel.html:30
 msgid "Tu bolsa está vacía"
 msgstr "Your bag is empty"
 
-#: game/templates/game/partials/_bag_panel.html:30
+#: game/templates/game/partials/_bag_panel.html:31
 msgid "El botín y los objetos que encuentres aparecerán aquí."
 msgstr "The loot and items you find will appear here."
 
@@ -323,7 +323,7 @@ msgstr "Journal"
 msgid "Nivel %(level)s"
 msgstr "Level %(level)s"
 
-#: game/templates/game/partials/_campaign_card.html:11 game/templates/game/partials/_foes_panel.html:15
+#: game/templates/game/partials/_campaign_card.html:11 game/templates/game/partials/_foes_panel.html:14
 msgid "Salud de %(name)s"
 msgstr "%(name)s's health"
 
@@ -363,7 +363,11 @@ msgstr "Day %(day)s, %(time)s"
 msgid "Plegar la escena"
 msgstr "Collapse the scene"
 
-#: game/templates/game/partials/_chat_panel.html:30
+#: game/templates/game/partials/_chat_panel.html:26
+msgid "Aquí se ven tus %(n)s últimas acciones. Lo importante de antes está en el Diario."
+msgstr "These are your last %(n)s actions. The highlights from before are in the Journal."
+
+#: game/templates/game/partials/_chat_panel.html:31
 msgid "Bienvenido a la aventura. Aún no has hecho nada. Escribe qué quieres hacer."
 msgstr "Welcome to the adventure. You have not done anything yet. Write what you want to do."
 
@@ -408,8 +412,8 @@ msgid "Hablar"
 msgstr "Talk"
 
 #: game/templates/game/partials/_composer.html:27
-msgid "Ataco a %(name)s (%(ref)s)"
-msgstr "I attack %(name)s (%(ref)s)"
+msgid "Ataco a %(name)s"
+msgstr "I attack %(name)s"
 
 #: game/templates/game/partials/_composer.html:27
 msgid "Atacar a %(name)s"
@@ -447,19 +451,15 @@ msgstr "Act"
 msgid "A la vista"
 msgstr "In sight"
 
-#: game/templates/game/partials/_foes_panel.html:13
-msgid "Referencia para atacarlo"
-msgstr "Reference to attack it"
-
-#: game/templates/game/partials/_foes_panel.html:17
+#: game/templates/game/partials/_foes_panel.html:16
 msgid "Salud %(hp)s / %(max)s"
 msgstr "Health %(hp)s / %(max)s"
 
-#: game/templates/game/partials/_foes_panel.html:17
+#: game/templates/game/partials/_foes_panel.html:16
 msgid "CA %(ac)s"
 msgstr "AC %(ac)s"
 
-#: game/templates/game/partials/_foes_panel.html:24
+#: game/templates/game/partials/_foes_panel.html:23
 msgid "No hay enemigos a la vista. Todo está en calma."
 msgstr "No enemies in sight. All is calm."
 
@@ -468,22 +468,22 @@ msgid "Maestro de Juego"
 msgstr "Game Master"
 
 #: game/templates/game/partials/_hero_panel.html:13
-msgid "EXP"
+msgid "PX"
 msgstr "XP"
 
 #: game/templates/game/partials/_hero_panel.html:14
 msgid "Experiencia"
 msgstr "Experience"
 
-#: game/templates/game/partials/_hero_panel.html:19 game/forms.py:29
+#: game/templates/game/partials/_hero_panel.html:19 game/forms.py:30
 msgid "Fuerza"
 msgstr "Strength"
 
-#: game/templates/game/partials/_hero_panel.html:19 game/forms.py:29
+#: game/templates/game/partials/_hero_panel.html:19 game/forms.py:30
 msgid "Destreza"
 msgstr "Dexterity"
 
-#: game/templates/game/partials/_hero_panel.html:19 game/forms.py:29
+#: game/templates/game/partials/_hero_panel.html:19 game/forms.py:30
 msgid "Mente"
 msgstr "Mind"
 
@@ -611,7 +611,7 @@ msgstr "Health %(hp)s of %(max)s. View hero"
 msgid "salud"
 msgstr "health"
 
-#: game/templates/game/partials/_place_map.html:3 game/templates/game/partials/_world_panel.html:57
+#: game/templates/game/partials/_place_map.html:3 game/templates/game/partials/_world_panel.html:58
 msgid "Mapa de %(place)s"
 msgstr "Map of %(place)s"
 
@@ -771,27 +771,27 @@ msgstr "%(target)s has died"
 msgid "Caminos"
 msgstr "Paths"
 
-#: game/templates/game/partials/_world_panel.html:30
+#: game/templates/game/partials/_world_panel.html:23
 msgid "No puedes irte con enemigos cerca"
 msgstr "You cannot leave with enemies nearby"
 
-#: game/templates/game/partials/_world_panel.html:30
+#: game/templates/game/partials/_world_panel.html:31
 msgid "Ir"
 msgstr "Go"
 
-#: game/templates/game/partials/_world_panel.html:36
+#: game/templates/game/partials/_world_panel.html:37
 msgid "Desde aquí no sale ningún camino."
 msgstr "No paths lead out of here."
 
-#: game/templates/game/partials/_world_panel.html:42
+#: game/templates/game/partials/_world_panel.html:43
 msgid "Comercio"
 msgstr "Trade"
 
-#: game/templates/game/partials/_world_panel.html:47
+#: game/templates/game/partials/_world_panel.html:48
 msgid "Entrar"
 msgstr "Enter"
 
-#: game/templates/game/partials/_world_panel.html:65
+#: game/templates/game/partials/_world_panel.html:66
 msgid "Escenario de la partida."
 msgstr "Setting of the adventure."
 
@@ -813,35 +813,43 @@ msgid_plural "quedan %(n)s"
 msgstr[0] "%(n)s left"
 msgstr[1] "%(n)s left"
 
-#: game/templates/game/shop.html:42 game/templates/game/shop.html:69
+#: game/templates/game/shop.html:38
+msgid "Agotado"
+msgstr "Sold out"
+
+#: game/templates/game/shop.html:39
+msgid "Te falta %(amount)s"
+msgstr "You need %(amount)s more"
+
+#: game/templates/game/shop.html:44 game/templates/game/shop.html:72
 msgid "Unidades"
 msgstr "Quantity"
 
-#: game/templates/game/shop.html:44
+#: game/templates/game/shop.html:46
 msgid "Comprar"
 msgstr "Buy"
 
-#: game/templates/game/shop.html:50
+#: game/templates/game/shop.html:52
 msgid "Ahora mismo no tiene nada a la venta."
 msgstr "There is nothing for sale right now."
 
-#: game/templates/game/shop.html:56
+#: game/templates/game/shop.html:58
 msgid "Te compraría"
 msgstr "Would buy from you"
 
-#: game/templates/game/shop.html:64
+#: game/templates/game/shop.html:66
 msgid "Te paga %(price)s por unidad"
 msgstr "Pays you %(price)s each"
 
-#: game/templates/game/shop.html:71
+#: game/templates/game/shop.html:67
 msgid "Quítatelo antes de venderlo"
 msgstr "Take it off before selling it"
 
-#: game/templates/game/shop.html:71
+#: game/templates/game/shop.html:74
 msgid "Vender"
 msgstr "Sell"
 
-#: game/templates/game/shop.html:77
+#: game/templates/game/shop.html:80
 msgid "No llevas nada que vender."
 msgstr "You have nothing to sell."
 
@@ -877,7 +885,7 @@ msgstr "Something failed on the server. Please try again in a few moments."
 msgid "RPG narrativo de fantasía con un Maestro de Juego impulsado por IA local."
 msgstr "Narrative fantasy RPG with a Game Master powered by local AI."
 
-#: main/templates/main/base.html:20
+#: main/templates/main/base.html:22
 msgid "Saltar al contenido"
 msgstr "Skip to content"
 
@@ -1066,18 +1074,22 @@ msgid "La imagen es demasiado grande. Máximo: %(mb)s MB."
 msgstr "The image is too large. Maximum: %(mb)s MB."
 
 #: accounts/forms.py:10
+msgid "La imagen tiene demasiada resolución. Redúcela o súbela en JPG."
+msgstr "The image resolution is too high. Make it smaller or upload it as a JPG."
+
+#: accounts/forms.py:11
 msgid "Usa una imagen JPG, PNG, WebP o GIF."
 msgstr "Use a JPG, PNG, WebP or GIF image."
 
-#: accounts/forms.py:11
+#: accounts/forms.py:12
 msgid "No se ha podido leer la imagen. Prueba con otra."
 msgstr "The image could not be read. Try another one."
 
-#: accounts/forms.py:16
+#: accounts/forms.py:17
 msgid "Foto"
 msgstr "Photo"
 
-#: accounts/forms.py:18
+#: accounts/forms.py:19
 msgid "Quitar la foto"
 msgstr "Remove photo"
 
@@ -1085,233 +1097,255 @@ msgstr "Remove photo"
 msgid "Ajustes guardados."
 msgstr "Settings saved."
 
-#: game/forms.py:42
+#: game/forms.py:43
 msgid "Esta raza no elige atributos: deja los campos en blanco."
 msgstr "This race does not choose attributes: leave the fields blank."
 
-#: game/forms.py:38
+#: game/forms.py:39
 msgid "El humano elige dos atributos distintos."
 msgstr "A human chooses two different attributes."
 
-#: game/forms.py:39
+#: game/forms.py:40
 msgid "El elfo elige Mente o Destreza."
 msgstr "An elf chooses Mind or Dexterity."
 
-#: game/forms.py:40
+#: game/forms.py:41
 msgid "El semielfo elige un atributo distinto de Destreza."
 msgstr "A half-elf chooses an attribute other than Dexterity."
 
-#: game/forms.py:30
+#: game/forms.py:31
 msgid "Elige un atributo"
 msgstr "Choose an attribute"
 
-#: game/forms.py:52
+#: game/forms.py:53
 msgid "Nombre de la aventura"
 msgstr "Adventure name"
 
-#: game/forms.py:54
+#: game/forms.py:55
 msgid "Atributo racial"
 msgstr "Racial attribute"
 
-#: game/forms.py:55
+#: game/forms.py:56
 msgid "Humano: dos atributos distintos (+1 a cada uno). Elfo: Mente o Destreza (+2). Semielfo: un atributo distinto de Destreza (+1; además +1 a Destreza). Enano, mediano y gnomo: déjalo en blanco."
 msgstr "Human: two different attributes (+1 to each). Elf: Mind or Dexterity (+2). Half-elf: an attribute other than Dexterity (+1; plus +1 to Dexterity). Dwarf, halfling and gnome: leave it blank."
 
-#: game/forms.py:60
+#: game/forms.py:61
 msgid "Segundo atributo racial (solo humano)"
 msgstr "Second racial attribute (human only)"
 
-#: game/forms.py:68
+#: game/forms.py:69
 msgid "Nombre del héroe"
 msgstr "Hero name"
 
-#: game/forms.py:88
+#: game/forms.py:89
 msgid "Usa solo letras, espacios, guiones y apóstrofos (hasta %(max)d caracteres)."
 msgstr "Use only letters, spaces, hyphens and apostrophes (up to %(max)d characters)."
 
-#: game/forms.py:157 game/forms.py:200
+#: game/forms.py:158 game/forms.py:201
 msgid "Reparte al menos un punto."
 msgstr "Spend at least one point."
 
-#: game/forms.py:153 game/forms.py:196
+#: game/forms.py:154 game/forms.py:197
 msgid "Has repartido más puntos de los que tienes (%(available)d)."
 msgstr "You spent more points than you have (%(available)d)."
 
-#: game/forms.py:246 game/views.py:160 game/views.py:107
+#: game/forms.py:247 game/views.py:121 game/views.py:177
 msgid "Petición no válida. Recarga la página e inténtalo de nuevo."
 msgstr "Invalid request. Reload the page and try again."
 
-#: game/limits.py:21
+#: game/limits.py:27
 msgid "Vas demasiado rápido: espera un momento antes de tu siguiente acción."
 msgstr "You are going too fast: wait a moment before your next action."
 
-#: game/limits.py:22
+#: game/limits.py:28
 msgid "Has llegado al límite de %(n)d acción en 24 horas. Vuelve más tarde."
 msgid_plural "Has llegado al límite de %(n)d acciones en 24 horas. Vuelve más tarde."
 msgstr[0] "You have reached the limit of %(n)d action in 24 hours. Come back later."
 msgstr[1] "You have reached the limit of %(n)d actions in 24 hours. Come back later."
 
+#: game/limits.py:33
+msgid "Has creado %(n)d partida en las últimas 24 horas, que es el máximo. Vuelve más tarde."
+msgid_plural "Has creado %(n)d partidas en las últimas 24 horas, que es el máximo. Vuelve más tarde."
+msgstr[0] "You have created %(n)d game in the last 24 hours, which is the maximum. Come back later."
+msgstr[1] "You have created %(n)d games in the last 24 hours, which is the maximum. Come back later."
+
 #: game/scenes.py:21
 msgid "Villa del Roble"
 msgstr "Oak Village"
 
-#: game/services.py:57
+#: game/services.py:60
 msgid "No he entendido bien la acción. ¿Puedes reformularla?"
 msgstr "I didn't quite understand the action. Can you rephrase it?"
 
-#: game/services.py:58
+#: game/services.py:61
 msgid "El estado de la partida cambió mientras actuabas. Vuelve a intentarlo."
 msgstr "The adventure changed while you were acting. Please try again."
 
-#: game/services.py:59
+#: game/services.py:62
 msgid "El Maestro de Juego no está disponible ahora mismo. Tu acción no ha tenido efecto: inténtalo de nuevo en un momento."
 msgstr "The Game Master is not available right now. Your action had no effect: try again in a moment."
 
-#: game/services.py:61
+#: game/services.py:64
 msgid "Ya hay una acción en curso en esta partida. Espera a que termine."
 msgstr "An action is already in progress in this game. Wait for it to finish."
 
-#: game/services.py:62
+#: game/services.py:65
 msgid "El Maestro de Juego está atendiendo otras partidas. Tu acción no ha tenido efecto: inténtalo de nuevo en un momento."
 msgstr "The Game Master is busy with other games. Your action had no effect: try again in a moment."
 
-#: game/services.py:64
+#: game/services.py:67
+msgid "El Maestro de Juego aún está con tu acción anterior. Esta no ha tenido efecto: inténtala de nuevo en un momento."
+msgstr "The Game Master is still working on your previous action. This one had no effect: try again in a moment."
+
+#: game/services.py:69
 msgid "¿A cuál atacas? Di su número, por ejemplo «%(example)s»."
 msgstr "Which one do you attack? Say its number, for example \"%(example)s\"."
 
-#: game/services.py:65
+#: game/services.py:70
 msgid "La acción se interrumpió antes de resolverse y no ha tenido efecto."
 msgstr "The action was interrupted before it was resolved and had no effect."
 
-#: game/services.py:66
+#: game/services.py:71
 msgid "Algo falló al resolver tu acción y no ha tenido ningún efecto. Inténtalo de nuevo."
 msgstr "Something went wrong while resolving your action, and it had no effect. Try again."
 
-#: game/services.py:104
+#: game/services.py:73
+msgid "Los datos de esta partida no son válidos y no se puede jugar hasta que los corrijan. Avisa al administrador."
+msgstr "This game's data is not valid and it cannot be played until it is fixed. Let the administrator know."
+
+#: game/services.py:114
 msgid "Esa acción no se puede pedir desde un botón."
 msgstr "That action cannot be requested from a button."
 
-#: game/services.py:71
+#: game/services.py:78
 msgid "No puedes descansar con enemigos cerca."
 msgstr "You cannot rest with enemies nearby."
 
-#: game/services.py:72
+#: game/services.py:79
 msgid "%(hero)s ya está completamente descansado."
 msgstr "%(hero)s is already fully rested."
 
-#: game/services.py:73
+#: game/services.py:80
 msgid "%(hero)s ha muerto."
 msgstr "%(hero)s has died."
 
-#: game/services.py:74
+#: game/services.py:81
 msgid "%(hero)s está inconsciente y moribundo: solo puede intentar estabilizarse."
 msgstr "%(hero)s is unconscious and dying: they can only try to stabilize."
 
-#: game/services.py:75
+#: game/services.py:82
 msgid "%(hero)s no está moribundo."
 msgstr "%(hero)s is not dying."
 
-#: game/services.py:76
+#: game/services.py:83
 msgid "No hay ningún objetivo «%(target)s» a la vista."
 msgstr "There is no target “%(target)s” in sight."
 
-#: game/services.py:77
+#: game/services.py:84
 msgid "%(target)s ya está fuera de combate."
 msgstr "%(target)s is already out of the fight."
 
-#: game/services.py:78
+#: game/services.py:85
 msgid "No hay ningún combate del que huir."
 msgstr "There is no fight to flee from."
 
-#: game/services.py:79
+#: game/services.py:86
 msgid "Esa acción todavía no se puede hacer en el juego."
 msgstr "That action is not available in the game yet."
 
-#: game/services.py:80
+#: game/services.py:87
 msgid "No puedes hacer eso con enemigos cerca."
 msgstr "You cannot do that with enemies nearby."
 
-#: game/services.py:81
+#: game/services.py:88
 msgid "Desde aquí no se puede ir a %(place)s."
 msgstr "You cannot get to %(place)s from here."
 
-#: game/services.py:82
+#: game/services.py:89
 msgid "Aquí no venden %(item)s."
 msgstr "%(item)s is not sold here."
 
-#: game/services.py:83
+#: game/services.py:90
 msgid "Solo quedan %(stock)s de %(item)s."
 msgstr "Only %(stock)s of %(item)s left."
 
-#: game/services.py:84
+#: game/services.py:91
 msgid "No te llega el dinero: cuesta %(cost)s y llevas %(money)s."
 msgstr "You cannot afford it: it costs %(cost)s and you have %(money)s."
 
-#: game/services.py:85
+#: game/services.py:92
 msgid "Aquí nadie compra objetos."
 msgstr "Nobody here buys items."
 
-#: game/services.py:86
+#: game/services.py:93
 msgid "No llevas %(item)s."
 msgstr "You are not carrying %(item)s."
 
-#: game/services.py:87
+#: game/services.py:94
 msgid "Solo llevas %(quantity)s de %(item)s."
 msgstr "You only have %(quantity)s of %(item)s."
 
-#: game/services.py:88
+#: game/services.py:95
 msgid "Quítate %(item)s antes de venderlo."
 msgstr "Take off %(item)s before selling it."
 
-#: game/services.py:89
+#: game/services.py:96
 msgid "%(item)s no es algo que se pueda llevar puesto."
 msgstr "%(item)s is not something you can wear or wield."
 
-#: game/services.py:90
+#: game/services.py:97
 msgid "Ya llevas puesto %(item)s."
 msgstr "You already have %(item)s on."
 
-#: game/services.py:91
+#: game/services.py:98
 msgid "Tu clase (%(hero_class)s) no puede llevar %(item)s."
 msgstr "Your class (%(hero_class)s) cannot use %(item)s."
 
-#: game/services.py:92
+#: game/services.py:99
 msgid "Un arma a dos manos no se combina con escudo: quítate antes el escudo."
 msgstr "A two-handed weapon cannot be used with a shield: take the shield off first."
 
-#: game/services.py:93
+#: game/services.py:100
+msgid "Con un arma a dos manos no te queda mano para el escudo: quítate antes el arma."
+msgstr "With a two-handed weapon you have no hand free for a shield: put the weapon away first."
+
+#: game/services.py:102
 msgid "No llevas puesto %(item)s."
 msgstr "You do not have %(item)s on."
 
-#: game/services.py:98
+#: game/services.py:108
 msgid "Ir a %(place)s"
 msgstr "Go to %(place)s"
 
-#: game/services.py:99
+#: game/services.py:109
 msgid "Comprar %(item)s%(times)s"
 msgstr "Buy %(item)s%(times)s"
 
-#: game/services.py:100
+#: game/services.py:110
 msgid "Vender %(item)s%(times)s"
 msgstr "Sell %(item)s%(times)s"
 
-#: game/services.py:101
+#: game/services.py:111
 msgid "Equipar %(item)s"
 msgstr "Equip %(item)s"
 
-#: game/services.py:102
+#: game/services.py:112
 msgid "Quitarse %(item)s"
 msgstr "Take off %(item)s"
 
-#: game/services.py:432
+#: game/services.py:458
 msgid "Escribe qué quieres hacer."
 msgstr "Write what you want to do."
 
-#: game/services.py:434
+#: game/services.py:462
+msgid "La acción tiene caracteres no válidos."
+msgstr "The action contains invalid characters."
+
+#: game/services.py:460
 msgid "La acción no puede superar %(max)d caracteres."
 msgstr "The action cannot be longer than %(max)d characters."
 
-#: game/services.py:438 game/services.py:448 game/services.py:519
+#: game/services.py:466 game/services.py:476 game/services.py:547 game/services.py:554
 msgid "Este identificador de petición ya se usó con otra acción."
 msgstr "This request identifier was already used for another action."
 
@@ -1375,37 +1409,41 @@ msgstr "arcane magic"
 msgid "magia divina"
 msgstr "divine magic"
 
-#: game/views.py:36
+#: game/views.py:38
 msgid "FUE"
 msgstr "STR"
 
-#: game/views.py:36
+#: game/views.py:38
 msgid "DES"
 msgstr "DEX"
 
-#: game/views.py:36
+#: game/views.py:38
 msgid "MEN"
 msgstr "MND"
 
-#: game/views.py:183
+#: game/views.py:200
 msgid "Esa tienda no está donde estás."
 msgstr "That shop is not where you are."
 
-#: game/views.py:138
+#: game/views.py:152
 msgid "El Maestro de Juego sigue sin poder narrar. Inténtalo de nuevo en un momento."
 msgstr "The Game Master still cannot narrate. Try again in a moment."
 
-#: game/views.py:217 game/views.py:237
+#: game/views.py:236 game/views.py:256
 msgid "Esos puntos ya estaban repartidos."
 msgstr "Those points had already been spent."
 
-#: game/views.py:219
+#: game/views.py:238
 msgid "Puntos de habilidad repartidos."
 msgstr "Skill points spent."
 
-#: game/views.py:239
+#: game/views.py:258
 msgid "Puntos de atributo repartidos."
 msgstr "Attribute points spent."
+
+#: game/views.py:175
+msgid "De 1 a %(max)d unidades de una vez."
+msgstr "From 1 to %(max)d units at a time."
 
 #: main/js_strings.py:11
 msgid "Las reglas deciden y el Maestro de Juego escribe"

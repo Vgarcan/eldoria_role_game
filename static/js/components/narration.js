@@ -13,7 +13,15 @@ let timer = null;
 
 function pollLater() {
   clearTimeout(timer);
-  timer = setTimeout(() => refreshGame().catch(pollLater), POLL_MS);
+  timer = setTimeout(() => refreshGame().catch(retryLater), POLL_MS);
+}
+
+// Sin red, sesión caducada, error del servidor…: cada fallo cuenta como un intento, para no
+// insistir para siempre. Al recargar la página se vuelve a empezar.
+function retryLater() {
+  if (tries >= MAX_TRIES) return;
+  tries += 1;
+  pollLater();
 }
 
 // `background`: la pantalla llega de una consulta, no de una acción del jugador (que reinicia

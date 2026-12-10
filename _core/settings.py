@@ -239,7 +239,7 @@ STORAGES = {
         'BACKEND': 'django.core.files.storage.FileSystemStorage',
     },
     'staticfiles': {
-        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+        'BACKEND': '_core.storage.EldoriaStaticStorage',  # WhiteNoise + huella en los import de JS (F5)
     },
 }
 
@@ -307,9 +307,15 @@ OLLAMA_MODEL = os.environ.get('OLLAMA_MODEL', 'qwen3.5:9b')
 OLLAMA_TIMEOUT = float(os.environ.get('OLLAMA_TIMEOUT', '30'))
 OLLAMA_MAX_CONCURRENT = int(os.environ.get('OLLAMA_MAX_CONCURRENT', '2'))  # llamadas simultáneas al modelo
 OLLAMA_QUEUE_WAIT = float(os.environ.get('OLLAMA_QUEUE_WAIT', '5'))  # espera máxima por una plaza (s)
+# Llamadas simultáneas de un mismo jugador, sumando sus partidas (0 = sin tope). PROVISIONAL.
+OLLAMA_MAX_PER_PLAYER = int(os.environ.get('OLLAMA_MAX_PER_PLAYER', '1'))
 # Solo si Ollama está detrás de un proxy con autenticación: se envía como «Authorization: Bearer».
 OLLAMA_API_KEY = os.environ.get('OLLAMA_API_KEY', '')
 # Límite de acciones de cada jugador (todas sus partidas). 0 = sin límite.
 GAME_TURNS_PER_MINUTE = int(os.environ.get('GAME_TURNS_PER_MINUTE', '12'))
 GAME_TURNS_PER_DAY = int(os.environ.get('GAME_TURNS_PER_DAY', '500'))
+# Acciones de los botones (moverse, comerciar, equiparse) y partidas nuevas. 0 = sin límite. PROVISIONALES.
+GAME_ACTIONS_PER_MINUTE = int(os.environ.get('GAME_ACTIONS_PER_MINUTE', '30'))
+GAME_ACTIONS_PER_DAY = int(os.environ.get('GAME_ACTIONS_PER_DAY', '1000'))
+GAME_CAMPAIGNS_PER_DAY = int(os.environ.get('GAME_CAMPAIGNS_PER_DAY', '10'))
 # Las pruebas usan _core/settings_test.py (Maestro de Juego falso, sin límites, etc.).

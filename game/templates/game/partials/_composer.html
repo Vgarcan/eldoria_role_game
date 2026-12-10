@@ -24,7 +24,7 @@
         <button class="chip" type="button" data-fill="{% translate 'Busco huellas o pistas' %}">{% icon 'compass' %}{% translate 'Buscar' %}</button>
         <button class="chip" type="button" data-fill="{% translate 'Hablo con ' %}">{% icon 'speech' %}{% translate 'Hablar' %}</button>
         {% for foe in foes %}
-          <button class="chip chip--danger" type="button" data-fill="{% blocktranslate with name=foe|foe_label|lower ref=foe.ref %}Ataco a {{ name }} ({{ ref }}){% endblocktranslate %}">{% icon 'sword' %}{% blocktranslate with name=foe|foe_label|lower %}Atacar a {{ name }}{% endblocktranslate %}</button>
+          <button class="chip chip--danger" type="button" data-fill="{% blocktranslate with name=foe|foe_label|lower %}Ataco a {{ name }}{% endblocktranslate %}">{% icon 'sword' %}{% blocktranslate with name=foe|foe_label|lower %}Atacar a {{ name }}{% endblocktranslate %}</button>
         {% endfor %}
         {% if foes %}
           <button class="chip" type="button" data-fill="{% translate 'Intento huir del combate' %}">{% icon 'arrow-left' %}{% translate 'Huir' %}</button>

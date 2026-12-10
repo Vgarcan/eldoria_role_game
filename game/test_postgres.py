@@ -142,6 +142,25 @@ class PostgresConcurrencyTests(TransactionTestCase):
         self.assertEqual(run_concurrently(*[call_model] * 5), [True] * 5)  # todas acaban, esperando su turno
         self.assertEqual(peak[0], 2)
 
+    @override_settings(OLLAMA_MAX_CONCURRENT=3, OLLAMA_QUEUE_WAIT=10, OLLAMA_MAX_PER_PLAYER=1)
+    def test_un_jugador_nunca_ocupa_mas_plazas_que_las_suyas(self):
+        """B7: aunque haya plazas libres, las llamadas de un mismo jugador van de una en una."""
+        gm = type('ModelGM', (), {'calls_model': True})()
+        lock, active, peak = threading.Lock(), [0], [0]
+
+        def call_model():
+            with model_slot(gm, self.user.pk):
+                with lock:
+                    active[0] += 1
+                    peak[0] = max(peak[0], active[0])
+                time.sleep(0.3)
+                with lock:
+                    active[0] -= 1
+            return True
+
+        self.assertEqual(run_concurrently(*[call_model] * 4), [True] * 4)
+        self.assertEqual(peak[0], 1)
+
     def test_dos_pestanas_piden_la_misma_narracion_y_el_modelo_narra_una_vez(self):
         turn = submit_turn(self.campaign, request_id=uuid.uuid4(), text='hola', expected_revision=0,
                            gm=FakeGameMaster(), narrate=False)

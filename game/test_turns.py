@@ -6,7 +6,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from engine.dice import FixedDice
-from game.models import AIInvocation, Campaign, Foe, Hero, Turn
+from game.models import AIInvocation, Campaign, Foe, Hero, InventoryItem, Turn
 from game.services import (
     FALLBACK_CLARIFICATION,
     TurnConflict,
@@ -16,6 +16,7 @@ from game.services import (
     submit_turn,
 )
 from narrator.fake import FakeGameMaster
+from world.models import Item
 
 User = get_user_model()
 
@@ -39,15 +40,26 @@ class ScriptedGM(FakeGameMaster):
         return super().narrate(context)
 
 
-def make_game(user, **hero_kw):
+def make_game(user, *, armor='malla', shield='mediano', weapon='espada_larga', **hero_kw):
+    """Partida con Aria, guerrera con cota de mallas, escudo mediano y espada larga puestos (en su
+    inventario, que es lo que dice qué lleva). `armor=''`, etc.: sin ese objeto."""
     campaign = Campaign.objects.create(owner=user, title='Aventura')
     hero_defaults = dict(
         campaign=campaign, name='Aria', race='humano', hero_class='guerrero', hp=20, max_hp=20,
-        strength=14, dexterity=12, mind=10, armor='malla', shield='mediano', weapon='espada_larga',
+        strength=14, dexterity=12, mind=10,
     )
     hero_defaults.update(hero_kw)
-    Hero.objects.create(**hero_defaults)
+    equip(Hero.objects.create(**hero_defaults), armor=armor, shield=shield, weapon=weapon)
     return campaign
+
+
+def equip(hero, **worn):
+    """Le pone al héroe, por hueco, un objeto del catálogo con esa mecánica del reglamento."""
+    for slot, base in worn.items():
+        if base:
+            item = Item.objects.filter(kind=slot, base=base).order_by('id').first()
+            InventoryItem.objects.create(hero=hero, item=item, equipped=True)
+    hero.forget_loadout()
 
 
 ATTACK = {'action': 'attack', 'target_id': 'lobo_1'}
@@ -332,6 +344,13 @@ class TurnViewTests(TestCase):
         response = self.client.post(self.url, {'text': ' ', 'request_id': str(uuid.uuid4()), 'revision': '0'},
                                     follow=True)
         self.assertContains(response, 'Escribe qué quieres hacer')
+
+    def test_un_caracter_nulo_se_rechaza_sin_error(self):
+        """B6: PostgreSQL no guarda el carácter nulo; antes de guardar nada, se rechaza."""
+        response = self.client.post(self.url, {'text': 'hola\x00', 'request_id': str(uuid.uuid4()),
+                                               'revision': '0'}, follow=True)
+        self.assertContains(response, 'La acción tiene caracteres no válidos.')
+        self.assertEqual(Turn.objects.count(), 0)
 
     def test_rechazo_se_muestra_al_jugador(self):
         Hero.objects.filter(campaign=self.campaign).update(hp=-10)
