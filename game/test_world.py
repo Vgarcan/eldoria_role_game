@@ -260,6 +260,93 @@ class EquipTests(WorldGameTestCase):
         self.assertEqual(turn.rejection_reason, 'Tu clase (mago) no puede llevar Cota de mallas.')
 
 
+class CapturingGM(ScriptedGM):
+    """Guarda lo que recibe el Maestro de Juego (la escena, las acciones anteriores)."""
+
+    def __init__(self, intent):
+        super().__init__(intent)
+        self.interpreted, self.narrated = [], []
+
+    def interpret(self, context, text):
+        self.interpreted.append(context)
+        return super().interpret(context, text)
+
+    def narrate(self, context):
+        self.narrated.append(context)
+        return super().narrate(context)
+
+
+class NarratorSceneTests(WorldGameTestCase):
+    """v8: el Maestro de Juego sabe dónde está el héroe y qué acaba de pasar (antes no recibía nada
+    del lugar y a cada pregunta contestaba que no ocurría nada)."""
+
+    def say(self, text, intent=None, dice=()):
+        gm = CapturingGM(intent or {'action': 'converse'})
+        self.campaign.refresh_from_db()
+        turn = submit_turn(self.campaign, request_id=uuid.uuid4(), text=text,
+                           expected_revision=self.campaign.revision, gm=gm, dice=FixedDice(list(dice)))
+        return turn, gm
+
+    def test_el_narrador_ve_el_lugar_sus_caminos_y_la_descripcion(self):
+        turn, gm = self.say('¿dónde estamos?')
+        scene = gm.narrated[0].scene
+        self.assertEqual((scene.place, scene.inside, scene.description), ('Villa', '', 'Casas de madera.'))
+        self.assertEqual(sorted(scene.exits), ['Bosque', 'Posada'])
+        self.assertEqual((scene.shops, scene.foes, scene.recent), ((), (), ()))
+        self.assertIn('Aria está en Villa. Casas de madera. Desde aquí se puede ir a', turn.narration)
+
+    def test_dentro_de_un_lugar_ve_el_de_fuera_y_sus_comerciantes(self):
+        moved = self.act('move', place_id='posada')
+        _, gm = self.say('¿qué hay aquí?')
+        scene = gm.narrated[0].scene
+        self.assertEqual((scene.place, scene.inside, scene.shops), ('Posada', 'Villa', ('Almacén',)))
+        self.assertEqual(scene.exits, ('Villa',))
+        self.assertEqual(scene.recent, (('Ir a Posada', moved.narration),))
+
+    def test_ve_los_enemigos_a_la_vista_con_su_numero(self):
+        spawn_foe(self.campaign, 'lobo')
+        spawn_foe(self.campaign, 'lobo')
+        _, gm = self.say('¿cuántos hay?')
+        self.assertEqual(gm.narrated[0].scene.foes, ('Lobo 1', 'Lobo 2'))
+
+    def test_en_el_idioma_del_jugador(self):
+        self.user.language = 'en'
+        self.user.save()
+        _, gm = self.say('where are we?')
+        scene = gm.narrated[0].scene
+        self.assertEqual((scene.place, scene.description), ('Village', 'Timber houses.'))
+        self.assertIn('Posada', scene.exits)  # sin nombre en inglés: el que hay
+
+    def test_lo_ultimo_que_paso_son_los_tres_turnos_anteriores_en_orden(self):
+        for text in ('uno', 'dos', 'tres', 'cuatro'):
+            self.say(text)
+        turn, gm = self.say('cinco')
+        recent = gm.narrated[0].scene.recent
+        self.assertEqual([said for said, _ in recent], ['dos', 'tres', 'cuatro'])  # no el turno que se narra
+        self.assertTrue(all(told.startswith('Aria está en Villa') for _, told in recent))
+
+    def test_los_rechazados_no_cuentan(self):
+        self.say('descanso', {'action': 'rest'})  # ya está descansado: se rechaza
+        _, gm = self.say('hola')
+        self.assertEqual(gm.narrated[0].scene.recent, ())
+
+    def test_sin_lugar_no_hay_escena(self):
+        self.campaign.place = None
+        self.campaign.save()
+        turn, gm = self.say('hola')
+        self.assertEqual(gm.narrated[0].scene.place, '')
+        self.assertEqual(turn.narration, 'Aria lo piensa y no ocurre nada que cambie la situación.')
+
+    def test_el_interprete_ve_lo_que_escribio_antes_y_no_los_botones(self):
+        searched, _ = self.say('busco huellas', {'action': 'skill_check', 'skill': 'rastrear', 'difficulty': 15},
+                               dice=(5, 5))
+        self.assertEqual(searched.status, Turn.Status.COMPLETE)
+        self.act('move', place_id='posada')
+        _, gm = self.say('otra vez')
+        self.assertEqual(gm.interpreted[0].recent,
+                         (('busco huellas', {'action': 'skill_check', 'skill': 'rastrear', 'difficulty': 15}),))
+
+
 @override_settings(LANGUAGE_CODE='es')
 class WorldViewTests(WorldGameTestCase):
     def setUp(self):

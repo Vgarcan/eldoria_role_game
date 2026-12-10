@@ -10,7 +10,7 @@ Ya hay un **sistema de mundo reutilizable**, editable en el Taller del autor y e
 - Cada lugar registrado en el mapa del de fuera, y el juego enseña su recorte.
 - Caminos, objetos, tiendas y escenarios.
 
-Con él, el héroe se mueve, compra, vende y cambia de equipo con botones. Empieza con el pack de inicio del manual y 2d10 mo. El mundo que hay es de ejemplo. Todavía faltan los NPC, las misiones, los encuentros y escribir «voy a la posada» para moverse.
+Con él, el héroe se mueve, compra, vende y cambia de equipo con botones. Empieza con el pack de inicio del manual y 2d10 mo. El narrador sabe dónde está: recibe el lugar con la descripción del autor, sus caminos y tiendas y los últimos turnos (prompts `v8`, 10-dic). El mundo que hay es de ejemplo. Todavía faltan los NPC, las misiones, los encuentros y escribir «voy a la posada» para moverse.
 
 **Para moverse por el proyecto:**
 
@@ -81,7 +81,7 @@ No se dispone de los POC nativos de escritorio ni del reglamento previo. Conserv
 | Validación IA | Pydantic | **Esquema propio** en `engine/actions.py` y esquema JSON enviado a Ollama (sin Pydantic) |
 | Configuración | python-dotenv y variables de entorno | python-dotenv con `.env` |
 | HTTP | Cliente Python de Ollama o httpx | **`urllib` de la biblioteca estándar** (sin dependencias) |
-| Pruebas | pytest + pytest-django; Playwright para flujos UI | **`unittest` y el runner de Django** (707 pruebas; 8 solo con PostgreSQL); sin E2E todavía |
+| Pruebas | pytest + pytest-django; Playwright para flujos UI | **`unittest` y el runner de Django** (739 pruebas; 8 solo con PostgreSQL); sin E2E todavía |
 | Calidad y CI | Ruff, GitHub Actions | Ruff y CI en GitHub Actions (etapa 7 del roadmap) |
 | Despliegue | Docker Compose, servidor ASGI y Nginx/HTTPS | Pendiente (etapa 7 del roadmap) |
 
@@ -315,7 +315,7 @@ Tratar texto de jugador, documentos y salidas del LLM como datos no confiables. 
 | Pendiente de confirmar | Django 6.1 / Python 3.14 en vez de 5.2 LTS / 3.12; no usar Bootstrap, Pydantic, httpx ni pytest (ver decisiones del [roadmap](docs/roadmap.md#decisiones-que-necesito-de-ti)) |
 | Decidido | Reglamento base: *Aventuras Épicas* (OGL 1.0a); solo mecánicas, trasfondo propio |
 | Implementado | Motor puro (`engine/`), servicio de turnos con idempotencia y revisión (`game/services.py`), Maestro de Juego falso y adaptador Ollama con trazas `AIInvocation` (`narrator/`) |
-| Decidido | Modelo del Maestro de Juego: `qwen3.5:9b` en Ollama (banco `manage.py benchmark_gm` con prompts `v7`: 99/99 intenciones correctas en español e inglés, ~0,7 s por interpretación, 7/7 narraciones fieles a los hechos). Se configura en `.env` (guía operativa, sección 4) |
+| Decidido | Modelo del Maestro de Juego: `qwen3.5:9b` en Ollama (banco `manage.py benchmark_gm` con prompts `v7`: 99/99 intenciones correctas en español e inglés, ~0,7 s por interpretación, 7/7 narraciones fieles a los hechos). Con los prompts `v8` (10-dic: el narrador recibe la escena del lugar y los últimos turnos): 126/126 intenciones y 14/14 narraciones fieles. Se configura en `.env` (guía operativa, sección 4) |
 | Decidido | Límites de uso del Maestro de Juego: 12 acciones por minuto y 500 al día por jugador, 2 llamadas simultáneas al modelo y 30 s de plazo total por operación, todo configurable en `.env`. La narración llega en una segunda petición |
 | Decidido | Idiomas: español e inglés. Manda el idioma del perfil del jugador (web y Maestro de Juego); se fija al registrarse con el que se veía la web (selector o navegador, español si lo acepta; si no, inglés) y se cambia en el perfil. La IA entiende los dos y responde en el elegido; lo ya narrado no se traduce |
 | Decidido | Perfil del jugador con foto, KPI y ajustes. La foto se recodifica a WebP de 256 px sin metadatos (dependencia nueva: Pillow) |

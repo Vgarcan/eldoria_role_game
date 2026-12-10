@@ -142,15 +142,17 @@ def numbers_in(text: str) -> set[int]:
     return {int(n) for n in _NUMBER.findall(text)}
 
 
-def invented_numbers(narration: str, hero_name: str, events, language: str = 'es') -> set[int]:
+def invented_numbers(narration: str, hero_name: str, events, language: str = 'es', known: str = '') -> set[int]:
     """Cifras de la narración que no están en los hechos confirmados (S7).
 
     Una tirada, un daño, una recompensa o una salud inventados llevan casi siempre una cifra
     que el motor no ha dado. Las cifras del texto del jugador no cuentan como confirmadas: si
     pide «curarme 20», el 20 no es un hecho. Los números escritos con letras no se comprueban
-    (el prompt pide escribirlos con cifras).
+    (el prompt pide escribirlos con cifras). `known` es lo que da por cierto la escena (lo que
+    escribió el autor del lugar, los nombres de los caminos…): sus cifras tampoco son inventadas.
     """
     confirmed = numbers_in(' '.join(event_lines(hero_name, events, language))) | numbers_in(hero_name)
+    confirmed |= numbers_in(known)
     return numbers_in(narration) - confirmed
 
 

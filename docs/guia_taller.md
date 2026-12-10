@@ -74,7 +74,7 @@ Cada persona solo ve los avisos de lo que puede ver: a quien solo lleva las imá
 - **Por partes:**
   - **Qué es y dónde está:** nombre, tipo y «Dentro de».
   - **Su zona en el mapa:** ver más abajo.
-  - **Textos:** la descripción es lo que se ve al llegar y lo que el narrador cuenta del sitio. Va en español y en inglés.
+  - **Textos:** la descripción es lo que se ve al llegar y lo único que el narrador sabe del sitio: cuando el jugador pregunta dónde está o qué hay, responde con ella, con los caminos y con las tiendas del lugar. Escríbela como lo que el héroe ve y oye al llegar, sin secretos, porque todo lo que pongas lo puede contar. Va en español y en inglés.
   - **Imágenes:** la ilustración y el mapa propio. El mapa propio es donde se marcan los lugares de dentro.
   - **Movimiento:** «Minutos para entrar o salir» es lo que se tarda en ir de aquí al lugar de fuera.
 - **La clave** (por ejemplo `posada_del_roble`) se elige al crear el lugar, o sale del nombre, y **ya no cambia**: las partidas la usan. Va siempre en minúsculas.

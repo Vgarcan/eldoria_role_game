@@ -7,7 +7,7 @@ from django.core.management.base import BaseCommand
 
 from engine.actions import IntentError, validate_intent
 from narrator.base import NarrationContext
-from narrator.benchmark_cases import CASES, NARRATION_CASES
+from narrator.benchmark_cases import CASES, NARRATION_CASES, narration_problems
 from narrator.ollama import GameMasterError, OllamaGameMaster
 
 
@@ -65,21 +65,24 @@ class Command(BaseCommand):
 
         if no_narrate:
             return
-        faithful = 0
-        for name, text, intent, events, must_contain, *rest in NARRATION_CASES:
-            ctx = NarrationContext('Aria', text, intent, events, language=rest[0] if rest else 'es')
+        faithful = clean = 0
+        for case in NARRATION_CASES:
+            ctx = NarrationContext('Aria', case.text, case.intent, case.events, case.language, case.scene)
             start = time.monotonic()
             try:
                 narration = gm.narrate(ctx)
             except GameMasterError as error:
-                out(f'  ✗ narración [{name}]: {error}')
+                out(f'  ✗ narración [{case.name}]: {error}')
                 continue
             elapsed = time.monotonic() - start
             if not gm.last_call.ok:  # cifras inventadas: el jugador habría visto solo los hechos
-                out(f'  ⚠ narración [{name}] {elapsed:.1f}s sustituida por los hechos ({gm.last_call.error})')
+                out(f'  ⚠ narración [{case.name}] {elapsed:.1f}s sustituida por los hechos ({gm.last_call.error})')
                 continue
             faithful += 1
-            missing = [m for m in must_contain if m not in narration]
-            flag = '✓' if not missing else f'✗ falta {missing}'
-            out(f'  {flag} narración [{name}] {elapsed:.1f}s: {narration}')
-        out(f'narración: fiel a los hechos {faithful}/{len(NARRATION_CASES)}')
+            problems = narration_problems(case, narration)
+            clean += not problems
+            flag = '✓' if not problems else f'✗ {"; ".join(problems)}'
+            out(f'  {flag} narración [{case.name}] {elapsed:.1f}s: {narration}')
+        total = len(NARRATION_CASES)
+        out(f'narración: fiel a los hechos {faithful}/{total}, sin problemas {clean}/{total} '
+            '(lee también las que salen con ✓: que no inventen nada)')

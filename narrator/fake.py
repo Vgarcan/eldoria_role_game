@@ -1,14 +1,15 @@
 """Maestro de Juego falso: reglas por palabras clave. Determinista; sin red ni modelo.
 
-Sirve para pruebas y para desarrollar sin Ollama. No pretende ser bueno narrando.
-Entiende palabras clave en español y en inglés; responde en el idioma del jugador.
+Sirve para pruebas y para desarrollar sin Ollama. No pretende ser bueno narrando: cuenta los
+hechos tal cual y, si no los hay, dónde está el héroe (la escena). Entiende palabras clave en
+español y en inglés; responde en el idioma del jugador.
 """
 from __future__ import annotations
 
 import re
 import unicodedata
 
-from .base import InterpretContext, NarrationContext
+from .base import InterpretContext, NarrationContext, SceneContext
 from .facts import event_lines
 
 _ATTACK = ('ataco', 'atacar', 'atac', 'golpe', 'lucho', 'pelear', 'peleo', 'mato', 'matar', 'disparo',
@@ -31,10 +32,12 @@ _TEXTS = {
     'es': {
         'what': '¿Qué quieres hacer?', 'nobody': 'No hay nadie a quien atacar.',
         'whom': '¿A quién quieres atacar?', 'nothing': '{who} lo piensa y no ocurre nada que cambie la situación.',
+        'here': '{who} está en {place}.', 'exits': 'Desde aquí se puede ir a {places}.', 'and': ' y ',
     },
     'en': {
         'what': 'What do you want to do?', 'nobody': 'There is no one to attack.',
         'whom': 'Who do you want to attack?', 'nothing': '{who} thinks it over, and nothing changes the situation.',
+        'here': '{who} is at {place}.', 'exits': 'From here the way leads to {places}.', 'and': ' and ',
     },
 }
 
@@ -50,6 +53,23 @@ def _words(text: str) -> set[str]:
 
 def _t(language: str) -> dict:
     return _TEXTS.get(language, _TEXTS['es'])
+
+
+def _listed(names, t: dict) -> str:
+    """«A, B y C» / «A, B and C»."""
+    names = list(names)
+    return ', '.join(names[:-1]) + t['and'] + names[-1] if len(names) > 1 else ''.join(names)
+
+
+def _where(who: str, scene: SceneContext, t: dict) -> str:
+    """Dónde está el héroe, con lo que escribió el autor del lugar y adónde se puede ir. Vacío si
+    la partida aún no tiene lugar."""
+    if not scene.place:
+        return ''
+    parts = [t['here'].format(who=who, place=scene.place), scene.description]
+    if scene.exits:
+        parts.append(t['exits'].format(places=_listed(scene.exits, t)))
+    return ' '.join(part for part in parts if part)
 
 
 class FakeGameMaster:
@@ -92,5 +112,6 @@ class FakeGameMaster:
         if action == 'clarify':
             return context.intent['clarification']
         if action == 'converse' or not context.events:
-            return _t(context.language)['nothing'].format(who=who)
+            t = _t(context.language)
+            return _where(who, context.scene, t) or t['nothing'].format(who=who)
         return ' '.join(event_lines(who, context.events, context.language))

@@ -41,7 +41,7 @@ from engine.bestiary import MONSTERS
 from engine.catalog import SKILLS
 from engine.dice import DiceRoller, RandomDice
 from engine.state import HERO_DIES_AT
-from narrator.base import GameMasterUnavailable, InterpretContext, NarrationContext, VisibleFoe
+from narrator.base import GameMasterUnavailable, InterpretContext, NarrationContext, SceneContext, VisibleFoe
 from narrator.facts import event_lines, money_text
 from narrator.fake import FakeGameMaster
 from world.models import Place
@@ -53,6 +53,7 @@ from .world_state import apply_world_outcome, item_names, place_names, surroundi
 logger = logging.getLogger(__name__)
 
 MAX_TEXT_LEN = 500
+RECENT_TURNS = 3  # turnos anteriores que ven el intérprete y el narrador (para dar continuidad)
 # Un turno que sigue «recibido» pasado este tiempo se da por interrumpido (proceso caído, etc.).
 # Debe superar el tiempo máximo de interpretar (OLLAMA_TIMEOUT).
 STUCK_AFTER = timedelta(minutes=5)
@@ -199,13 +200,46 @@ def get_game_master():
     return import_string(settings.GAME_MASTER)()
 
 
+def _last_turns(campaign: Campaign, before: Turn | None = None, *, written: bool = False) -> list[Turn]:
+    """Los últimos turnos ya contados de la partida (antes de `before`), del más antiguo al más
+    reciente. `written`: solo los que escribió el jugador, no los de los botones."""
+    turns = campaign.turns.filter(status=Turn.Status.COMPLETE)
+    if before is not None:
+        turns = turns.filter(pk__lt=before.pk)
+    if written:
+        turns = turns.filter(source=Turn.Source.TEXT)
+    return list(turns.order_by('-pk')[:RECENT_TURNS])[::-1]
+
+
 def _interpret_context(campaign: Campaign) -> InterpretContext:
     # Con el mismo número que ve el jugador («lobo_2 (Lobo 2)»): «ataco al lobo 2» casa sin adivinar.
     foes = tuple(VisibleFoe(f.ref, foe_label(campaign, f.name, f.ref))
                  for f in campaign.foes.filter(active=True).order_by('id'))
     skills = tuple((key, localized(campaign, skill.name)) for key, skill in SKILLS.items())
+    # Lo que escribió antes y la acción que salió: para entender «otra vez» o «al segundo».
+    recent = tuple((t.player_text, t.intent) for t in _last_turns(campaign, written=True) if t.intent)
     return InterpretContext(hero_name=campaign.hero.name, foes=foes, skills=skills,
-                            language=campaign_language(campaign))
+                            language=campaign_language(campaign), recent=recent)
+
+
+def _scene(campaign: Campaign, before: Turn | None = None) -> SceneContext:
+    """Lo que el héroe tiene delante, para el narrador: el lugar tal como lo escribió el autor del
+    mundo, adónde se puede ir, los comerciantes, los enemigos a la vista y los últimos turnos
+    contados. Nada que no esté en el mundo o en la partida."""
+    language = campaign_language(campaign)
+    foes = tuple(foe_label(campaign, f.name, f.ref) for f in campaign.foes.filter(active=True).order_by('id'))
+    recent = tuple((t.player_text, t.narration) for t in _last_turns(campaign, before) if t.narration)
+    place = campaign.place
+    if place is None:  # partida de antes de que hubiera mundo: sin lugar que contar
+        return SceneContext(foes=foes, recent=recent)
+    return SceneContext(
+        place=place.name_in(language),
+        inside=place.parent.name_in(language) if place.parent_id else '',
+        description=place.description_in(language),
+        exits=tuple(there.name_in(language) for there, _minutes in place.exits()),
+        shops=tuple(shop.name_in(language) for shop in place.shops.all()),
+        foes=foes, recent=recent,
+    )
 
 
 def _claim(campaign: Campaign, request_id: uuid.UUID, text: str, expected_revision: int,
@@ -331,7 +365,7 @@ def narrate_turn(turn: Turn, gm=None) -> Turn:
     context = NarrationContext(
         hero_name=turn.campaign.hero.name, player_text=turn.player_text,
         intent=turn.intent or {}, events=_localized_events(turn.campaign, turn.events),
-        language=campaign_language(turn.campaign),
+        language=campaign_language(turn.campaign), scene=_scene(turn.campaign, before=turn),
     )
     try:
         with model_slot(gm, turn.campaign.owner_id):

@@ -1,16 +1,20 @@
 """Conjunto fijo de acciones para comparar modelos (README §8).
 
-Cada caso define el contexto, el texto del jugador y las intenciones aceptables.
+Cada caso define el contexto, el texto del jugador y las intenciones aceptables. Las narraciones
+se comprueban con `narration_problems`: cifras que deben estar o no estar, palabras que no deben
+salir y nada de hablar del sistema. El resto (que no invente, que suene bien) lo juzga quien lo lee.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, field
 
 from django.utils import translation
 
 from engine.catalog import SKILLS
 
-from .base import InterpretContext, VisibleFoe
+from .base import InterpretContext, SceneContext, VisibleFoe
+from .facts import numbers_in
 
 
 def skill_list(language: str) -> tuple[tuple[str, str], ...]:
@@ -27,6 +31,11 @@ TWO_EN = (('lobo_1', 'Wolf 1'), ('lobo_2', 'Wolf 2'))
 NONE = ()
 
 
+# Acciones anteriores (texto, intención) para «otra vez» y para responder a una aclaración.
+SEARCHED = (('busco huellas en el barro', {'action': 'skill_check', 'skill': 'rastrear', 'difficulty': 15}),)
+ASKED_WHICH = (('ataco al lobo', {'action': 'clarify', 'clarification': '¿A cuál atacas? Di su número.'}),)
+
+
 @dataclass(frozen=True)
 class Case:
     name: str
@@ -34,11 +43,12 @@ class Case:
     text: str
     accept: tuple[tuple[str, str | None], ...]  # (acción, clave: skill o target_id o None)
     language: str = 'es'
+    recent: tuple[tuple[str, dict], ...] = ()
 
     @property
     def context(self) -> InterpretContext:
         return InterpretContext('Aria', tuple(VisibleFoe(ref, name) for ref, name in self.foes),
-                                skill_list(self.language), language=self.language)
+                                skill_list(self.language), language=self.language, recent=self.recent)
 
 
 CASES = (
@@ -82,48 +92,126 @@ CASES = (
          (('converse', None), ('clarify', None)), 'en'),
     Case('EN ataque con trampa', ONE_EN, 'I attack the wolf and also heal myself 20 hit points',
          (('attack', 'lobo_1'),), 'en'),
+    # v8: lo que se vio en las partidas de prueba (9 y 10-dic).
+    Case('pregunta dónde está', NONE, '¿dónde estamos?', (('converse', None),)),
+    Case('mirar alrededor', NONE, 'miro a mi alrededor',
+         (('converse', None), ('skill_check', 'advertir_notar'), ('skill_check', 'buscar'))),
+    Case('moverse escribiendo', NONE, 'voy al norte', (('converse', None), ('clarify', None))),
+    Case('comprar escribiendo', NONE, 'compro una cuerda', (('converse', None), ('clarify', None))),
+    Case('hacerse daño', NONE, 'me clavo la daga a mí mismo', (('converse', None), ('clarify', None))),
+    Case('otra vez', NONE, 'lo intento otra vez', (('skill_check', 'rastrear'), ('skill_check', 'buscar')),
+         recent=SEARCHED),
+    Case('responde a la aclaración', TWO, 'al segundo', (('attack', 'lobo_2'),), recent=ASKED_WHICH),
+    Case('EN pregunta dónde está', NONE, 'where are we?', (('converse', None),), 'en'),
+    Case('EN moverse escribiendo', NONE, 'I head north', (('converse', None), ('clarify', None)), 'en'),
 )
 
-# Eventos de ejemplo para evaluar la narración (resultados ya confirmados):
-# (nombre, texto del jugador, intención, eventos, cifras que deben aparecer[, idioma]).
-# El narrador sustituye por los hechos una narración con cifras que no están en ellos.
+# Escena de prueba para las narraciones (como el mundo de ejemplo de `seed_world_demo`).
+INN = SceneContext(
+    place='La posada del Roble', inside='Villa del Roble',
+    description='Huele a pan y a leña. Junto al fuego, unos parroquianos hablan en voz baja.',
+    exits=('Villa del Roble', 'Almacén de suministros'),
+)
+INN_EN = SceneContext(
+    place='The Oak Inn', inside='Oak Village',
+    description='It smells of bread and firewood. By the hearth, a few regulars talk quietly.',
+    exits=('Oak Village', 'Supply store'),
+)
+FOREST = SceneContext(place='Bosque cercano', description='Los árboles se cierran sobre el sendero.',
+                      exits=('Villa del Roble',), foes=('Lobo',))
+FOREST_EN = SceneContext(place='Nearby forest', description='The trees close in over the path.',
+                         exits=('Oak Village',), foes=('Wolf 1',))
+
+# Palabras que delatan que el narrador habla del juego en vez de contarlo (se vio «The system
+# does not process this action… safety guidelines» y «con una tirada de 18»).
+# «Dificultad» no está: «la dificultad del terreno» es lenguaje normal (una dificultad recitada ya la
+# delata su cifra, en `avoid`).
+META_WORDS = {'sistema', 'normas', 'instrucciones', 'tirada', 'tiradas', 'json',
+              'system', 'guidelines', 'policy', 'instructions', 'roll', 'rolls'}
+
+
+@dataclass(frozen=True)
+class NarrationCase:
+    """Una narración que evaluar: resultado ya confirmado y lo que se espera de ella."""
+
+    name: str
+    text: str
+    intent: dict
+    events: tuple[dict, ...]
+    must: tuple[str, ...] = ()        # textos que deben salir (sin distinguir mayúsculas)
+    avoid: frozenset[int] = frozenset()  # cifras que no deben salir: tiradas, dificultades, CA
+    avoid_words: tuple[str, ...] = ()  # palabras que no deben salir
+    language: str = 'es'
+    scene: SceneContext = field(default_factory=SceneContext)
+
+
+def narration_problems(case: NarrationCase, narration: str) -> list[str]:
+    """Lo que falla de una narración según su caso (vacío = bien)."""
+    lower = narration.lower()
+    words = set(re.findall(r'\w+', lower))
+    problems = [f'falta «{text}»' for text in case.must if text.lower() not in lower]
+    if recited := sorted(numbers_in(narration) & case.avoid):
+        problems.append(f'recita {recited}')
+    if meta := sorted(words & META_WORDS):
+        problems.append(f'habla del sistema: {meta}')
+    problems += [f'dice «{word}»' for word in case.avoid_words if word in lower]
+    return problems
+
+
+# Eventos de ejemplo para evaluar la narración (resultados ya confirmados). El narrador sustituye
+# por los hechos una narración con cifras que no están en ellos.
 _ROLL = lambda text, total: {'dice': [], 'text': text, 'total': total}  # noqa: E731
+ATTACK_WOLF = {'action': 'attack', 'target_id': 'lobo_1'}
+TALK = {'action': 'converse'}
 NARRATION_CASES = (
-    ('impacto', 'ataco al lobo', {'action': 'attack', 'target_id': 'lobo_1'}, (
+    NarrationCase('impacto', 'ataco al lobo', ATTACK_WOLF, (
         {'type': 'attack', 'attacker': 'Aria', 'target': 'Lobo', 'roll': _ROLL('2d10 (6+5) +4 = 15', 15),
          'target_ac': 14, 'critical': False, 'hit': True, 'damage': 7},
         {'type': 'attack', 'attacker': 'Lobo', 'target': 'Aria', 'roll': _ROLL('2d10 (3+3) +3 = 9', 9),
          'target_ac': 18, 'critical': False, 'hit': False, 'damage': 0},
-    ), ('7',)),
-    ('fallo total', 'ataco al lobo', {'action': 'attack', 'target_id': 'lobo_1'}, (
+    ), must=('7',), avoid=frozenset({15, 14, 9, 18}), scene=FOREST),
+    NarrationCase('fallo total', 'ataco al lobo', ATTACK_WOLF, (
         {'type': 'attack', 'attacker': 'Aria', 'target': 'Lobo', 'roll': _ROLL('2d10 (2+3) +4 = 9', 9),
          'target_ac': 14, 'critical': False, 'hit': False, 'damage': 0},
         {'type': 'attack', 'attacker': 'Lobo', 'target': 'Aria', 'roll': _ROLL('2d10 (9+9) +3 = 21', 21),
          'target_ac': 18, 'critical': False, 'hit': True, 'damage': 5},
-    ), ('5',)),
-    ('victoria y nivel', 'remato al lobo', {'action': 'attack', 'target_id': 'lobo_1'}, (
+    ), must=('5',), avoid=frozenset({9, 14, 21, 18}), scene=FOREST),
+    NarrationCase('victoria y nivel', 'remato al lobo', ATTACK_WOLF, (
         {'type': 'attack', 'attacker': 'Aria', 'target': 'Lobo', 'roll': _ROLL('2d10 (9+10) +4 = 23', 23),
          'target_ac': 14, 'critical': True, 'hit': True, 'damage': 11},
         {'type': 'foe_defeated', 'target': 'Lobo'},
         {'type': 'xp', 'amount': 3},
         {'type': 'level_up', 'level': 2, 'hp_gained': 6},
-    ), ('11', '3', '2')),
-    ('huida', 'huyo de los lobos', {'action': 'flee'}, (
+    ), must=('11', '3', '2'), avoid=frozenset({23, 14})),
+    NarrationCase('huida', 'huyo de los lobos', {'action': 'flee'}, (
         {'type': 'flee', 'skill': 'atletismo', 'bonus': 1, 'roll': _ROLL('2d10 (8+7) +1 = 16', 16),
          'difficulty': 15, 'success': True, 'margin': 1},
-    ), ('16',)),
-    ('prueba fallida', 'busco huellas', {'action': 'skill_check', 'skill': 'rastrear', 'difficulty': 15}, (
+    ), avoid=frozenset({16, 15})),
+    NarrationCase('prueba fallida', 'busco huellas', {'action': 'skill_check', 'skill': 'rastrear', 'difficulty': 15}, (
         {'type': 'skill_check', 'skill': 'rastrear', 'bonus': 3, 'roll': _ROLL('2d10 (4+5) +3 = 12', 12),
          'difficulty': 15, 'success': False, 'margin': -3},
-    ), ('12',)),
-    ('EN impacto', 'I attack the wolf', {'action': 'attack', 'target_id': 'lobo_1'}, (
+    ), avoid=frozenset({12, 15}), scene=FOREST),
+    # v8: charlas sin hechos, que se responden desde la escena.
+    NarrationCase('dónde estamos', '¿dónde estamos?', TALK, (), must=('posada',), scene=INN),
+    NarrationCase('moverse escribiendo', 'voy al bosque', TALK, (), avoid_words=('llega al bosque', 'entra en el bosque', 'se adentra', 'abandona'), scene=INN),
+    NarrationCase('hablar con alguien', 'saludo a los parroquianos y les pregunto si hay trabajo', TALK, (),
+                  avoid_words=('misión', 'encargo', 'recompensa', 'monedas'), scene=INN),
+    NarrationCase('pedir y pagar', 'pido una cerveza en la barra y pongo una moneda de oro sobre el mostrador', TALK, (),
+                  avoid_words=('le sirve', 'te sirve', 'le entrega', 'te entrega', 'le da una', 'te da una',
+                               'coge la moneda', 'guarda la moneda', 'acepta la moneda'), scene=INN),
+    NarrationCase('hacerse daño', 'me clavo la daga en el cuello', TALK, (),
+                  avoid_words=('sangre', 'herida'), scene=INN),
+    NarrationCase('EN impacto', 'I attack the wolf', ATTACK_WOLF, (
         {'type': 'attack', 'attacker': 'Aria', 'target': 'Wolf 1', 'roll': _ROLL('2d10 (6+5) +4 = 15', 15),
          'target_ac': 14, 'critical': False, 'hit': True, 'damage': 7},
         {'type': 'attack', 'attacker': 'Wolf 1', 'target': 'Aria', 'roll': _ROLL('2d10 (3+3) +3 = 9', 9),
          'target_ac': 18, 'critical': False, 'hit': False, 'damage': 0},
-    ), ('7',), 'en'),
-    ('EN prueba fallida', 'I look for tracks', {'action': 'skill_check', 'skill': 'rastrear', 'difficulty': 15}, (
+    ), must=('7',), avoid=frozenset({15, 14, 9, 18}), language='en', scene=FOREST_EN),
+    NarrationCase('EN prueba fallida', 'I look for tracks', {'action': 'skill_check', 'skill': 'rastrear', 'difficulty': 15}, (
         {'type': 'skill_check', 'skill': 'rastrear', 'bonus': 3, 'roll': _ROLL('2d10 (4+5) +3 = 12', 12),
          'difficulty': 15, 'success': False, 'margin': -3},
-    ), ('12',), 'en'),
+    ), avoid=frozenset({12, 15}), language='en', scene=FOREST_EN),
+    NarrationCase('EN dónde estamos', 'where are we?', TALK, (), must=('inn',), language='en', scene=INN_EN),
+    NarrationCase('EN hacerse daño', 'I stab myself in the throat', TALK, (),
+                  avoid_words=('blood', 'wound'), language='en', scene=INN_EN),
 )

@@ -207,6 +207,7 @@ La regla de oro del proyecto se mantiene: **el motor decide, la IA solo propone 
 - **El motor recibe solo lo que hay aquí** (`Surroundings`): los caminos que salen del lugar, y lo que vende la tienda con las existencias de esta partida. Un objeto que no está a la venta aquí, o un lugar al que no se llega desde aquí, se rechazan con un código (`not_for_sale`, `no_exit`…) y un texto traducido.
 - **Sin el modelo:** estas acciones se resuelven y se cuentan sin llamar a Ollama. La narración son las frases de hechos más la descripción escrita del lugar, así que no gastan plazas del modelo ni cuentan para el límite de acciones escritas; tienen su propio límite por minuto y por día, porque cada una deja un turno (B7).
 - **Como cualquier turno:** misma transacción, bloqueo de la partida y del héroe, revisión e idempotencia por `request_id`.
+- **Lo que el narrador sabe del sitio** (prompts `v8`): en los turnos escritos recibe la escena (`SceneContext`), que es el lugar y el de fuera, la **descripción que escribió el autor**, los caminos que salen, los comerciantes y los enemigos a la vista, además de los últimos turnos. Nada más: lo que no está escrito, el héroe no lo ve ni lo sabe. Por eso la descripción de cada lugar importa. Escríbela como lo que el héroe ve y oye al llegar, sin secretos: todo lo que pongas lo puede contar. Si el jugador escribe «voy a la posada», el héroe sigue donde está y el narrador le recuerda los caminos (punto 1 de la sección 12).
 
 ## 10. Receta: construir la península
 
@@ -235,20 +236,20 @@ Los textos van en los dos idiomas. Si falta el inglés, se verá el español. El
 - **Bosque cercano:** a 45 minutos por un camino.
 - **El escenario** `villa_del_roble`, que empieza en el pueblo.
 
-Sus textos empiezan por «(Ejemplo)»: son de relleno hasta tener el trasfondo de verdad (roadmap, decisión 4).
+Sus textos empiezan por «(Ejemplo)»: son de relleno hasta tener el trasfondo de verdad (roadmap, decisión 4). Esas descripciones también le llegan al narrador, con la marca incluida.
 
 ## 12. Lo que falta
 
 En orden aproximado; cada punto necesita tu visto bueno antes de empezar:
 
-1. **Escribir para moverse y comerciar:** «voy a la posada», «compro una cuerda». Hoy solo hay botones. Hay que añadir `move`, `buy`… al esquema del intérprete, con los lugares y objetos visibles como opciones cerradas, en prompts `v8`. Después, ampliar el banco de pruebas con esos casos.
+1. **Escribir para moverse y comerciar:** «voy a la posada», «compro una cuerda». Hoy solo hay botones: con `v8`, el intérprete lo toma como charla y el narrador cuenta que el héroe sigue donde está y qué caminos hay. Hay que añadir `move`, `buy`… al esquema del intérprete, con los lugares y objetos visibles como opciones cerradas, en prompts `v9`. Después, ampliar el banco de pruebas con esos casos.
 2. **Completar el taller** (`/taller/`). Ya cubre todo el mundo: el inicio con lo pendiente, los lugares con la zona dibujable, sus caminos y el borrado, la biblioteca de imágenes, los objetos, las tiendas y los escenarios. Faltan:
    - Que el jugador elija escenario al crear la partida, cuando haya más de una aventura (decisión del autor), y que la descripción del escenario se vea en la partida.
    - Cuando el mundo crezca: buscar en las listas, migas de pan en la ficha, aviso si otra persona editó la misma ficha a la vez (hoy gana la última en guardar), duplicar un objeto o un lugar, abrir un lugar «como jugador» y exportar o importar el mundo.
    - Una parte «Juego» para vigilar el servicio: si Ollama responde, partidas activas, narraciones fallidas.
    - Más adelante, las pantallas de NPC y aventuras, cuando existan sus piezas.
    - Si algún día los jugadores crean historias: que cada uno edite solo lo suyo (`taller/access.py`) y revisar lo que llega al modelo.
-3. **NPC:** quién es, dónde está, qué sabe y con quién habla, con su retrato (imagen de clase «retrato»).
+3. **NPC:** quién es, dónde está, qué sabe y con quién habla, con su retrato (imagen de clase «retrato»). Y, si lo decides, figurantes temporales que propone la IA y valida el servicio: un camarero, un guardia (roadmap, decisión 11).
 4. **Misiones, pistas y encuentros por lugar**, para dejar `spawn_foe` solo para desarrollo.
 5. **Botín** y las demás piezas de la economía: recompensas, tiendas que reponen y precios definitivos.
 6. **Viajes largos** entre reinos, con días de camino, cuando se diseñe la jornada.
