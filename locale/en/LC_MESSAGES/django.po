@@ -351,7 +351,7 @@ msgstr "Played %(date)s"
 msgid "Ilustración de %(place)s"
 msgstr "Illustration of %(place)s"
 
-#: game/templates/game/partials/_chat_panel.html:13
+#: game/templates/game/partials/_chat_panel.html:13 taller/templates/taller/game.html:109
 msgid "Turno %(n)s"
 msgstr "Turn %(n)s"
 
@@ -1117,7 +1117,7 @@ msgstr "Nowhere yet."
 msgid "Borrar imagen"
 msgstr "Delete image"
 
-#: taller/templates/taller/asset_list.html:9 taller/templates/taller/home.html:9 taller/templates/taller/item_list.html:9 taller/templates/taller/place_list.html:9
+#: taller/templates/taller/asset_list.html:9 taller/templates/taller/game.html:9 taller/templates/taller/home.html:9 taller/templates/taller/item_list.html:9
 msgid "Taller del autor"
 msgstr "Author's workshop"
 
@@ -1156,6 +1156,176 @@ msgstr "Shops"
 #: taller/templates/taller/base.html:24 taller/templates/taller/scenario_form.html:9 taller/templates/taller/scenario_list.html:4 taller/templates/taller/scenario_list.html:10
 msgid "Escenarios"
 msgstr "Scenarios"
+
+#: taller/templates/taller/base.html:25 taller/templates/taller/game.html:4 taller/templates/taller/game.html:10
+msgid "Juego"
+msgstr "Game"
+
+#: taller/templates/taller/game.html:14
+msgid "Cómo está el Maestro de Juego y qué se está jugando. Esta página solo mira: no cambia nada."
+msgstr "How the Game Master is doing and what is being played. This page only looks: it changes nothing."
+
+#: taller/templates/taller/game.html:20
+msgid "Usas el Maestro de Juego falso, el de pruebas y desarrollo: no hay modelo que comprobar."
+msgstr "You are using the fake Game Master, the one for tests and development: there is no model to check."
+
+#: taller/templates/taller/game.html:25
+msgid "Responde y tiene el modelo cargado."
+msgstr "It answers and has the model loaded."
+
+#: taller/templates/taller/game.html:26
+msgid "Responde y tiene el modelo, pero no lo tiene cargado: la primera acción tardará más."
+msgstr "It answers and has the model, but it is not loaded: the first action will take longer."
+
+#: taller/templates/taller/game.html:31
+msgid "Modelo"
+msgstr "Model"
+
+#: taller/templates/taller/game.html:32
+msgid "Respuesta"
+msgstr "Response"
+
+#: taller/templates/taller/game.html:33
+msgid "Plazas ocupadas"
+msgstr "Slots in use"
+
+#: taller/templates/taller/game.html:33
+msgid "%(busy)s de %(max)s"
+msgstr "%(busy)s of %(max)s"
+
+#: taller/templates/taller/game.html:34
+msgid "Por jugador"
+msgstr "Per player"
+
+#: taller/templates/taller/game.html:35
+msgid "Plazo por operación"
+msgstr "Time limit per call"
+
+#: taller/templates/taller/game.html:40
+msgid "Acciones rechazadas por el servicio (24 h)"
+msgstr "Actions rejected by the service (24 h)"
+
+#: taller/templates/taller/game.html:42
+msgid "Maestro de Juego no disponible"
+msgstr "Game Master unavailable"
+
+#: taller/templates/taller/game.html:43
+msgid "sin plaza libre"
+msgstr "no free slot"
+
+#: taller/templates/taller/game.html:44
+msgid "error interno o interrumpidas"
+msgstr "internal error or interrupted"
+
+#: taller/templates/taller/game.html:51
+msgid "Llamadas al modelo (24 h)"
+msgstr "Model calls (24 h)"
+
+#: taller/templates/taller/game.html:54
+msgid "Qué"
+msgstr "What"
+
+#: taller/templates/taller/game.html:54
+msgid "Llamadas"
+msgstr "Calls"
+
+#: taller/templates/taller/game.html:54
+msgid "Fallos"
+msgstr "Failures"
+
+#: taller/templates/taller/game.html:54
+msgid "Media"
+msgstr "Average"
+
+#: taller/templates/taller/game.html:54
+msgid "Máx."
+msgstr "Max."
+
+#: taller/templates/taller/game.html:61
+msgid "Versión de los prompts y modelo:"
+msgstr "Prompt version and model:"
+
+#: taller/templates/taller/game.html:65
+msgid "Ninguna llamada al modelo en las últimas 24 horas."
+msgstr "No model calls in the last 24 hours."
+
+#: taller/templates/taller/game.html:68
+msgid "Últimos fallos"
+msgstr "Latest failures"
+
+#: taller/templates/taller/game.html:77
+msgid "Partidas en juego (24 h)"
+msgstr "Games in play (24 h)"
+
+#: taller/templates/taller/game.html:78
+msgid "%(n)s partida con alguna acción en las últimas 24 horas, de %(total)s en total."
+msgid_plural "%(n)s partidas con alguna acción en las últimas 24 horas, de %(total)s en total."
+msgstr[0] "%(n)s game with some action in the last 24 hours, out of %(total)s in total."
+msgstr[1] "%(n)s games with some action in the last 24 hours, out of %(total)s in total."
+
+#: taller/templates/taller/game.html:85
+msgid "sin lugar"
+msgstr "no place"
+
+#: taller/templates/taller/game.html:85
+msgid "%(n)s acción"
+msgid_plural "%(n)s acciones"
+msgstr[0] "%(n)s action"
+msgstr[1] "%(n)s actions"
+
+#: taller/templates/taller/game.html:85 taller/templates/taller/game.html:109
+msgid "hace %(ago)s"
+msgstr "%(ago)s ago"
+
+#: taller/templates/taller/game.html:87
+msgid "Datos no válidos"
+msgstr "Invalid data"
+
+#: taller/templates/taller/game.html:88
+msgid "Sin lugar"
+msgstr "No place"
+
+#: taller/templates/taller/game.html:97
+msgid "Narraciones sin contar"
+msgstr "Untold narrations"
+
+#: taller/templates/taller/game.html:100
+msgid "fallidas"
+msgstr "failed"
+
+#: taller/templates/taller/game.html:101
+msgid "narrándose"
+msgstr "being narrated"
+
+#: taller/templates/taller/game.html:102
+msgid "en cola"
+msgstr "queued"
+
+#: taller/templates/taller/game.html:109
+msgid "%(n)s intento"
+msgid_plural "%(n)s intentos"
+msgstr[0] "%(n)s attempt"
+msgstr[1] "%(n)s attempts"
+
+#: taller/templates/taller/game.html:111
+msgid "Falló"
+msgstr "Failed"
+
+#: taller/templates/taller/game.html:112
+msgid "Narrándose"
+msgstr "Being narrated"
+
+#: taller/templates/taller/game.html:113
+msgid "En cola"
+msgstr "Queued"
+
+#: taller/templates/taller/game.html:117
+msgid "El jugador las reintenta desde su partida («Reintentar narración»). Tras %(n)s intentos fallidos se cuentan solo los hechos."
+msgstr "The player retries them from their game (“Retry narration”). After %(n)s failed attempts only the facts are told."
+
+#: taller/templates/taller/game.html:119
+msgid "Ninguna: todas las acciones resueltas ya están contadas."
+msgstr "None: every resolved action has been told."
 
 #: taller/templates/taller/home.html:10
 msgid "Tu mundo"
@@ -1793,179 +1963,179 @@ msgstr[1] "You have created %(n)d games in the last 24 hours, which is the maxim
 msgid "Villa del Roble"
 msgstr "Oak Village"
 
-#: game/services.py:60
+#: game/services.py:61
 msgid "No he entendido bien la acción. ¿Puedes reformularla?"
 msgstr "I didn't quite understand the action. Can you rephrase it?"
 
-#: game/services.py:61
+#: game/services.py:62
 msgid "El estado de la partida cambió mientras actuabas. Vuelve a intentarlo."
 msgstr "The adventure changed while you were acting. Please try again."
 
-#: game/services.py:62
+#: game/services.py:63
 msgid "El Maestro de Juego no está disponible ahora mismo. Tu acción no ha tenido efecto: inténtalo de nuevo en un momento."
 msgstr "The Game Master is not available right now. Your action had no effect: try again in a moment."
 
-#: game/services.py:64
+#: game/services.py:65
 msgid "Ya hay una acción en curso en esta partida. Espera a que termine."
 msgstr "An action is already in progress in this game. Wait for it to finish."
 
-#: game/services.py:65
+#: game/services.py:66
 msgid "El Maestro de Juego está atendiendo otras partidas. Tu acción no ha tenido efecto: inténtalo de nuevo en un momento."
 msgstr "The Game Master is busy with other games. Your action had no effect: try again in a moment."
 
-#: game/services.py:67
+#: game/services.py:68
 msgid "El Maestro de Juego aún está con tu acción anterior. Esta no ha tenido efecto: inténtala de nuevo en un momento."
 msgstr "The Game Master is still working on your previous action. This one had no effect: try again in a moment."
 
-#: game/services.py:69
+#: game/services.py:70
 msgid "¿A cuál atacas? Di su número, por ejemplo «%(example)s»."
 msgstr "Which one do you attack? Say its number, for example \"%(example)s\"."
 
-#: game/services.py:70
+#: game/services.py:71
 msgid "La acción se interrumpió antes de resolverse y no ha tenido efecto."
 msgstr "The action was interrupted before it was resolved and had no effect."
 
-#: game/services.py:71
+#: game/services.py:72
 msgid "Algo falló al resolver tu acción y no ha tenido ningún efecto. Inténtalo de nuevo."
 msgstr "Something went wrong while resolving your action, and it had no effect. Try again."
 
-#: game/services.py:73
+#: game/services.py:74
 msgid "Los datos de esta partida no son válidos y no se puede jugar hasta que los corrijan. Avisa al administrador."
 msgstr "This game's data is not valid and it cannot be played until it is fixed. Let the administrator know."
 
-#: game/services.py:114
+#: game/services.py:115
 msgid "Esa acción no se puede pedir desde un botón."
 msgstr "That action cannot be requested from a button."
 
-#: game/services.py:78
+#: game/services.py:79
 msgid "No puedes descansar con enemigos cerca."
 msgstr "You cannot rest with enemies nearby."
 
-#: game/services.py:79
+#: game/services.py:80
 msgid "%(hero)s ya está completamente descansado."
 msgstr "%(hero)s is already fully rested."
 
-#: game/services.py:80
+#: game/services.py:81
 msgid "%(hero)s ha muerto."
 msgstr "%(hero)s has died."
 
-#: game/services.py:81
+#: game/services.py:82
 msgid "%(hero)s está inconsciente y moribundo: solo puede intentar estabilizarse."
 msgstr "%(hero)s is unconscious and dying: they can only try to stabilize."
 
-#: game/services.py:82
+#: game/services.py:83
 msgid "%(hero)s no está moribundo."
 msgstr "%(hero)s is not dying."
 
-#: game/services.py:83
+#: game/services.py:84
 msgid "No hay ningún objetivo «%(target)s» a la vista."
 msgstr "There is no target “%(target)s” in sight."
 
-#: game/services.py:84
+#: game/services.py:85
 msgid "%(target)s ya está fuera de combate."
 msgstr "%(target)s is already out of the fight."
 
-#: game/services.py:85
+#: game/services.py:86
 msgid "No hay ningún combate del que huir."
 msgstr "There is no fight to flee from."
 
-#: game/services.py:86
+#: game/services.py:87
 msgid "Esa acción todavía no se puede hacer en el juego."
 msgstr "That action is not available in the game yet."
 
-#: game/services.py:87
+#: game/services.py:88
 msgid "No puedes hacer eso con enemigos cerca."
 msgstr "You cannot do that with enemies nearby."
 
-#: game/services.py:88
+#: game/services.py:89
 msgid "Desde aquí no se puede ir a %(place)s."
 msgstr "You cannot get to %(place)s from here."
 
-#: game/services.py:89
+#: game/services.py:90
 msgid "Aquí no venden %(item)s."
 msgstr "%(item)s is not sold here."
 
-#: game/services.py:90
+#: game/services.py:91
 msgid "Solo quedan %(stock)s de %(item)s."
 msgstr "Only %(stock)s of %(item)s left."
 
-#: game/services.py:91
+#: game/services.py:92
 msgid "No te llega el dinero: cuesta %(cost)s y llevas %(money)s."
 msgstr "You cannot afford it: it costs %(cost)s and you have %(money)s."
 
-#: game/services.py:92
+#: game/services.py:93
 msgid "Aquí nadie compra objetos."
 msgstr "Nobody here buys items."
 
-#: game/services.py:93
+#: game/services.py:94
 msgid "No llevas %(item)s."
 msgstr "You are not carrying %(item)s."
 
-#: game/services.py:94
+#: game/services.py:95
 msgid "Solo llevas %(quantity)s de %(item)s."
 msgstr "You only have %(quantity)s of %(item)s."
 
-#: game/services.py:95
+#: game/services.py:96
 msgid "Quítate %(item)s antes de venderlo."
 msgstr "Take off %(item)s before selling it."
 
-#: game/services.py:96
+#: game/services.py:97
 msgid "%(item)s no es algo que se pueda llevar puesto."
 msgstr "%(item)s is not something you can wear or wield."
 
-#: game/services.py:97
+#: game/services.py:98
 msgid "Ya llevas puesto %(item)s."
 msgstr "You already have %(item)s on."
 
-#: game/services.py:98
+#: game/services.py:99
 msgid "Tu clase (%(hero_class)s) no puede llevar %(item)s."
 msgstr "Your class (%(hero_class)s) cannot use %(item)s."
 
-#: game/services.py:99
+#: game/services.py:100
 msgid "Un arma a dos manos no se combina con escudo: quítate antes el escudo."
 msgstr "A two-handed weapon cannot be used with a shield: take the shield off first."
 
-#: game/services.py:100
+#: game/services.py:101
 msgid "Con un arma a dos manos no te queda mano para el escudo: quítate antes el arma."
 msgstr "With a two-handed weapon you have no hand free for a shield: put the weapon away first."
 
-#: game/services.py:102
+#: game/services.py:103
 msgid "No llevas puesto %(item)s."
 msgstr "You do not have %(item)s on."
 
-#: game/services.py:108
+#: game/services.py:109
 msgid "Ir a %(place)s"
 msgstr "Go to %(place)s"
 
-#: game/services.py:109
+#: game/services.py:110
 msgid "Comprar %(item)s%(times)s"
 msgstr "Buy %(item)s%(times)s"
 
-#: game/services.py:110
+#: game/services.py:111
 msgid "Vender %(item)s%(times)s"
 msgstr "Sell %(item)s%(times)s"
 
-#: game/services.py:111
+#: game/services.py:112
 msgid "Equipar %(item)s"
 msgstr "Equip %(item)s"
 
-#: game/services.py:112
+#: game/services.py:113
 msgid "Quitarse %(item)s"
 msgstr "Take off %(item)s"
 
-#: game/services.py:458
+#: game/services.py:525
 msgid "Escribe qué quieres hacer."
 msgstr "Write what you want to do."
 
-#: game/services.py:462
+#: game/services.py:529
 msgid "La acción tiene caracteres no válidos."
 msgstr "The action contains invalid characters."
 
-#: game/services.py:460
+#: game/services.py:527
 msgid "La acción no puede superar %(max)d caracteres."
 msgstr "The action cannot be longer than %(max)d characters."
 
-#: game/services.py:466 game/services.py:476 game/services.py:547 game/services.py:554
+#: game/services.py:533 game/services.py:543 game/services.py:614 game/services.py:621
 msgid "Este identificador de petición ya se usó con otra acción."
 msgstr "This request identifier was already used for another action."
 
@@ -2421,6 +2591,30 @@ msgstr "Saved: %(title)s."
 msgid "Alguien acaba de guardar algo que choca con esto (la misma clave o el mismo artículo). Revisa los datos y vuelve a guardar."
 msgstr "Someone just saved something that clashes with this (the same key or the same article). Check the details and save again."
 
+#: taller/views/game.py:47
+msgid "Responde, pero no como Ollama: revisa la dirección configurada."
+msgstr "It answers, but not like Ollama: check the configured address."
+
+#: taller/views/game.py:66
+msgid "Interpretar"
+msgstr "Interpret"
+
+#: taller/views/game.py:66
+msgid "Narrar"
+msgstr "Narrate"
+
+#: taller/views/game.py:44
+msgid "No responde: está apagado, la red falla o tarda más de %(s)s s."
+msgstr "No answer: it is off, the network is failing or it takes longer than %(s)s s."
+
+#: taller/views/game.py:45
+msgid "Responde con un error HTTP %(status)s. Si usa clave (OLLAMA_API_KEY), revísala."
+msgstr "It answers with an HTTP %(status)s error. If it uses a key (OLLAMA_API_KEY), check it."
+
+#: taller/views/game.py:48
+msgid "Responde, pero no tiene el modelo «%(model)s»: instálalo con «ollama pull %(model)s» o cambia OLLAMA_MODEL."
+msgstr "It answers, but it does not have the model “%(model)s”: install it with “ollama pull %(model)s” or change OLLAMA_MODEL."
+
 #: taller/views/items.py:27
 msgid "Está en los packs de inicio del manual: los héroes nuevos lo reciben."
 msgstr "It’s in the manual’s starting packs: new heroes get it."
@@ -2541,167 +2735,167 @@ msgstr "To find it later: “Map of Oak Village”."
 msgid "Quién la hizo y con qué licencia, si no es tuya."
 msgstr "Who made it and under which licence, if it isn't yours."
 
-#: world/models.py:497
+#: world/models.py:496
 msgid "Ya hay un objeto llamado «%(name)s»: en las tiendas y en la bolsa no se distinguirían."
 msgstr "There is already an item called “%(name)s”: in shops and in the pouch they couldn’t be told apart."
 
-#: world/models.py:134
+#: world/models.py:133
 msgid "Ya hay una imagen de este tipo llamada «%(name)s»: en los desplegables no se distinguirían."
 msgstr "There is already an image of this type called “%(name)s”: in the drop-downs they couldn’t be told apart."
 
-#: world/models.py:241
+#: world/models.py:240
 msgid "Un lugar no puede estar dentro de sí mismo."
 msgstr "A place can't be inside itself."
 
-#: world/models.py:247
+#: world/models.py:246
 msgid "La zona necesita las cuatro medidas (x, y, ancho y alto) o ninguna."
 msgstr "The area needs all four measurements (x, y, width and height) or none."
 
-#: world/models.py:291
+#: world/models.py:290
 msgid "Dentro tiene regiones o reinos, que solo pueden estar dentro de otra región o reino."
 msgstr "It has regions or kingdoms inside, and those can only be inside another region or kingdom."
 
-#: world/models.py:546
+#: world/models.py:547
 msgid "Está en los packs de inicio del manual, que cuentan con este tipo y esta mecánica (de ellos sale lo que llevan puesto los héroes nuevos). Crea otro objeto con lo nuevo."
 msgstr "It’s in the manual’s starting packs, which rely on this type and these mechanics (new heroes’ gear comes from them). Create another item with the new ones."
 
-#: world/models.py:636
+#: world/models.py:637
 msgid "Se empieza en un lugar concreto, no en una región o un reino."
 msgstr "A game starts in a specific place, not in a region or a kingdom."
 
-#: world/models.py:637
+#: world/models.py:638
 msgid "Ya hay un escenario llamado «%(name)s»: al elegirlo no se distinguirían."
 msgstr "There is already a scenario called “%(name)s”: when choosing one they couldn’t be told apart."
 
-#: world/models.py:650
+#: world/models.py:652
 msgid "Las partidas nuevas empiezan en él."
 msgstr "New games start in it."
 
-#: world/models.py:127
+#: world/models.py:126
 msgid "Es el mapa de: %(places)s. Quítaselo a esos lugares antes de cambiarle el tipo."
 msgstr "It is the map of: %(places)s. Remove it from those places before changing its type."
 
-#: world/models.py:243
+#: world/models.py:242
 msgid "Una región o un reino solo puede estar dentro de otra región o reino."
 msgstr "A region or a kingdom can only be inside another region or kingdom."
 
-#: world/models.py:249
+#: world/models.py:248
 msgid "Para marcar la zona, el lugar de fuera tiene que tener mapa propio."
 msgstr "To mark the area, the place outside must have its own map."
 
-#: world/models.py:255
+#: world/models.py:254
 msgid "Ya hay un lugar llamado «%(name)s» en el mismo sitio: en la partida no se distinguirían."
 msgstr "There is already a place called “%(name)s” in the same spot: in the game they couldn’t be told apart."
 
-#: world/models.py:280
+#: world/models.py:279
 msgid "tiene tiendas"
 msgstr "it has shops"
 
-#: world/models.py:282
+#: world/models.py:281
 msgid "tiene caminos"
 msgstr "it has paths"
 
-#: world/models.py:284
+#: world/models.py:283
 msgid "un escenario empieza en él"
 msgstr "a scenario starts there"
 
-#: world/models.py:286
+#: world/models.py:285
 msgid "hay partidas en él"
 msgstr "there are games in it"
 
-#: world/models.py:296
+#: world/models.py:295
 msgid "Así, %(places)s se quedaría sin ninguna salida y hay partidas allí: el héroe no podría irse. Añade antes un camino."
 msgstr "Like this, %(places)s would be left with no way out and there are games there: the hero couldn’t leave. Add a path first."
 
-#: world/models.py:341
+#: world/models.py:340
 msgid "Tiene %(n)s lugar dentro: bórralo o llévalo a otro sitio antes."
 msgid_plural "Tiene %(n)s lugares dentro: bórralos o llévalos a otro sitio antes."
 msgstr[0] "It has %(n)s place inside: delete it or move it elsewhere first."
 msgstr[1] "It has %(n)s places inside: delete them or move them elsewhere first."
 
-#: world/models.py:345
+#: world/models.py:344
 msgid "Hay %(n)s partida en él."
 msgid_plural "Hay %(n)s partidas en él."
 msgstr[0] "There is %(n)s game in it."
 msgstr[1] "There are %(n)s games in it."
 
-#: world/models.py:347
+#: world/models.py:346
 msgid "El escenario «%(name)s» empieza en él: elige antes otro lugar de inicio."
 msgstr "The scenario “%(name)s” starts here: first choose another starting place for it."
 
-#: world/models.py:350
+#: world/models.py:349
 msgid "Tiene %(n)s tienda: bórrala o llévala a otro lugar antes."
 msgid_plural "Tiene %(n)s tiendas: bórralas o llévalas a otro lugar antes."
 msgstr[0] "It has %(n)s shop: delete it or move it to another place first."
 msgstr[1] "It has %(n)s shops: delete them or move them to another place first."
 
-#: world/models.py:355
+#: world/models.py:354
 msgid "%(places)s se quedaría sin ninguna salida y hay partidas allí: añade antes otro camino."
 msgstr "%(places)s would be left with no way out and there are games there: add another path first."
 
-#: world/models.py:436
+#: world/models.py:435
 msgid "Un camino une dos lugares distintos."
 msgstr "A path joins two different places."
 
-#: world/models.py:438
+#: world/models.py:437
 msgid "No hace falta un camino: entre un lugar y el de fuera ya se va con sus «minutos para entrar o salir»."
 msgstr "No path needed: a place and the one outside it are already joined by its “minutes to go in or out”."
 
-#: world/models.py:543
+#: world/models.py:544
 msgid "Los packs de inicio del manual usan la clave «%(slug)s»: con otra, los héroes nuevos empezarían sin este objeto."
 msgstr "The manual’s starting packs use the key “%(slug)s”: with another one, new heroes would start without this item."
 
-#: world/models.py:552
+#: world/models.py:553
 msgid "Lo llevan puesto %(n)s héroe(s): cambiar su tipo o su mecánica les cambiaría el equipo a mitad de partida. Crea otro objeto con lo nuevo."
 msgstr "%(n)s hero(es) are wearing it: changing its type or mechanics would change their gear in the middle of a game. Create another item with the new ones."
 
-#: world/models.py:574
+#: world/models.py:575
 msgid "Una tienda está en un lugar concreto, no en una región o un reino."
 msgstr "A shop is in a particular place, not in a region or a kingdom."
 
-#: world/models.py:575
+#: world/models.py:576
 msgid "Ya hay una tienda llamada «%(name)s» en este lugar: en la partida no se distinguirían."
 msgstr "There is already a shop called “%(name)s” in this place: in the game they couldn’t be told apart."
 
-#: world/models.py:641
+#: world/models.py:643
 msgid "Las partidas lo buscan por su clave, «%(slug)s»: no se puede cambiar mientras alguna sea de este escenario o las nuevas empiecen en él."
 msgstr "Games look it up by its key, “%(slug)s”: it can’t change while any game belongs to this scenario or new games start in it."
 
-#: world/models.py:652
+#: world/models.py:654
 msgid "Hay %(n)s partida de este escenario."
 msgid_plural "Hay %(n)s partidas de este escenario."
 msgstr[0] "There is %(n)s game of this scenario."
 msgstr[1] "There are %(n)s games of this scenario."
 
-#: world/models.py:252
+#: world/models.py:251
 msgid "La zona tiene que caber entera en el mapa (fracciones de 0 a 1)."
 msgstr "The area has to fit entirely on the map (fractions from 0 to 1)."
 
-#: world/models.py:288
+#: world/models.py:287
 msgid "No puede pasar a región ni a reino: %(uses)s, y en una región o un reino no se puede estar."
 msgstr "It can’t become a region or a kingdom: %(uses)s, and nobody can be in a region or a kingdom."
 
-#: world/models.py:432
+#: world/models.py:431
 msgid "Los caminos unen lugares concretos, no regiones ni reinos."
 msgstr "Paths join actual places, not regions or kingdoms."
 
-#: world/models.py:444
+#: world/models.py:443
 msgid "Ya hay un camino entre %(a)s y %(b)s, y se recorre en los dos sentidos."
 msgstr "There is already a path between %(a)s and %(b)s, and it works both ways."
 
-#: world/models.py:516
+#: world/models.py:517
 msgid "Solo las armas, armaduras y escudos tienen mecánica."
 msgstr "Only weapons, armor and shields have mechanics."
 
-#: world/models.py:610
+#: world/models.py:611
 msgid "Como mínimo %(floor)s mc: es lo que paga un comerciante al comprarlo, y por menos el jugador ganaría dinero comprando y volviendo a vender."
 msgstr "At least %(floor)s cp: that’s what a merchant pays when buying it, and for less the player would make money by buying and selling it back."
 
-#: world/models.py:515
+#: world/models.py:516
 msgid "Elige la entrada del manual que corresponde a este tipo."
 msgstr "Choose the manual entry that matches this type."
 
-#: world/models.py:522
+#: world/models.py:523
 msgid "Con este valor, un comerciante pagaría al comprarlo más de lo que cuesta en: %(shops)s. Sube antes esos precios (como mínimo %(floor)s mc)."
 msgstr "With this value, a merchant would pay more when buying it than it costs in: %(shops)s. Raise those prices first (at least %(floor)s cp)."
 

@@ -243,10 +243,9 @@ Sus textos empiezan por «(Ejemplo)»: son de relleno hasta tener el trasfondo d
 En orden aproximado; cada punto necesita tu visto bueno antes de empezar:
 
 1. **Escribir para moverse y comerciar:** «voy a la posada», «compro una cuerda». Hoy solo hay botones: con `v8`, el intérprete lo toma como charla y el narrador cuenta que el héroe sigue donde está y qué caminos hay. Hay que añadir `move`, `buy`… al esquema del intérprete, con los lugares y objetos visibles como opciones cerradas, en prompts `v9`. Después, ampliar el banco de pruebas con esos casos.
-2. **Completar el taller** (`/taller/`). Ya cubre todo el mundo: el inicio con lo pendiente, los lugares con la zona dibujable, sus caminos y el borrado, la biblioteca de imágenes, los objetos, las tiendas y los escenarios. Faltan:
+2. **Completar el taller** (`/taller/`). Ya cubre todo el mundo: el inicio con lo pendiente, los lugares con la zona dibujable, sus caminos y el borrado, la biblioteca de imágenes, los objetos, las tiendas y los escenarios, y la parte «Juego» (10-dic), que vigila el servicio: si Ollama responde y tiene el modelo, las partidas en juego y las narraciones sin contar. Faltan:
    - Que el jugador elija escenario al crear la partida, cuando haya más de una aventura (decisión del autor), y que la descripción del escenario se vea en la partida.
    - Cuando el mundo crezca: buscar en las listas, migas de pan en la ficha, aviso si otra persona editó la misma ficha a la vez (hoy gana la última en guardar), duplicar un objeto o un lugar, abrir un lugar «como jugador» y exportar o importar el mundo.
-   - Una parte «Juego» para vigilar el servicio: si Ollama responde, partidas activas, narraciones fallidas.
    - Más adelante, las pantallas de NPC y aventuras, cuando existan sus piezas.
    - Si algún día los jugadores crean historias: que cada uno edite solo lo suyo (`taller/access.py`) y revisar lo que llega al modelo.
 3. **NPC:** quién es, dónde está, qué sabe y con quién habla, con su retrato (imagen de clase «retrato»). Y, si lo decides, figurantes temporales que propone la IA y valida el servicio: un camarero, un guardia (roadmap, decisión 11).

@@ -2,7 +2,7 @@
 
 El taller (`/taller/`) es donde se construye el mundo de Eldoria sin tocar código ni entrar al admin: lugares, caminos, imágenes, objetos, tiendas y escenarios.
 
-Esta guía enseña cómo se usa hoy, qué protege, qué falta y hacia dónde va. Está escrita a 10 de diciembre de 2026, en la rama `etapa-4b`, y el taller **aún no está terminado**: la sección 10 dice qué hay y qué no.
+Esta guía enseña cómo se usa hoy, qué protege, qué falta y hacia dónde va. Está escrita a 10 de diciembre de 2026, en la rama `etapa-4b`, y el taller **aún no está terminado**: la sección 11 dice qué hay y qué no.
 
 Las capturas son del mundo de ejemplo (`manage.py seed_world_demo`): Villa del Roble, su posada, su almacén y el bosque. Sus textos empiezan por «(Ejemplo)» porque son de relleno. La mayoría son del móvil, a 390 px, que es para lo que se diseña la web; dos son de escritorio.
 
@@ -15,18 +15,19 @@ Las capturas son del mundo de ejemplo (`manage.py seed_world_demo`): Villa del R
 5. [Objetos](#5-objetos)
 6. [Tiendas](#6-tiendas)
 7. [Escenarios](#7-escenarios)
-8. [Lo que el taller no te deja hacer, y por qué](#8-lo-que-el-taller-no-te-deja-hacer-y-por-qué)
-9. [Pequeñas ayudas](#9-pequeñas-ayudas)
-10. [Qué hay y qué no](#10-qué-hay-y-qué-no)
-11. [Hacia dónde va](#11-hacia-dónde-va)
-12. [Receta: un pueblo con su posada y su tienda](#12-receta-un-pueblo-con-su-posada-y-su-tienda)
+8. [Juego: el servicio y las partidas](#8-juego-el-servicio-y-las-partidas)
+9. [Lo que el taller no te deja hacer, y por qué](#9-lo-que-el-taller-no-te-deja-hacer-y-por-qué)
+10. [Pequeñas ayudas](#10-pequeñas-ayudas)
+11. [Qué hay y qué no](#11-qué-hay-y-qué-no)
+12. [Hacia dónde va](#12-hacia-dónde-va)
+13. [Receta: un pueblo con su posada y su tienda](#13-receta-un-pueblo-con-su-posada-y-su-tienda)
 
 ---
 
 ## 1. Quién entra
 
 - **El superusuario** entra y puede hacerlo todo.
-- **Otra cuenta** entra si tiene permisos sobre el mundo, sin necesidad de ser del equipo. Se le dan en el admin: **Grupos**, un grupo con permisos de la app `world`, y la cuenta en ese grupo.
+- **Otra cuenta** entra si tiene permisos sobre el mundo, sin necesidad de ser del equipo. Se le dan en el admin: **Grupos**, un grupo con permisos de la app `world`, y la cuenta en ese grupo. También entra quien solo puede ver partidas (`game.view_campaign`), pero entonces solo ve el inicio y la parte «Juego» (sección 8).
 - **Cada acción pide su permiso.** Por ejemplo, borrar una imagen pide «puede borrar imagen» y poner algo a la venta pide «puede añadir artículo a la venta». Quien solo puede ver, solo ve.
 - **El enlace «Taller»** sale en la cabecera para quien puede entrar. A los demás, `/taller/` les responde «no existe».
 - **Todo se decide en un solo archivo, `taller/access.py`.** Si algún día los jugadores crean sus propias historias, ahí se cambiará para que cada uno edite solo lo suyo.
@@ -199,7 +200,29 @@ Debajo están **«Lo que hay dentro»** y **«Tiendas»**. Desde «Tiendas», **
 - **Cambiar el lugar de inicio** solo afecta a las partidas nuevas y a las que aún no tenían lugar. Las que están en marcha no se mueven.
 - **Solo se borra** un escenario que no es el de las partidas nuevas y del que no hay ninguna partida. El lugar donde empieza no se toca.
 
-## 8. Lo que el taller no te deja hacer, y por qué
+## 8. Juego: el servicio y las partidas
+
+<img src="img/taller/17-juego.webp" width="300" alt="Parte Juego en el móvil: el Maestro de Juego responde y tiene el modelo cargado, con el modelo, el tiempo de respuesta y las plazas; debajo, las acciones rechazadas por el servicio, las llamadas al modelo de las últimas 24 horas y las partidas en juego">
+
+El enlace **«Juego»**, al final de la barra del taller, abre una página que **solo mira**: no cambia nada, no narra ni reintenta. Sirve para saber, sin entrar al servidor, si el juego está funcionando.
+
+- **Maestro de Juego.** Al abrir la página se le pregunta a Ollama si responde y si tiene el modelo; la página no espera más de 3 segundos.
+  - **Verde:** responde y tiene el modelo cargado.
+  - **Ámbar:** responde y tiene el modelo, pero no cargado. La primera acción tardará más, porque lo carga.
+  - **Rojo:** no responde, responde con un error HTTP (si usa clave, revísala), no responde como Ollama, o no tiene el modelo. Cada caso dice qué revisar.
+  - Debajo: el modelo, cuánto tardó en responder, las plazas ocupadas, las que tiene cada jugador y el plazo de cada operación.
+  - **Nunca enseña la dirección del servidor.** Si un error la trae, se tapa.
+  - Con el Maestro de Juego falso (el de pruebas y desarrollo) lo dice y no comprueba nada.
+- **Acciones rechazadas por el servicio (24 h):** las que el jugador no pudo hacer por culpa del servicio, no suya. Son tres grupos: Maestro de Juego no disponible, sin plaza libre, y error interno o interrumpidas. Se cuentan en los dos idiomas.
+- **Llamadas al modelo (24 h):** cuántas para interpretar y cuántas para narrar, cuántas fallaron y cuánto tardaron de media y como mucho. También con qué versión de los prompts y qué modelo, y los cinco últimos fallos (sin direcciones).
+- **Partidas en juego (24 h):** las que tuvieron alguna acción, la más reciente primero (hasta 20). De cada una solo se ve el título, el héroe, dónde está, cuántas acciones hizo y hace cuánto. **Ningún dato del jugador.**
+  - **«Datos no válidos»:** el motor no acepta los datos guardados de la partida, así que no podrá jugar. Solo pasa si se tocaron sin el admin.
+  - **«Sin lugar»:** la partida no está en ningún lugar, así que no puede moverse ni comerciar.
+- **Narraciones sin contar:** acciones ya resueltas cuyo texto aún no se ha escrito, separadas en fallidas, narrándose y en cola. El jugador las reintenta desde su partida («Reintentar narración»); tras 5 intentos fallidos se cuentan solo los hechos.
+
+**Quién ve qué.** Entra quien puede ver partidas (`game.view_campaign`). Las llamadas al modelo piden además ver invocaciones de la IA (`game.view_aiinvocation`). Las narraciones sin contar y los rechazos piden ver turnos (`game.view_turn`). El superusuario lo ve todo.
+
+## 9. Lo que el taller no te deja hacer, y por qué
 
 Todas estas reglas están en el modelo (`world/models.py`), así que valen igual en el taller que en el admin.
 
@@ -227,7 +250,7 @@ Todas estas reglas están en el modelo (`world/models.py`), así que valen igual
 - Has cambiado o quitado el mapa propio de un lugar y los de dentro tenían su zona marcada en el anterior: revísalas.
 - La zona de antes era de otro mapa y se ha quitado.
 
-## 9. Pequeñas ayudas
+## 10. Pequeñas ayudas
 
 - **Cambios sin guardar:** si sales de una ficha con algo cambiado, el navegador te pregunta antes de perderlo. También si el formulario volvió con errores.
 - **Un solo envío:** el segundo clic en «Crear» o «Guardar» no hace nada mientras se envía el primero. Antes, un doble clic podía crear dos objetos iguales.
@@ -235,7 +258,7 @@ Todas estas reglas están en el modelo (`world/models.py`), así que valen igual
 - **Los avisos de un panel** (caminos, artículos) salen dentro del panel, que es adonde vuelve la página.
 - **Sin JavaScript** todo sigue funcionando: el servidor comprueba siempre.
 
-## 10. Qué hay y qué no
+## 11. Qué hay y qué no
 
 | | Estado |
 |---|---|
@@ -247,15 +270,12 @@ Todas estas reglas están en el modelo (`world/models.py`), así que valen igual
 | Lo pendiente de revisar | ✅ En el taller |
 | Escenarios (dónde empieza una aventura) | ✅ En el taller |
 | Borrar lugares | ✅ En el taller, con sus protecciones (también en el admin) |
+| Ver si el Maestro de Juego responde, las partidas en juego y las narraciones sin contar | ✅ En el taller (Juego), solo lectura |
 | Ver lo que tiene cada héroe y lo que se ha comprado | 🟡 En el admin, solo lectura |
 | NPC, misiones, encuentros, botín | ❌ Aún no existen en el juego |
-| Historias creadas por jugadores | ❌ Idea abierta (sección 11) |
+| Historias creadas por jugadores | ❌ Idea abierta (sección 12) |
 
-## 11. Hacia dónde va
-
-**Lo siguiente, para cerrar el taller:**
-
-- Una parte **«Juego»** para vigilar el servicio: si el Maestro de Juego (Ollama) responde, partidas activas y narraciones fallidas.
+## 12. Hacia dónde va
 
 **Mejoras del editor que harán falta cuando el mundo crezca:**
 
@@ -284,7 +304,7 @@ Todas estas reglas están en el modelo (`world/models.py`), así que valen igual
 - **Nombres repetidos:** hoy se bloquean en el mismo sitio, en la misma tienda y en el catálogo. Si prefieres solo avisar, se cambia en el modelo.
 - **¿El jugador elige escenario al crear la partida?** Hoy todas empiezan en el de clave `villa_del_roble`. Tiene sentido cuando haya más de una aventura.
 
-## 12. Receta: un pueblo con su posada y su tienda
+## 13. Receta: un pueblo con su posada y su tienda
 
 1. **Imágenes:** sube el mapa del pueblo (tipo «Mapa») y la ilustración de la posada (tipo «Ilustración»). Taller → Imágenes → «Subir imagen».
 2. **El pueblo:** Taller → Lugares → «Nuevo lugar».

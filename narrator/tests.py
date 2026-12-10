@@ -757,3 +757,75 @@ class BenchmarkTests(SimpleTestCase):
         self.assertIn(f'válidas {len(CASES)}/{len(CASES)}', text)
         self.assertIn(f'narración: fiel a los hechos {len(NARRATION_CASES)}/{len(NARRATION_CASES)}', text)
         self.assertIn('✗ falta «posada»', text)
+
+
+from narrator.ollama import ServiceCheck, same_model  # noqa: E402
+
+
+class ServiceCheckTests(unittest.TestCase):
+    """Parte «Juego» del taller: ¿responde Ollama y tiene el modelo? Solo lectura y con plazo corto."""
+
+    TAGS = {'models': [{'name': 'qwen3.5:9b'}, {'name': 'otro:latest'}]}
+    PS = {'models': [{'name': 'qwen3.5:9b'}]}
+
+    def check(self, tags=TAGS, ps=PS, model='qwen3.5:9b', api_key=''):
+        adapter = OllamaGameMaster(base_url='http://ollama.test:11434', model=model, timeout=30, api_key=api_key)
+        seen = []
+
+        def urlopen(request, timeout):
+            seen.append((request.full_url, request.get_method(), timeout, request.get_header('Authorization')))
+            answer = tags if request.full_url.endswith('/api/tags') else ps
+            if isinstance(answer, Exception):
+                raise answer
+            return FakeHTTPResponse([answer if isinstance(answer, bytes) else json.dumps(answer).encode()])
+
+        with mock.patch('urllib.request.urlopen', side_effect=urlopen):
+            return adapter.check(timeout=3), seen
+
+    def test_responde_con_el_modelo_cargado(self):
+        result, seen = self.check()
+        self.assertEqual((result.responds, result.model_installed, result.model_loaded, result.problem),
+                         (True, True, True, ''))
+        base = 'http://ollama.test:11434'
+        self.assertEqual([(url, method, timeout) for url, method, timeout, _ in seen],
+                         [(f'{base}/api/tags', 'GET', 3), (f'{base}/api/ps', 'GET', 3)])
+
+    def test_instalado_pero_sin_cargar(self):
+        result, _ = self.check(ps={'models': []})
+        self.assertEqual((result.model_installed, result.model_loaded, result.problem), (True, False, ''))
+
+    def test_si_falla_lo_cargado_no_es_grave(self):
+        result, _ = self.check(ps=urllib.error.URLError('caído'))
+        self.assertEqual((result.responds, result.model_installed, result.model_loaded), (True, True, False))
+
+    def test_sin_el_modelo(self):
+        result, _ = self.check(model='llama3:8b')
+        self.assertEqual((result.model_installed, result.problem), (False, 'model_missing'))
+
+    def test_sin_etiqueta_es_latest(self):
+        self.assertTrue(same_model('otro', 'otro:latest'))
+        self.assertFalse(same_model('otro', 'otro:7b'))
+        self.assertFalse(same_model('qwen3.5:9b', 'qwen3.5:latest'))
+
+    def test_no_responde(self):
+        result, _ = self.check(tags=urllib.error.URLError('connection refused'))
+        self.assertEqual(result, ServiceCheck(False, problem='unreachable'))
+
+    def test_error_http(self):
+        error = urllib.error.HTTPError('http://ollama.test:11434/api/tags', 401, 'Unauthorized', {}, io.BytesIO())
+        result, _ = self.check(tags=error)
+        self.assertEqual((result.responds, result.problem, result.http_status), (True, 'http', 401))
+
+    def test_respuesta_que_no_es_de_ollama(self):
+        result, _ = self.check(tags=b'<html>no soy Ollama</html>')
+        self.assertEqual((result.responds, result.problem), (True, 'bad_response'))
+
+    def test_envia_la_clave_si_la_hay(self):
+        _, seen = self.check(api_key='secreto')
+        self.assertTrue(all(header == 'Bearer secreto' for *_, header in seen))
+        _, seen = self.check()
+        self.assertTrue(all(header is None for *_, header in seen))
+
+    def test_el_resultado_no_lleva_la_direccion(self):
+        result, _ = self.check(tags=urllib.error.URLError('http://ollama.test:11434 refused'))
+        self.assertNotIn('ollama.test', repr(result))

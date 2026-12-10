@@ -1,5 +1,5 @@
-/* Taller del autor: inicio, lugares (árbol, ficha, editor de zonas y caminos), objetos, tiendas, imágenes y
-   escenarios. Se lee en el móvil y se trabaja mejor en escritorio, con la ficha y su vista previa lado a lado. */
+/* Taller del autor: inicio, lugares (árbol, ficha, editor de zonas y caminos), objetos, tiendas, imágenes,
+   escenarios y juego. Se lee en el móvil y se trabaja mejor en escritorio, con la ficha y su vista previa lado a lado. */
 
 /* ---- Navegación propia del taller ---- */
 .taller-nav { display: flex; flex-wrap: wrap; gap: 0.25rem var(--space-1); margin-bottom: var(--space-4); padding-bottom: var(--space-2); border-bottom: 1px solid var(--edge-soft); }
@@ -11,13 +11,17 @@
 .taller-nav__link:hover { background: rgb(255 255 255 / 0.4); color: var(--ink); }
 .taller-nav__link[aria-current='page'] { background: var(--night); color: var(--gold-light); }
 .taller-nav__link .icon { color: inherit; }
-/* En el móvil, seis secciones en dos filas de tres: el icono encima del nombre, como una barra de pestañas. */
+/* «Juego» no es contenido del mundo: aparte, a la derecha. */
+.taller-nav__link--game { margin-left: auto; }
+/* En el móvil, las secciones del mundo en dos filas de tres, con el icono encima del nombre, como una
+   barra de pestañas; «Juego», debajo, a lo ancho y en una línea. */
 @media (max-width: 30rem) {
   .taller-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem; }
   .taller-nav__link {
     flex-direction: column; justify-content: center; gap: 0.15rem; padding: 0.35rem 0.25rem;
     font-size: 0.72rem; letter-spacing: 0.03em; text-align: center;
   }
+  .taller-nav__link--game { grid-column: 1 / -1; flex-direction: row; gap: 0.4rem; min-height: 2.75rem; margin-left: 0; }
 }
 
 .taller-intro { max-width: 60ch; margin: 0 0 var(--space-3); color: var(--ink-soft); }
@@ -163,3 +167,40 @@ html:not(.js) .zone-editor__clear { display: none; } /* sin JS, la zona se quita
 .asset-card__img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: calc(var(--radius-sm) - 2px); background: var(--ink); }
 .asset-card__title { font-family: var(--font-display); font-weight: 700; font-size: 0.92rem; overflow-wrap: anywhere; }
 .asset-card__meta { color: var(--ink-soft); font-size: 0.8rem; }
+
+/* ---- Juego: el servicio, las llamadas al modelo, las partidas y las narraciones (solo mira) ---- */
+.taller-game { display: grid; gap: var(--space-3); align-items: start; }
+.taller-game > .panel { margin-top: 0; } /* en la rejilla manda el gap */
+@media (min-width: 64rem) { .taller-game { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.taller-game__sub { margin: var(--space-3) 0 var(--space-1); font-size: 0.95rem; }
+.taller-game__counts { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; list-style: none; margin: 0 0 var(--space-2); padding: 0; color: var(--ink-soft); font-size: 0.92rem; }
+.taller-game__counts b { font-family: var(--font-display); color: var(--night); }
+.taller-game__versions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: var(--space-2); }
+
+/* Cómo está el servicio: una línea con el porqué, en verde, ámbar o rojo. */
+.taller-status {
+  display: flex; align-items: flex-start; gap: var(--space-2); margin: 0 0 var(--space-3); padding: 0.6rem 0.8rem;
+  border-left: 3px solid var(--gold-deep); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: rgb(255 255 255 / 0.45);
+}
+.taller-status .icon { flex-shrink: 0; margin-top: 0.15rem; }
+.taller-status--ok { border-left-color: var(--success); }
+.taller-status--ok .icon { color: var(--success); }
+.taller-status--warn .icon { color: var(--gold-deep); }
+.taller-status--error { border-left-color: var(--danger); }
+.taller-status--error .icon { color: var(--danger); }
+
+.taller-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--space-2); margin: 0; }
+.taller-facts div { display: grid; gap: 0.1rem; }
+.taller-facts dt { color: var(--ink-soft); font-size: 0.8rem; }
+.taller-facts dd { margin: 0; font-family: var(--font-display); font-weight: 700; color: var(--night); overflow-wrap: anywhere; }
+/* Un nombre técnico (el del modelo) se escribe tal cual: la fuente de títulos lo pasaría a mayúsculas. */
+.taller-facts .taller-facts__name { font-family: var(--font-body); }
+
+.taller-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.taller-table th, .taller-table td { padding: 0.4rem 0.35rem; border-bottom: 1px solid var(--edge-soft); text-align: right; }
+.taller-table th:first-child { text-align: left; }
+.taller-table thead th { color: var(--ink-soft); font-size: 0.8rem; font-weight: 400; }
+.taller-table__bad { color: var(--danger); font-weight: 700; }
+
+.taller-log { display: grid; gap: 0.35rem; list-style: none; margin: 0; padding: 0; font-size: 0.88rem; overflow-wrap: anywhere; }
+.taller-log time { color: var(--ink-soft); font-variant-numeric: tabular-nums; }

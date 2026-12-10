@@ -57,6 +57,24 @@ class UnconfirmedFacts(GameMasterError):
     """La narración o una aclaración mencionan cifras que el motor no ha confirmado."""
 
 
+@dataclass(frozen=True)
+class ServiceCheck:
+    """Cómo está el servicio del modelo (parte «Juego» del taller). Nunca lleva la dirección del
+    servidor: `problem` es un código ('unreachable', 'http', 'bad_response', 'model_missing')."""
+
+    responds: bool
+    duration_ms: int = 0
+    model_installed: bool = False
+    model_loaded: bool = False
+    problem: str = ''
+    http_status: int | None = None
+
+
+def same_model(configured: str, name: str) -> bool:
+    """¿Es `name` (como lo lista Ollama) el modelo configurado? Sin etiqueta, Ollama usa «latest»."""
+    return name == configured or (':' not in configured and name == f'{configured}:latest')
+
+
 INTENT_SCHEMA = {
     'type': 'object',
     'properties': {
@@ -363,6 +381,39 @@ class OllamaGameMaster:
                 if len(body) > MAX_RESPONSE_BYTES:
                     raise GameMasterError('Respuesta de Ollama demasiado grande')
         return json.loads(body.decode('utf-8'))
+
+    def _get(self, path: str, timeout: float) -> dict:
+        headers = {'Authorization': f'Bearer {self.api_key}'} if self.api_key else {}
+        request = urllib.request.Request(f'{self.base_url}{path}', headers=headers, method='GET')
+        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310
+            data = response.read(MAX_RESPONSE_BYTES + 1)
+        if len(data) > MAX_RESPONSE_BYTES:
+            raise ValueError('respuesta demasiado grande')
+        return json.loads(data.decode('utf-8'))
+
+    def check(self, timeout: float = 3) -> ServiceCheck:
+        """¿Responde Ollama, tiene el modelo y lo tiene cargado? Solo lee (`/api/tags`, `/api/ps`),
+        con un plazo corto: lo usa una página. No gasta plazas ni deja traza."""
+        start = time.monotonic()
+        try:
+            tags = self._get('/api/tags', timeout)
+        except urllib.error.HTTPError as error:  # antes que URLError, que es su clase madre
+            return ServiceCheck(True, int((time.monotonic() - start) * 1000), problem='http',
+                                http_status=error.code)
+        except (urllib.error.URLError, TimeoutError, OSError):
+            return ServiceCheck(False, problem='unreachable')
+        except (ValueError, UnicodeDecodeError):
+            return ServiceCheck(True, int((time.monotonic() - start) * 1000), problem='bad_response')
+        duration = int((time.monotonic() - start) * 1000)
+        names = [m.get('name', '') for m in tags.get('models', ()) if isinstance(m, dict)]             if isinstance(tags, dict) else []
+        installed = any(same_model(self.model, name) for name in names)
+        try:  # lo cargado en memoria: si falla, no es grave (el modelo se carga en la primera llamada)
+            running = self._get('/api/ps', timeout)
+            loaded = isinstance(running, dict) and any(
+                isinstance(m, dict) and same_model(self.model, m.get('name', '')) for m in running.get('models', ()))
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError, UnicodeDecodeError):
+            loaded = False
+        return ServiceCheck(True, duration, installed, loaded, '' if installed else 'model_missing')
 
     def _timed(self, kind, call):
         start = time.monotonic()

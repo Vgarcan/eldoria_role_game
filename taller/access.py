@@ -1,7 +1,9 @@
 """Quién puede usar el taller y qué puede hacer en él. Es el único sitio que lo decide.
 
-Hoy: los permisos normales de Django sobre el contenido del mundo (`world.*`). Un superusuario lo
-puede todo; a otra cuenta se le da acceso con un grupo que tenga esos permisos. No hace falta que
+Hoy: los permisos normales de Django sobre el contenido del mundo (`world.*`) y, para la parte
+«Juego», ver las partidas (`game.view_campaign`; con `game.view_aiinvocation` y `game.view_turn`
+ve también las llamadas al modelo y las narraciones). Un superusuario lo puede todo; a otra cuenta
+se le da acceso con un grupo que tenga esos permisos. No hace falta que
 sea del equipo (`is_staff`): si algún día los jugadores crean sus propias historias, el cambio
 (por ejemplo, que cada uno solo edite lo suyo) se hace aquí, sin tocar las vistas.
 
@@ -15,7 +17,7 @@ from django.http import Http404
 # Cualquiera de estos permisos deja entrar en el taller.
 ENTRY = ('world.view_place', 'world.change_place', 'world.view_asset', 'world.change_asset',
          'world.view_item', 'world.change_item', 'world.view_shop', 'world.change_shop',
-         'world.view_scenario', 'world.change_scenario')
+         'world.view_scenario', 'world.change_scenario', 'game.view_campaign')
 
 
 def can(user, perm: str) -> bool:

@@ -32,4 +32,5 @@ urlpatterns = [
     path('escenarios/nuevo/', views.scenario_create, name='scenario_create'),
     path('escenarios/<slug:slug>/', views.scenario_edit, name='scenario_edit'),
     path('escenarios/<slug:slug>/borrar/', views.scenario_delete, name='scenario_delete'),
+    path('juego/', views.game_status, name='game_status'),
 ]

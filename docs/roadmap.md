@@ -168,8 +168,12 @@ Se divide en dos partes. La 4a construye el sistema y no necesita contenido. La 
     - **Escenarios:** lista con el de las partidas nuevas marcado y aviso (también en la portada) si no existe, con un botón que lo crea con su clave; ficha con el lugar de inicio (solo lugares concretos), cómo empieza la partida y cuántas son suyas. No se borra el de las partidas nuevas ni uno con partidas, y en el admin su clave no cambia mientras alguna lo busque.
     - **Borrar lugares:** al final de la ficha. Se van con él sus caminos; no se deja con lugares dentro, tiendas, partidas o un escenario que empiece en él, ni si otro lugar con partidas se quedaría sin salida. Las mismas reglas en el admin.
     - **De paso:** la navegación del taller cabe en dos filas en el móvil, los números de la portada solo enlazan a lo que se puede abrir, y un objeto sin valor ya no da también un error falso en su mecánica.
+  - [x] Parte «Juego» (10-dic): `/taller/juego/`, una página que solo lee, para saber sin entrar al servidor si el juego funciona.
+    - **Maestro de Juego:** si Ollama responde, tiene el modelo y lo tiene cargado (verde, ámbar o rojo, con qué revisar), con una petición corta de solo lectura (`OllamaGameMaster.check()`, 3 s como mucho). Sus plazas, y las acciones rechazadas por el servicio en las últimas 24 horas.
+    - **Llamadas al modelo (24 h):** por tipo, fallos, media y máximo, versión de prompts y modelo, y los últimos errores.
+    - **Partidas en juego (24 h)**, con aviso si el motor no acepta sus datos o no tienen lugar, y **narraciones sin contar** (fallidas, narrándose, en cola).
+    - **Privacidad:** nunca enseña la dirección del servidor (los errores se tapan) ni datos de los jugadores, solo título, héroe y lugar. Entra quien puede ver partidas (`game.view_campaign`); las llamadas y las narraciones piden además sus permisos. Guía del taller, sección 8.
   - [ ] Cuando el mundo crezca: buscar en las listas, migas de pan, aviso si otra persona editó la misma ficha, duplicar, abrir un lugar «como jugador», exportar e importar el mundo.
-  - [ ] Parte «Juego»: salud de Ollama, partidas activas y narraciones fallidas.
   - [ ] Pantallas de NPC y aventuras, cuando existan sus piezas.
 - [x] **Narrador con escena** (10-dic, prompts `v8`). Al leer las partidas de prueba del 9 y 10-dic, el chat respondía casi siempre que «no ocurre nada»:
   - **Causas:** la base de datos local no tenía mundo (las partidas no tenían lugar), el narrador no recibía nada del sitio y, en una charla, su único hecho era «No ocurre nada que cambie la situación», que repetía.

@@ -1,9 +1,11 @@
-"""Taller del autor: crear y ajustar el contenido del mundo desde la web (docs/mundo.md, §12).
+"""Taller del autor: crear y ajustar el contenido del mundo desde la web (docs/mundo.md, §12), y vigilar
+el juego (`game.py`).
 
 Una sección por archivo. Las reglas del contenido son las del modelo; los permisos, los de
 `taller/access.py`.
 """
 from .assets import asset_create, asset_delete, asset_edit, asset_list
+from .game import game_status
 from .home import home
 from .items import item_create, item_delete, item_edit, item_list
 from .places import place_create, place_delete, place_edit, place_list, route_create, route_delete, route_edit
@@ -17,4 +19,5 @@ __all__ = [
     'item_list', 'item_create', 'item_edit', 'item_delete',
     'shop_list', 'shop_create', 'shop_edit', 'shop_delete', 'article_create', 'article_edit', 'article_delete',
     'scenario_list', 'scenario_create', 'scenario_edit', 'scenario_delete',
+    'game_status',
 ]

@@ -1,0 +1,124 @@
+{% extends 'taller/base.html' %}
+{% load i18n ui taller %}
+
+{% block taller_title %}{% translate 'Juego' %}{% endblock %}
+
+{% block taller %}
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">{% icon 'dice' %}{% translate 'Taller del autor' %}</p>
+      <h1>{% translate 'Juego' %}</h1>
+    </div>
+  </div>
+
+  <p class="taller-intro">{% translate 'Cómo está el Maestro de Juego y qué se está jugando. Esta página solo mira: no cambia nada.' %}</p>
+
+  <div class="taller-game">
+    <section class="panel" aria-labelledby="titulo-mj">
+      <h2 class="panel__title" id="titulo-mj">{% icon 'speech' %}{% translate 'Maestro de Juego' %}</h2>
+      {% if service.fake %}
+        <p class="taller-status taller-status--ok">{% icon 'check' %}<span>{% translate 'Usas el Maestro de Juego falso, el de pruebas y desarrollo: no hay modelo que comprobar.' %}</span></p>
+      {% else %}
+        <p class="taller-status taller-status--{{ service.level }}" role="status">
+          {% if service.level == 'ok' %}{% icon 'check' %}{% else %}{% icon 'bolt' %}{% endif %}
+          <span>
+            {% if service.level == 'ok' %}{% translate 'Responde y tiene el modelo cargado.' %}
+            {% elif service.level == 'warn' %}{% translate 'Responde y tiene el modelo, pero no lo tiene cargado: la primera acción tardará más.' %}
+            {% else %}{{ service.problem }}{% endif %}
+          </span>
+        </p>
+        <dl class="taller-facts">
+          <div><dt>{% translate 'Modelo' %}</dt><dd class="taller-facts__name">{{ service.model }}</dd></div>
+          {% if service.check.responds %}<div><dt>{% translate 'Respuesta' %}</dt><dd>{{ service.check.duration_ms }} ms</dd></div>{% endif %}
+          <div><dt>{% translate 'Plazas ocupadas' %}</dt><dd>{% blocktranslate with busy=slots.busy max=slots.max %}{{ busy }} de {{ max }}{% endblocktranslate %}</dd></div>
+          <div><dt>{% translate 'Por jugador' %}</dt><dd>{{ slots.per_player }}</dd></div>
+          <div><dt>{% translate 'Plazo por operación' %}</dt><dd>{{ slots.timeout|floatformat:"-1" }} s</dd></div>
+        </dl>
+      {% endif %}
+
+      {% if rejections %}
+        <h3 class="taller-game__sub">{% translate 'Acciones rechazadas por el servicio (24 h)' %}</h3>
+        <ul class="taller-game__counts">
+          <li><b>{{ rejections.unavailable }}</b> {% translate 'Maestro de Juego no disponible' %}</li>
+          <li><b>{{ rejections.busy }}</b> {% translate 'sin plaza libre' %}</li>
+          <li><b>{{ rejections.internal }}</b> {% translate 'error interno o interrumpidas' %}</li>
+        </ul>
+      {% endif %}
+    </section>
+
+    {% if calls %}
+      <section class="panel" aria-labelledby="titulo-llamadas">
+        <h2 class="panel__title" id="titulo-llamadas">{% icon 'hourglass' %}{% translate 'Llamadas al modelo (24 h)' %}</h2>
+        {% if calls.rows %}
+          <table class="taller-table">
+            <thead><tr><th scope="col">{% translate 'Qué' %}</th><th scope="col">{% translate 'Llamadas' %}</th><th scope="col">{% translate 'Fallos' %}</th><th scope="col">{% translate 'Media' %}</th><th scope="col">{% translate 'Máx.' %}</th></tr></thead>
+            <tbody>
+              {% for row in calls.rows %}
+                <tr><th scope="row">{{ row.label }}</th><td>{{ row.n }}</td><td{% if row.failed %} class="taller-table__bad"{% endif %}>{{ row.failed }}</td><td>{{ row.avg|floatformat:"0" }} ms</td><td>{{ row.top }} ms</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <p class="panel__text taller-game__versions">{% translate 'Versión de los prompts y modelo:' %}
+            {% for version in calls.versions %}<span class="taller-flag">{{ version.prompt_version }} · {{ version.model }} · {{ version.n }}</span>{% endfor %}
+          </p>
+        {% else %}
+          <p class="panel__text">{% translate 'Ninguna llamada al modelo en las últimas 24 horas.' %}</p>
+        {% endif %}
+        {% if calls.errors %}
+          <h3 class="taller-game__sub">{% translate 'Últimos fallos' %}</h3>
+          <ul class="taller-log">
+            {% for when, kind, error in calls.errors %}<li><time datetime="{{ when|date:'c' }}">{{ when|date:'d/m H:i' }}</time> <b>{{ kind }}</b> {{ error }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+      </section>
+    {% endif %}
+
+    <section class="panel" aria-labelledby="titulo-partidas">
+      <h2 class="panel__title" id="titulo-partidas">{% icon 'scroll' %}{% translate 'Partidas en juego (24 h)' %}</h2>
+      <p class="panel__text">{% blocktranslate count n=campaigns.count with total=campaigns.total %}{{ n }} partida con alguna acción en las últimas 24 horas, de {{ total }} en total.{% plural %}{{ n }} partidas con alguna acción en las últimas 24 horas, de {{ total }} en total.{% endblocktranslate %}</p>
+      {% if campaigns.shown %}
+        <ul class="taller-rows">
+          {% for campaign, broken in campaigns.shown %}
+            <li class="taller-row">
+              <span class="taller-row__text">
+                <span class="item__name">{{ campaign.title }}</span>
+                <span class="item__desc">{{ campaign.hero.name }} · {% if campaign.place %}{{ campaign.place.display_name }}{% else %}{% translate 'sin lugar' %}{% endif %} · {% blocktranslate count n=campaign.recent %}{{ n }} acción{% plural %}{{ n }} acciones{% endblocktranslate %} · {% blocktranslate with ago=campaign.last|timesince %}hace {{ ago }}{% endblocktranslate %}</span>
+              </span>
+              {% if broken %}<span class="taller-flag taller-flag--warn">{% icon 'bolt' %}{% translate 'Datos no válidos' %}</span>{% endif %}
+              {% if not campaign.place %}<span class="taller-flag taller-flag--warn">{% icon 'map' %}{% translate 'Sin lugar' %}</span>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+
+    {% if pending %}
+      <section class="panel" aria-labelledby="titulo-narraciones">
+        <h2 class="panel__title" id="titulo-narraciones">{% icon 'quill' %}{% translate 'Narraciones sin contar' %}</h2>
+        {% if pending.count %}
+          <ul class="taller-game__counts">
+            <li><b>{{ pending.states.failed }}</b> {% translate 'fallidas' %}</li>
+            <li><b>{{ pending.states.running }}</b> {% translate 'narrándose' %}</li>
+            <li><b>{{ pending.states.queued }}</b> {% translate 'en cola' %}</li>
+          </ul>
+          <ul class="taller-rows">
+            {% for turn in pending.shown %}
+              <li class="taller-row">
+                <span class="taller-row__text">
+                  <span class="item__name">{{ turn.campaign.title }}</span>
+                  <span class="item__desc">{% blocktranslate with n=turn.pk %}Turno {{ n }}{% endblocktranslate %} · {% blocktranslate with ago=turn.created_at|timesince %}hace {{ ago }}{% endblocktranslate %}{% if turn.narration_attempts %} · {% blocktranslate count n=turn.narration_attempts %}{{ n }} intento{% plural %}{{ n }} intentos{% endblocktranslate %}{% endif %}</span>
+                </span>
+                {% if turn.narration_state == 'failed' %}<span class="taller-flag taller-flag--warn">{% icon 'bolt' %}{% translate 'Falló' %}</span>
+                {% elif turn.narration_state == 'running' %}<span class="taller-flag">{% icon 'hourglass' %}{% translate 'Narrándose' %}</span>
+                {% else %}<span class="taller-flag">{% icon 'hourglass' %}{% translate 'En cola' %}</span>{% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+          <p class="panel__text">{% blocktranslate with n=pending.max_attempts %}El jugador las reintenta desde su partida («Reintentar narración»). Tras {{ n }} intentos fallidos se cuentan solo los hechos.{% endblocktranslate %}</p>
+        {% else %}
+          <p class="panel__text">{% translate 'Ninguna: todas las acciones resueltas ya están contadas.' %}</p>
+        {% endif %}
+      </section>
+    {% endif %}
+  </div>
+{% endblock %}

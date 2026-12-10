@@ -412,16 +412,49 @@ def _precheck(turn: Turn, campaign: Campaign) -> str | None:
     return None
 
 
-def _state_is_broken(campaign: Campaign) -> bool:
-    """¿Tiene la partida datos que el motor no acepta (E1, E3)? Solo pasa si se tocaron sin el admin:
-    mejor decirlo antes de gastar una llamada al modelo que fallar a mitad del turno."""
+def state_error(campaign: Campaign) -> Exception | None:
+    """El motivo por el que el motor no acepta los datos de la partida (E1, E3), o None si los
+    acepta. Solo pasa si se tocaron sin el admin. Lo usan las comprobaciones previas de cada turno
+    y la parte «Juego» del taller."""
     try:
         hero = Hero.objects.get(campaign=campaign)
         check_state(hero.to_state(), [f.to_state() for f in campaign.foes.filter(active=True)])
-    except (ValueError, TypeError, Hero.DoesNotExist):  # EngineError y DiceError son ValueError
-        logger.error('La partida %s tiene datos que el motor no acepta', campaign.pk, exc_info=True)
+    except (ValueError, TypeError, Hero.DoesNotExist) as error:  # EngineError y DiceError son ValueError
+        return error
+    return None
+
+
+def _state_is_broken(campaign: Campaign) -> bool:
+    """¿Tiene la partida datos que el motor no acepta? Mejor decirlo antes de gastar una llamada al
+    modelo que fallar a mitad del turno."""
+    error = state_error(campaign)
+    if error is not None:
+        logger.error('La partida %s tiene datos que el motor no acepta', campaign.pk, exc_info=error)
         return True
     return False
+
+
+# Rechazos que no son culpa del jugador sino del servicio (parte «Juego» del taller): el texto se
+# guarda en el idioma del jugador, así que se buscan todos sus idiomas. Si un texto cambia, los
+# turnos anteriores con el texto viejo ya no cuentan.
+SERVICE_REJECTIONS = {
+    'unavailable': (GM_UNAVAILABLE,),
+    'busy': (GM_BUSY, PLAYER_BUSY),
+    'internal': (INTERNAL_ERROR, INTERRUPTED_REASON),
+}
+
+
+def service_rejections(since) -> dict[str, int]:
+    """Cuántos turnos se rechazaron desde `since` por cada motivo de `SERVICE_REJECTIONS`."""
+    counts = {}
+    rejected = Turn.objects.filter(status=Turn.Status.REJECTED, created_at__gte=since)
+    for code, texts in SERVICE_REJECTIONS.items():
+        variants = set()
+        for language, _name in settings.LANGUAGES:
+            with translation.override(language):
+                variants |= {str(text)[:200] for text in texts}
+        counts[code] = rejected.filter(rejection_reason__in=variants).count()
+    return counts
 
 
 def _interpret(turn: Turn, campaign: Campaign, gm, text: str) -> Intent | str:

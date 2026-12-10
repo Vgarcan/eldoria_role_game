@@ -22,6 +22,7 @@
         {% if user|has_perm:'world.view_item' %}<a class="taller-nav__link" href="{% url 'taller:item_list' %}"{% if section == 'items' %} aria-current="page"{% endif %}>{% icon 'sword' %}{% translate 'Objetos' %}</a>{% endif %}
         {% if user|has_perm:'world.view_shop' %}<a class="taller-nav__link" href="{% url 'taller:shop_list' %}"{% if section == 'shops' %} aria-current="page"{% endif %}>{% icon 'pouch' %}{% translate 'Tiendas' %}</a>{% endif %}
         {% if user|has_perm:'world.view_scenario' %}<a class="taller-nav__link" href="{% url 'taller:scenario_list' %}"{% if section == 'scenarios' %} aria-current="page"{% endif %}>{% icon 'campfire' %}{% translate 'Escenarios' %}</a>{% endif %}
+        {% if user|has_perm:'game.view_campaign' %}<a class="taller-nav__link taller-nav__link--game" href="{% url 'taller:game_status' %}"{% if section == 'game' %} aria-current="page"{% endif %}>{% icon 'dice' %}{% translate 'Juego' %}</a>{% endif %}
       </nav>
       {% block taller %}{% endblock %}
     </div>
