@@ -81,7 +81,7 @@ No se dispone de los POC nativos de escritorio ni del reglamento previo. Conserv
 | Validación IA | Pydantic | **Esquema propio** en `engine/actions.py` y esquema JSON enviado a Ollama (sin Pydantic) |
 | Configuración | python-dotenv y variables de entorno | python-dotenv con `.env` |
 | HTTP | Cliente Python de Ollama o httpx | **`urllib` de la biblioteca estándar** (sin dependencias) |
-| Pruebas | pytest + pytest-django; Playwright para flujos UI | **`unittest` y el runner de Django** (767 pruebas; 8 solo con PostgreSQL); sin E2E todavía |
+| Pruebas | pytest + pytest-django; Playwright para flujos UI | **`unittest` y el runner de Django** (797 pruebas; 8 solo con PostgreSQL); sin E2E todavía |
 | Calidad y CI | Ruff, GitHub Actions | Ruff y CI en GitHub Actions (etapa 7 del roadmap) |
 | Despliegue | Docker Compose, servidor ASGI y Nginx/HTTPS | Pendiente (etapa 7 del roadmap) |
 
@@ -265,7 +265,7 @@ GAME_ACTIONS_PER_DAY=1000
 GAME_CAMPAIGNS_PER_DAY=10                     # partidas nuevas al día (provisional)
 ```
 
-Producción (Etapa 7): `DATABASE_URL` (PostgreSQL), `DJANGO_HTTPS`, `DJANGO_CACHE=db`, correo SMTP (`DJANGO_EMAIL_HOST`…) y el resto de variables de la [guía operativa, sección 15](docs/operacion.md#15-despliegue-y-producción), con ejemplos comentados en `.env.example`. `DATABASE_URL` se lee sin dependencias extra (`_core/env.py`). Las pruebas usan sus propios settings (`_core/settings_test.py`). Mantener `.env` fuera de Git. No usar valores de producción como ejemplos.
+Producción (Etapa 7): `DATABASE_URL` (PostgreSQL), `DJANGO_HTTPS`, `DJANGO_CACHE=db`, correo SMTP (`DJANGO_EMAIL_HOST`…), las claves de Cloudflare Turnstile (`TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`: la entrada a la web, una pantalla de carga con un mandala rúnico mientras se comprueba que hay una persona) y el resto de variables de la [guía operativa, sección 15](docs/operacion.md#15-despliegue-y-producción), con ejemplos comentados en `.env.example`. `DATABASE_URL` se lee sin dependencias extra (`_core/env.py`). Las pruebas usan sus propios settings (`_core/settings_test.py`). Mantener `.env` fuera de Git. No usar valores de producción como ejemplos.
 
 Ollama y PostgreSQL deben permanecer en loopback o red privada autorizada, sin exposición directa a Internet. Si Django y Ollama se ejecutan en contenedores distintos, configurar la dirección interna del servicio (127.0.0.1 no apunta a otro contenedor). Validar endpoints mediante configuración de administrador, no mediante entrada de jugadores.
 
@@ -299,6 +299,7 @@ Primer backlog: definir reglamento mínimo y ADR de límites del motor; iniciali
 | IA | JSON malformado, acción inventada, target inexistente, prompt injection, timeout, narrativa incompatible con resultado |
 | Autenticación | Registro, confirmación y recuperación; acceso anónimo rechazado |
 | Autorización | Usuario A no lee ni modifica partidas, turnos, mensajes o inventario de B |
+| Entrada (Turnstile) | Sin paso, pantalla de carga o 403; paso firmado que caduca; token confirmado, rechazado o sin Cloudflare (simulado); límite por IP; nunca a otra web |
 | UI | Cinco secciones, teclado móvil, envío doble, estado de carga, errores, desktop y accesibilidad básica |
 
 La CI (`.github/workflows/ci.yml`) ejecuta Ruff, la batería con SQLite y con PostgreSQL 16 (incluidas las pruebas de concurrencia), la comprobación de migraciones y traducciones y `check --deploy` con configuración de producción. PostgreSQL es imprescindible para verificar semántica real de bloqueos; SQLite sirve para pruebas rápidas, pero no valida concurrencia equivalente. La CI usa el Maestro de Juego falso; el banco contra Ollama real es aparte (`benchmark_gm`).

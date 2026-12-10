@@ -1,17 +1,25 @@
-"""Vistas generales del sitio: landing, páginas públicas, cambio de idioma y salud."""
+"""Vistas generales del sitio: landing, páginas públicas, cambio de idioma, salud y la entrada
+(Turnstile)."""
+import ipaddress
 import logging
 import re
 from functools import cache as memoize
+from urllib.parse import urlsplit
 
+from allauth.account.adapter import get_adapter
 from django.conf import settings
 from django.core.cache import cache
+from django.core.exceptions import PermissionDenied
 from django.db import connection
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
+from django.utils.cache import add_never_cache_headers
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import get_language
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
+from . import turnstile
 from .language import remember_language, supported_language
 
 logger = logging.getLogger(__name__)
@@ -85,3 +93,70 @@ def set_language(request):
         user.language = language
         user.save(update_fields=['language'])
     return remember_language(response, language)
+
+
+# --- La entrada (Turnstile, main/turnstile.py) ---------------------------------------------------
+
+def _same_site_path(url: str, request) -> str | None:
+    """`url` como ruta de esta web, o None si lleva a otra (también «//otra.example»)."""
+    if not url or not url_has_allowed_host_and_scheme(url, allowed_hosts={request.get_host()},
+                                                      require_https=request.is_secure()):
+        return None
+    parts = urlsplit(url)
+    if not parts.path.startswith('/') or parts.path.startswith('//'):
+        return None
+    return parts.path + (f'?{parts.query}' if parts.query else '')
+
+
+def gate_page(request):
+    """La pantalla de carga: la sirve TurnstileGateMiddleware a quien navega sin paso. Al pasar,
+    el navegador vuelve a pedir la misma página; si llegó enviando un formulario, la de antes."""
+    if request.method in ('GET', 'HEAD'):
+        next_path = _same_site_path(request.get_full_path(), request)
+    else:
+        next_path = _same_site_path(request.headers.get('Referer', ''), request)
+    context = {
+        'site_key': settings.TURNSTILE_SITE_KEY,
+        'action': turnstile.ACTION,
+        'script_url': turnstile.SCRIPT_URL,
+        'widget_language': get_language() or settings.LANGUAGE_CODE,
+        'next_path': next_path or '/',
+    }
+    response = render(request, 'main/gate.html', context, status=403)
+    add_never_cache_headers(response)
+    response['X-Robots-Tag'] = 'noindex'
+    return response
+
+
+def _client_ip(request) -> str | None:
+    try:
+        return get_adapter(request).get_client_ip(request)  # la misma regla que los límites de allauth
+    except PermissionDenied:
+        return None
+
+
+def _is_public(ip: str | None) -> bool:
+    try:
+        return bool(ip) and ipaddress.ip_address(ip).is_global
+    except ValueError:
+        return False
+
+
+@never_cache
+@require_POST
+def turnstile_pass(request):
+    """La pantalla de carga manda aquí el token de Turnstile. Si Cloudflare lo confirma, da el paso
+    (cookie firmada). Responde JSON: `ok` y, si no, `problem` (busy, bad_token, rejected, unavailable)."""
+    if not turnstile.enabled():
+        return JsonResponse({'ok': True})
+    ip = _client_ip(request)
+    if turnstile.too_many_checks(ip):
+        return JsonResponse({'ok': False, 'problem': 'busy'}, status=429)
+    # La IP solo se manda si es la del visitante: detrás de un proxy sin configurar sería la del proxy.
+    verdict = turnstile.verify(request.POST.get('token', ''), ip if _is_public(ip) else None)
+    if not verdict.ok:
+        return JsonResponse({'ok': False, 'problem': verdict.problem},
+                            status=503 if verdict.problem == 'unavailable' else 400)
+    response = JsonResponse({'ok': True})
+    turnstile.give_pass(response)
+    return response

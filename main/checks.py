@@ -2,6 +2,8 @@
 from django.conf import settings
 from django.core import checks
 
+from . import turnstile
+
 
 @checks.register(checks.Tags.security, deploy=True)  # «database» solo corre con --database
 def production_database(app_configs, **kwargs):
@@ -55,5 +57,23 @@ def sender_address(app_configs, **kwargs):
             'El remitente de los correos es una dirección @localhost: muchos servidores los rechazarán.',
             hint='Define DJANGO_DEFAULT_FROM_EMAIL con una dirección de tu dominio.',
             id='main.W003',
+        )]
+    return []
+
+
+@checks.register(checks.Tags.security, deploy=True)
+def turnstile_keys(app_configs, **kwargs):
+    if not turnstile.enabled():
+        return [checks.Warning(
+            'La entrada a la web no tiene Turnstile: cualquier programa puede pedir todas las páginas.',
+            hint='Define TURNSTILE_SITE_KEY y TURNSTILE_SECRET_KEY con las claves del widget de Cloudflare '
+                 '(guía operativa, sección 15).',
+            id='main.W005',
+        )]
+    if turnstile.uses_test_keys():
+        return [checks.Warning(
+            'Turnstile usa claves de prueba de Cloudflare: la comprobación no protege nada.',
+            hint='Pon las claves del widget de tu dominio en TURNSTILE_SITE_KEY y TURNSTILE_SECRET_KEY.',
+            id='main.W006',
         )]
     return []

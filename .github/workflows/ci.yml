@@ -96,9 +96,13 @@ jobs:
       DJANGO_EMAIL_HOST: smtp.example.com
       DJANGO_DEFAULT_FROM_EMAIL: Crónicas de Eldoria <no-reply@eldoria.example.com>
       DATABASE_URL: postgres://eldoria:eldoria@localhost:5432/eldoria
+      # Turnstile: claves de prueba públicas de Cloudflare (no son secretas). Las de verdad, solo en el
+      # .env del servidor; con estas, check --deploy avisa (main.W006) y se acepta aquí a sabiendas.
+      TURNSTILE_SITE_KEY: 1x00000000000000000000BB
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
       # La Sección 15 de la OGL está a medias hasta copiarla del manual (docs/legal/ogl.md).
-      # Quitar esta línea en cuanto LICENSE-OGL.txt no tenga líneas «PENDIENTE».
-      DJANGO_SILENCED_CHECKS: main.W004
+      # Quitar main.W004 en cuanto LICENSE-OGL.txt no tenga líneas «PENDIENTE».
+      DJANGO_SILENCED_CHECKS: main.W004,main.W006
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

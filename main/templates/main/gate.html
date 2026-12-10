@@ -1,0 +1,46 @@
+{% load static i18n %}<!DOCTYPE html>
+{% get_current_language as LANGUAGE_CODE %}<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#02040b">
+  <title>{% translate 'Crónicas de Eldoria' %}</title>
+  {# La entrada (main/turnstile.py): página aparte, ligera, sin cabecera ni el CSS del sitio. #}
+  <link rel="preconnect" href="https://challenges.cloudflare.com">
+  <link rel="preload" href="{% static 'fonts/cinzel-latin-var.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'css/base/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base/reset.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages/gate.css' %}">
+</head>
+<body class="gate">
+  <main class="gate__main" data-gate
+        data-site-key="{{ site_key }}" data-action="{{ action }}" data-language="{{ widget_language }}"
+        data-script="{{ script_url }}" data-verify="{% url 'main:turnstile_pass' %}" data-next="{{ next_path }}"
+        data-csrf="{{ csrf_token }}"
+        data-text-slow="{% translate 'Está tardando más de lo normal…' %}"
+        data-text-interact="{% translate 'Confirma que eres una persona' %}"
+        data-text-open="{% translate 'Entrando' %}"
+        data-text-failed="{% translate 'No hemos podido comprobar que eres una persona. Vuelve a intentarlo.' %}"
+        data-text-blocked="{% translate 'No se ha podido cargar la comprobación de Cloudflare. Revisa tu conexión o el bloqueador de anuncios y vuelve a intentarlo.' %}"
+        data-text-cookies="{% translate 'Para entrar hace falta permitir las cookies de esta web. Solo las usamos para tu sesión y para recordar que ya has pasado la comprobación.' %}"
+        data-text-busy="{% translate 'Demasiados intentos seguidos. Espera un minuto y vuelve a intentarlo.' %}"
+        data-text-unavailable="{% translate 'No podemos confirmar la comprobación ahora mismo. Vuelve a intentarlo en un momento.' %}">
+    <h1 class="visually-hidden">{% translate 'Crónicas de Eldoria' %}</h1>
+    <div class="gate__mandala" aria-hidden="true">
+      <span class="gate__halo"></span>
+      <img class="gate__ring gate__ring--outer" src="{% static 'imgs/gate/ring-outer.svg' %}" alt="" width="400" height="400">
+      <img class="gate__ring gate__ring--middle" src="{% static 'imgs/gate/ring-middle.svg' %}" alt="" width="400" height="400">
+      <img class="gate__ring gate__ring--inner" src="{% static 'imgs/gate/ring-inner.svg' %}" alt="" width="400" height="400">
+      <span class="gate__core"></span>
+    </div>
+    <p class="gate__word" role="status"><span data-gate-word>{% translate 'Cargando' %}</span><span class="gate__dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></p>
+    <p class="gate__note" data-gate-note aria-live="polite" hidden></p>
+    {# Cloudflare solo enseña el widget si necesita que la persona lo confirme. #}
+    <div class="gate__widget" id="gate-widget"></div>
+    <button type="button" class="gate__retry" data-gate-retry hidden>{% translate 'Volver a intentarlo' %}</button>
+    <noscript><p class="gate__note">{% translate 'Para entrar hace falta JavaScript: actívalo y vuelve a cargar la página.' %}</p></noscript>
+  </main>
+  <script type="module" src="{% static 'js/gate.js' %}"></script>
+</body>
+</html>

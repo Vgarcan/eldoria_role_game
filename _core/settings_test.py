@@ -29,6 +29,10 @@ GAME_MASTER = 'narrator.fake.FakeGameMaster'
 OLLAMA_BASE_URL = 'http://ollama.invalid:11434'
 OLLAMA_API_KEY = ''
 
+# Sin Turnstile, aunque .env tenga las claves: las pruebas no pasan por la pantalla de carga ni
+# llaman a Cloudflare. Se prueba con override_settings y respuestas simuladas (main/test_turnstile.py).
+TURNSTILE_SITE_KEY = TURNSTILE_SECRET_KEY = ''
+
 # PBKDF2 hace lentas las pruebas que crean usuarios.
 PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 

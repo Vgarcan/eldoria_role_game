@@ -55,7 +55,7 @@ Regla de oro del proyecto: **el motor decide, la IA solo propone y cuenta.**
 |---|---|
 | `_core/` | Proyecto Django: `settings.py` (configuración, toda desde el entorno), `settings_test.py` (los de las pruebas), `env.py` (lectura de variables y `DATABASE_URL`), `storage.py` (almacén de estáticos de producción, sección 15), `urls.py` (rutas raíz), `wsgi.py`/`asgi.py` |
 | `main/checks.py` | Comprobaciones de despliegue propias de `check --deploy` (base de datos, caché, remitente, licencia OGL) |
-| `main/` | Páginas generales (portada, 404, 500), **layout base** `main/templates/main/base.html` con sus parciales (cabecera, pie, avisos, estilos, sprite de iconos) y las etiquetas `{% icon %}`, `{% ui_strings %}` y el filtro `t` (`main/templatetags/ui.py`) |
+| `main/` | Páginas generales (portada, 404, 500), **layout base** `main/templates/main/base.html` con sus parciales (cabecera, pie, avisos, estilos, sprite de iconos) y las etiquetas `{% icon %}`, `{% ui_strings %}` y el filtro `t` (`main/templatetags/ui.py`). También **la entrada con Cloudflare Turnstile** (`turnstile.py`, `TurnstileGateMiddleware` en `middleware.py`, la vista `turnstile_pass` y la pantalla de carga `main/gate.html`; sección 15) |
 | `main/language.py`, `main/middleware.py` | Regla de idioma de cada visita (perfil, selector, navegador) y la cookie del selector (sección 14) |
 | `main/js_strings.py` | Textos que usa el JS, traducidos en el servidor |
 | `main/images.py` | Imágenes subidas: formatos admitidos (JPG, PNG, WebP, GIF; nunca SVG), límites de tamaño y de píxeles, recodificación a WebP sin metadatos y sus mensajes de error. Lo usan la foto de perfil (`accounts/avatars.py`) y las imágenes del mundo (`world/images.py`) |
@@ -73,8 +73,9 @@ Regla de oro del proyecto: **el motor decide, la IA solo propone y cuenta.**
 | `narrator/` | Maestro de Juego: contrato (`base.py`), versión falsa (`fake.py`), adaptador Ollama (`ollama.py`), frases de hechos (`facts.py`), banco de pruebas (`benchmark_cases.py`) |
 | `static/css/` | CSS por responsabilidad: `base/`, `layout/`, `components/`, `pages/` (detalle en la sección 13) |
 | `static/js/` | `main.js` (entrada), `core/`, `components/` (detalle en la sección 13) |
-| `static/fonts/`, `static/imgs/` | Tipografías Cinzel y Alegreya (OFL, con su licencia) e imágenes: `ui/` (paisajes, textura, Maestro de Juego), `scenes/`, `items/` |
+| `static/fonts/`, `static/imgs/` | Tipografías Cinzel y Alegreya (OFL, con su licencia) e imágenes: `ui/` (paisajes, textura, Maestro de Juego), `scenes/`, `items/`, `gate/` (anillos del mandala de la entrada) |
 | `tools/gen_landscape.py` | Genera los paisajes SVG de `static/imgs/ui/` (determinista y quietos: sin animaciones dentro, que obligaban a repintar la página) |
+| `tools/gen_mandala.py` | Genera los tres anillos del mandala rúnico de la pantalla de carga (`static/imgs/gate/`): runas de trazos rectos, sin depender de una fuente, y el brillo quieto dentro del SVG; el giro va en CSS |
 | `tools/i18n.py` | Extrae los textos traducibles, compila los catálogos y comprueba que no falte nada (sección 14) |
 | `locale/en/LC_MESSAGES/` | Traducción al inglés: `django.po` (se edita) y `django.mo` (compilado, también en Git) |
 | `locale/es/LC_MESSAGES/` | Textos de allauth y Django reescritos para tratar de «tú» (sección 14) |
@@ -139,7 +140,8 @@ Regla de oro del proyecto: **el motor decide, la IA solo propone y cuenta.**
 | `/taller/escenarios/<clave>/` | `taller:scenario_edit` | Ficha del escenario: así empieza la partida y cuántas son suyas; `…/borrar/` (POST) lo borra si ninguna partida lo busca |
 | `/taller/juego/` | `taller:game_status` | Juego: si el Maestro de Juego responde y tiene el modelo, sus plazas, las llamadas y los rechazos de las últimas 24 horas, las partidas en juego y las narraciones sin contar. Solo lee (sección 10) |
 | `/licencia/` | `main:license` | Texto de la OGL 1.0a (enlazado desde el pie) |
-| `/salud/` | `main:health` | Comprobación de salud: `{"status": "ok"}` (200) o qué falla (503). Sin sesión ni redirección a HTTPS |
+| `/salud/` | `main:health` | Comprobación de salud: `{"status": "ok"}` (200) o qué falla (503). Sin sesión ni redirección a HTTPS, y sin pasar por la entrada |
+| `/paso/` | `main:turnstile_pass` | (POST, con CSRF) La pantalla de carga manda el token de Turnstile; si Cloudflare lo confirma, da el paso (cookie). Responde JSON (sección 15) |
 | `/admin/` | Admin de Django | Gestión interna |
 
 ## 3. Puesta en marcha desde cero
@@ -218,12 +220,13 @@ Con `DJANGO_DEBUG=False`, `manage.py check` avisa (`game.W001`) si Ollama va por
 - **Registro (`LOGGING`):** todo sale por la consola de `runserver`, también con DEBUG desactivado. `game` y `narrator` registran desde INFO (turnos rechazados por error interno, fallos del Maestro de Juego); Django desde `DJANGO_LOG_LEVEL`. En las pruebas la consola calla.
 - **Email:** sin `DJANGO_EMAIL_HOST`, los correos se imprimen en la consola; con él, SMTP (sección 15). Django 6.1 lo configura con `MAILERS`: los ajustes antiguos `EMAIL_*` están prohibidos junto a él.
 - **Seguridad HTTPS y tamaño de petición:** todo desactivado salvo con `DJANGO_HTTPS=True` (sección 15). Una petición de más de 6 MB se rechaza con 413 antes de leerla (`main.middleware.RequestSizeLimitMiddleware`).
+- **La entrada (Turnstile):** `main.middleware.TurnstileGateMiddleware` va justo después del de idioma (la pantalla de carga sale en el idioma del visitante) y después del de CSRF (lleva su token). Sin `TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY` no hace nada; con una sola, Django no arranca (sección 15).
 - **Idioma:** español e inglés (`LANGUAGES`). Los textos se escriben en español (`LANGUAGE_CODE = 'es'`). Manda el idioma del perfil; sin sesión, el selector o el navegador; si no, inglés (`LANGUAGE_FALLBACK = 'en'`). El middleware de idioma va **después** de `AuthenticationMiddleware` porque necesita al usuario. Detalle en la sección 14.
 - **Registro:** `ACCOUNT_ADAPTER = 'accounts.adapter.AccountAdapter'` guarda en el usuario el idioma con el que veía la web.
 - **Archivos subidos:** las fotos de perfil en `media/avatars/` y las imágenes del mundo (mapas e ilustraciones) en `media/mundo/` (`MEDIA_ROOT`, fuera de Git). En desarrollo las sirve `runserver` (solo con `DEBUG=True`); en producción tendrá que servirlas el servidor web.
 - **Hora:** UTC.
 - **Estáticos:** `static/` en desarrollo; `collectstatic` los copia a `staticfiles/` para desplegar.
-- **Pruebas:** `manage.py test` usa su propio módulo, `_core/settings_test.py` (lo elige `manage.py`; S14). Parte de los normales y cambia solo esto: Maestro de Juego falso y una URL de Ollama que no resuelve, para que **las pruebas nunca llamen a Ollama** aunque `.env` lo configure; hasher de contraseñas rápido; sin clave de Ollama ni límites de acciones (las pruebas que los usan los activan con `override_settings`); SQLite salvo con `TEST_DATABASE_URL`; caché local; almacenamiento de estáticos sin manifiesto (`StaticFilesStorage`, porque no se ejecuta `collectstatic`); idioma por defecto español (`LANGUAGE_FALLBACK = 'es'`, porque las pruebas no envían cabecera de idioma; `main/test_i18n.py` prueba el inglés); y la consola calla. Si no hay `DJANGO_SECRET_KEY`, usa una de pruebas.
+- **Pruebas:** `manage.py test` usa su propio módulo, `_core/settings_test.py` (lo elige `manage.py`; S14). Parte de los normales y cambia solo esto: Maestro de Juego falso y una URL de Ollama que no resuelve, para que **las pruebas nunca llamen a Ollama** aunque `.env` lo configure; hasher de contraseñas rápido; sin clave de Ollama ni límites de acciones (las pruebas que los usan los activan con `override_settings`); SQLite salvo con `TEST_DATABASE_URL`; caché local; almacenamiento de estáticos sin manifiesto (`StaticFilesStorage`, porque no se ejecuta `collectstatic`); idioma por defecto español (`LANGUAGE_FALLBACK = 'es'`, porque las pruebas no envían cabecera de idioma; `main/test_i18n.py` prueba el inglés); sin Turnstile aunque `.env` tenga sus claves (`main/test_turnstile.py` lo activa con `override_settings` y simula a Cloudflare); y la consola calla. Si no hay `DJANGO_SECRET_KEY`, usa una de pruebas.
 
 ## 5. Qué puede hacer hoy un jugador
 
@@ -403,7 +406,7 @@ Después de cualquier cambio, pasa las pruebas (sección 9). Si cambias una regl
 ## 9. Pruebas
 
 ```bash
-# Todo (motor + Django + narrador): 767 pruebas, unos 15-30 s (8 se omiten sin PostgreSQL)
+# Todo (motor + Django + narrador): 797 pruebas, unos 15-30 s (8 se omiten sin PostgreSQL)
 PYTHONIOENCODING=utf8 .venv/Scripts/python.exe manage.py test
 
 # Solo el motor, sin Django
@@ -433,7 +436,8 @@ Después añade a `.env` `TEST_DATABASE_URL=postgres://eldoria:elige-una-clave@l
 | `accounts/tests.py` | Usuario, páginas de allauth con nuestro diseño, flujo de registro, verificación y login, y límite de intentos del login del admin (B10) |
 | `accounts/test_profile.py` | KPI del perfil, aislamiento entre jugadores, ajustes de idioma y foto (recorte, WebP sin metadatos, formatos, tamaños y resoluciones rechazados, JPG descodificado ya reducido y con su orientación, borrado de la anterior) |
 | `main/tests.py` | Portada, estáticos referenciados, páginas 404 y 500 (esta, sin selector de idioma, F6), etiqueta de iconos y vuelta a la página sin JS si los módulos no arrancan (F5) |
-| `main/test_deploy.py` | Etapa 7: settings de pruebas (S14), `DATABASE_URL`, settings de producción y de desarrollo leídos del entorno, límite de tamaño de petición, comprobación de salud, comprobaciones de despliegue, licencia OGL y almacén de estáticos que pone la huella también en los `import` de los módulos JS (F5) |
+| `main/test_deploy.py` | Etapa 7: settings de pruebas (S14), `DATABASE_URL`, settings de producción y de desarrollo leídos del entorno, límite de tamaño de petición, comprobación de salud, comprobaciones de despliegue, licencia OGL y almacén de estáticos que pone la huella también en los `import` de los módulos JS (F5). Turnstile: sus claves leídas del entorno y las dos o ninguna |
+| `main/test_turnstile.py` | La entrada con Turnstile (Cloudflare simulado, nunca el real): sin claves no hay entrada; quien navega sin paso ve la pantalla de carga (403, sin caché, `noindex`, con su CSRF y nunca la clave secreta, en los dos idiomas) y los demás un 403 corto; `/salud/` y `/paso/` exentas; vuelve a la misma página o, tras un formulario, a la de antes, nunca a otra web; el paso firmado, que caduca, cuánto dura y uno falso; `/paso/` confirmado, rechazado (token malo, caducado o de otra acción), clave secreta mal puesta, Cloudflare sin responder o con una respuesta rara, token vacío o enorme sin llamar a Cloudflare, la IP solo si es pública, límite por IP, solo POST y con CSRF; y los avisos `main.W005` y `W006` |
 | `main/test_i18n.py` | Regla de idioma (perfil, cookie, navegador), selector de la cabecera, idioma al registrarse, catálogos completos y compilados al día, trato de «tú» en las páginas de cuenta y sus errores, IA en el idioma del perfil aunque se escriba en el otro |
 | `game/tests.py` | Modelos y restricciones, aislamiento entre usuarios, creación de héroe, equipo, habilidades |
 | `game/test_turns.py` | Servicio de turnos: idempotencia, revisión obsoleta, fallos del modelo, narración pendiente, moribundo, descanso, vistas, trazas, carácter nulo en la acción (B6) |
@@ -516,6 +520,12 @@ Las pruebas usan una base de datos temporal y **nunca** llaman a Ollama. El banc
 | `ModuleNotFoundError: No module named 'psycopg'` (o `'whitenoise'`) | Faltan dependencias nuevas: `pip install -r requirements.txt`. En Windows no se instala `gunicorn`, que solo funciona en Linux y macOS: en desarrollo se usa `runserver` |
 | Una subida responde «Petición demasiado grande» (413) | Pasa de `DJANGO_MAX_REQUEST_BYTES` (6 MB). La foto de perfil admite 5 MB |
 | El Maestro de Juego contesta a todo que no pasa nada o que no sabe dónde está | La partida no tiene lugar: el mundo no estaba cargado cuando se creó. Crea el escenario de las partidas nuevas (`villa_del_roble`) en el taller, o carga el de ejemplo (`seed_world_demo`, sección 10), y abre la partida: se coloca sola en el inicio (`ensure_place`). Con lugar, el narrador recibe la escena (sección 6, paso 9) |
+| Django no arranca: «Turnstile necesita las dos claves» | Solo está una de `TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY`. Pon las dos o quita las dos |
+| La pantalla de carga se queda en «No se ha podido cargar la comprobación de Cloudflare» | El navegador no llega a `challenges.cloudflare.com`: sin red, un bloqueador de anuncios o una política de seguridad (CSP) que lo bloquee. Con CSP, permite ese dominio en `script-src` y `frame-src` |
+| La pantalla de carga dice «No hemos podido comprobar que eres una persona» | Cloudflare no se fía de ese navegador (los automáticos no pasan) o la clave del sitio no admite este dominio (en la consola, error `110200`): añade el dominio al widget en Cloudflare. «Volver a intentarlo» recarga |
+| Siempre «No podemos confirmar la comprobación ahora mismo» | El servidor no llega a Cloudflare o la clave secreta está mal: el registro dice cuál (`Turnstile: …`; con `invalid-input-secret`, revisa `TURNSTILE_SECRET_KEY`) |
+| «Demasiados intentos seguidos» a mucha gente a la vez | Todos llegan con la IP del proxy: configura la IP real del cliente para allauth (`ALLAUTH_TRUSTED_PROXY_COUNT`; auditoría, P6), o sube `TURNSTILE_VERIFY_PER_MINUTE` |
+| Un programa o un monitor recibe «Vuelve a cargar la página para seguir.» (403) | Desde que hay Turnstile, todo salvo `/salud/` pide el paso. Para vigilar el servicio, usa `/salud/` |
 | `/salud/` responde 503 | Mira la consola: dice si falla la base de datos o la caché. Con `DJANGO_CACHE=db`, ¿se ejecutó `createcachetable`? |
 | `check --deploy` muestra `main.W001`–`W004` o avisos `security.*` | Falta configuración de producción: sección 15. `main.W004` es la Sección 15 de la OGL a medias (`docs/legal/ogl.md`) |
 | `check --deploy` muestra `security.W009` | `DJANGO_SECRET_KEY` tiene menos de 50 caracteres o empieza por `django-insecure-`: genera otra con el comando de la sección 3 |
@@ -611,6 +621,7 @@ Estilo fantasía alineado con el POC (`docs/poc/`) y las referencias (`docs/refe
 |---|---|---|
 | Layout de todo el sitio | `main/base.html` | `_styles`, `_icons` (sprite SVG), `_header`, `_messages` (con `messages=<lista>` pinta solo esa lista y con `inside=True`, dentro de un panel), `_footer`. Bloques: `title`, `css`, `body_class`, `header`, `messages`, `main`/`content`, `footer`, `js` |
 | Portada | `main/landing.html` | Cielo nocturno con ascuas, «Así se juega», ejemplo de partida |
+| La entrada (Turnstile) | `main/gate.html` | Página aparte, sin el layout ni su CSS: el mandala rúnico (tres `<img>` de `imgs/gate/`), «Cargando», un aviso, el hueco del widget de Cloudflare (solo aparece si pide confirmar) y «Volver a intentarlo». Los textos para el JS van en atributos `data-text-*` |
 | Errores | `main/templates/404.html`, `500.html` | La 500 se pinta sin contexto: no usa `user`, avisos ni el selector de idioma, que necesita el token CSRF (F6) |
 | Login, registro… | `accounts/templates/allauth/layouts/base.html` | `elements/` adapta los botones y campos de allauth |
 | Perfil y ajustes | `accounts/profile.html`, `accounts/profile_settings.html` | `_portrait` (foto o blasón), `game/partials/_campaign_card` |
@@ -629,7 +640,7 @@ Estilo fantasía alineado con el POC (`docs/poc/`) y las referencias (`docs/refe
 | `base/` | `variables.css` (tokens y texturas de ruido SVG), `fonts.css`, `reset.css` (iconos, foco visible, movimiento reducido), `typography.css` (texto dorado `.gilded`), `textures.css` (superficies pergamino y noche; el viñeteado del fondo es una capa fija aparte, no `background-attachment: fixed`, que repintaba todo el fondo al hacer scroll), `motion.css` (el nivel de animación: se carga la última, en `main/base.html`) |
 | `layout/` | `container.css`, `header.css` (paisaje y menú), `footer.css`, `game-shell.css` (pestañas en móvil y tres columnas desde 75rem; el ancho de las columnas laterales es `--side`), `bottom-nav.css` |
 | `components/` | `ornaments.css` (esquinas doradas `.ornate`, títulos, separadores), `buttons.css`, `panels.css`, `forms.css`, `messages.css`, `badges.css`, `crest.css` (blasón de clase), `meters.css` (barras y atributos), `sky.css` (cielo nocturno), `chat.css`, `rolls.css` (tiradas y dados), `composer.css`, `status.css`, `choice-cards.css`, `steppers.css`, `item.css` (un objeto con su imagen, nombre y detalle: la bolsa, la tienda y el taller), `place-map.css` (mapa de un lugar con sus zonas, en la partida y en el taller: el mapa entero conserva su proporción y el recorte se ve apaisado, 2,4:1, que es la proporción con que lo calcula `world/maps.py`) |
-| `pages/` | `landing.css`, `auth.css`, `campaigns.css` (lista, creación y habilidades), `game.css` (paneles de la partida, bolsa, dinero y tienda; los objetos, en `components/item.css`), `profile.css` (perfil, KPI y ajustes), `errors.css`, `taller.css` (navegación, en el móvil en dos filas de tres y «Juego» debajo, a lo ancho; en escritorio, «Juego» a la derecha; inicio, árbol de lugares, fichas, editor de zonas, caminos, imágenes, listas de objetos, tiendas y escenarios, artículos, los avisos de lo que falta o impide algo, `.taller-alert`, y la parte Juego: `.taller-game`, en dos columnas desde 64 rem, `.taller-status` en verde, ámbar o rojo, `.taller-facts`, `.taller-table` y `.taller-log`) |
+| `pages/` | `landing.css`, `auth.css`, `campaigns.css` (lista, creación y habilidades), `game.css` (paneles de la partida, bolsa, dinero y tienda; los objetos, en `components/item.css`), `profile.css` (perfil, KPI y ajustes), `errors.css`, `gate.css` (la entrada: negro con neón azul y violeta; cada anillo gira por su lado con `transform`, también en el móvil, porque es lo que dice que está cargando; con «reducir movimiento», quieto; estados `is-interactive`, `is-failed` e `is-open`), `taller.css` (navegación, en el móvil en dos filas de tres y «Juego» debajo, a lo ancho; en escritorio, «Juego» a la derecha; inicio, árbol de lugares, fichas, editor de zonas, caminos, imágenes, listas de objetos, tiendas y escenarios, artículos, los avisos de lo que falta o impide algo, `.taller-alert`, y la parte Juego: `.taller-game`, en dos columnas desde 64 rem, `.taller-status` en verde, ámbar o rojo, `.taller-facts`, `.taller-table` y `.taller-log`) |
 
 **JS** (`static/js/`; `main.js` inicializa cada módulo y cada uno comprueba si su marcado existe)
 
@@ -651,6 +662,7 @@ Estilo fantasía alineado con el POC (`docs/poc/`) y las referencias (`docs/refe
 | `components/race-choices.js` | Muestra solo los atributos raciales que pide la raza elegida |
 | `components/embers.js`, `components/reveal.js` | Ascuas animadas en el cielo y aparición suave de bloques (se desactivan con movimiento reducido). Las ascuas copian un brillo pre-dibujado y, en pantallas táctiles, son menos y van a 30 fotogramas por segundo |
 | `components/form-guard.js` | Formularios del taller: un solo envío (el segundo clic no hace nada) y aviso al salir con cambios sin guardar (compara con cómo estaba al cargar; uno que volvió con errores cuenta como cambiado) |
+| `gate.js` (aparte de `main.js`) | La entrada: carga Turnstile (`render=explicit`, invisible salvo que Cloudflare pida confirmar: `appearance: interaction-only`), manda el token a `/paso/` y, con el paso, abre la página pedida (`location.replace`, solo de esta web). Un token caducado o repetido se renueva una vez. Avisa si tarda más de 12 s, si Cloudflare no carga, si falla o si el navegador no admite cookies (sin ellas la pantalla saldría sin fin) |
 | `components/item-form.js` | Ficha de objeto: la «mecánica del manual» solo ofrece las entradas del tipo elegido (`data-kind`, de `MechanicsSelect`) y se desactiva en los tipos sin mecánica |
 
 **Recursos:** las ilustraciones del POC son de baja resolución, así que se usan solo a su tamaño (escena, mapa, objetos, Maestro de Juego). Lo estructural es vectorial: paisaje SVG, iconos, blasones, esquinas y texturas generadas. Los blasones dependen de la clase (no hay retratos por héroe). Las imágenes del mundo (mapas e ilustraciones de los lugares, imágenes de objetos) se suben en el admin y se sirven desde `media/mundo/`; el mundo de ejemplo usa copias de las del POC. El mapa de un lugar es un SVG con la imagen dentro: el recorte es su `viewBox` y las zonas son rectángulos encima.
@@ -739,6 +751,33 @@ Todo se configura con variables de entorno: el mismo código sirve para desarrol
 | `DJANGO_DEFAULT_FROM_EMAIL` | Remitente, de tu dominio | `…@localhost` (avisa) |
 | `DJANGO_MAX_REQUEST_BYTES` | Tamaño máximo de una petición | 6 MB |
 | `DJANGO_SILENCED_CHECKS` | Avisos de `check` aceptados a sabiendas, separados por comas | vacía |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Las dos claves del widget de Cloudflare Turnstile: la entrada a la web (abajo). Las dos o ninguna | vacías: sin entrada |
+| `TURNSTILE_PASS_HOURS` | Horas que vale el paso antes de volver a comprobar. **Provisional** | `24` |
+| `TURNSTILE_VERIFY_PER_MINUTE` | Comprobaciones por minuto desde una misma IP (0 = sin límite). **Provisional** | `30` |
+
+**La entrada: Cloudflare Turnstile.** Protege la web de programas que la recorren o la atacan: quien llega sin haber pasado la comprobación ve una pantalla de carga (negra, con un mandala rúnico de neón y «Cargando») mientras Turnstile comprueba, sin que se vea nada, que hay una persona. Al pasar, la pantalla abre la página que se pidió. Cómo va:
+
+1. `TurnstileGateMiddleware` mira si la petición trae el **paso**: la cookie `eldoria_paso`, firmada por Django (no se puede inventar), `HttpOnly`, `SameSite=Lax`, `Secure` con HTTPS, que vale `TURNSTILE_PASS_HOURS` desde que se dio. No se renueva sola: al caducar, la siguiente página vuelve a pasar por la pantalla de carga.
+2. Sin paso, si es el navegador abriendo una página (`Sec-Fetch-Mode: navigate`, o pide HTML y no es un `fetch` nuestro), responde la pantalla de carga con un **403**, sin caché y con `noindex`. A todo lo demás (un `fetch`, un programa sin navegador), un 403 corto: «Vuelve a cargar la página para seguir.».
+3. `static/js/gate.js` carga Turnstile desde `challenges.cloudflare.com` y manda el token a `/paso/`. El servidor lo confirma con Cloudflare (`siteverify`, 5 s como mucho; con la IP del visitante solo si es pública) y comprueba la acción (`entrada`). Si vale, da el paso y la pantalla abre la página: la misma, o, si llegó enviando un formulario, la de antes (nunca otra web). El formulario no se envía: hay que repetirlo.
+4. Si Cloudflare no se fía, el widget aparece bajo el mandala para que la persona lo confirme. Si algo falla, la pantalla lo dice y ofrece «Volver a intentarlo».
+
+Quedan fuera `/salud/`, `/paso/` y los estáticos. El admin y el taller también pasan por la entrada. Cada token vale una vez y 5 minutos, y cada comprobación ocupa al servidor mientras pregunta a Cloudflare, así que una IP tiene un límite (`TURNSTILE_VERIFY_PER_MINUTE`); quien ya tiene paso no lo nota. **Detrás de un proxy**, la IP sale como en los límites de allauth: mientras no se configure la IP real del cliente (auditoría, P6), todos comparten ese límite.
+
+**Ponerla en marcha:**
+
+1. En el panel de Cloudflare → **Turnstile** → añade un widget. **Hostnames:** tu dominio (y `localhost` si quieres probar en local). **Widget Mode:** «Managed» (recomendado): con la pantalla de carga es invisible para casi todos y solo pide confirmar a quien parece un programa. Con «Invisible», a ese se le muestra el aviso de que no se ha podido comprobar.
+2. Copia las dos claves en el `.env` del servidor: `TURNSTILE_SITE_KEY` (la del sitio, que es pública) y `TURNSTILE_SECRET_KEY` (la secreta, nunca en Git).
+3. `collectstatic` y reinicia. `check --deploy` avisa sin claves (`main.W005`) o con las de prueba de Cloudflare (`main.W006`).
+4. Comprueba en una ventana privada que la primera página sale con «Cargando» y que después se abre sola.
+
+**Para probar** sin tus claves, Cloudflare tiene claves de prueba públicas, válidas en cualquier dominio: sitio `1x00000000000000000000BB` (invisible, siempre pasa), `2x00000000000000000000BB` (invisible, nunca pasa) o `3x00000000000000000000FF` (pide confirmar), con la secreta `1x0000000000000000000000000000000AA` (siempre la confirma). La CI las usa en `check --deploy`.
+
+**Lo que conviene saber:**
+
+- Los buscadores tampoco pasan: mientras esté la entrada, la portada no saldrá en Google.
+- Si algún día se añade una política de seguridad de contenidos (CSP), tiene que permitir `https://challenges.cloudflare.com` en `script-src` y `frame-src`.
+- Cloudflare trata datos del navegador del visitante para decidir. Con el modo «Invisible», Cloudflare pide además citar su anexo de privacidad de Turnstile en la política de privacidad de la web, que aún no existe (roadmap).
 
 **SQLite privado del servidor actual.** El Python 3.14 de `/home/lemon/public_html/eldoria_role_game/.venv` enlaza normalmente con SQLite 3.34.1 del sistema, insuficiente para Django 6.1. Solo el servicio `gunicorn_rolegame.service` carga SQLite 3.55.0 desde `/home/lemon/eldoria_private/sqlite-3.55.0/lib`. La unidad tiene el archivo adicional `/etc/systemd/system/gunicorn_rolegame.service.d/10-private-sqlite.conf`, que define `LD_LIBRARY_PATH` para ese servicio; no se sustituyó la biblioteca del sistema. El código fuente fue el archivo oficial `sqlite-autoconf-3550000.tar.gz`, verificado con SHA3-256 `21ba795069fe2197759d1622c281c299e1953c6640c327bc5604e2b0a8367a27`, compilado con `--disable-static` y `--prefix=/home/lemon/eldoria_private/sqlite-3.55.0`.
 
@@ -763,4 +802,5 @@ Antes de cada migración de la base real, crea una copia consistente con la API 
 6. **Servidor web delante (por decidir: nginx, Caddy…):** HTTPS, `/static/` desde `staticfiles/`, `/media/` desde `media/` (fotos de perfil e imágenes del mundo; Django no los sirve con DEBUG desactivado) y un límite de cuerpo algo mayor que el de Django (por ejemplo, 8 MB). Con `DJANGO_BEHIND_PROXY=True`, que fije siempre `X-Forwarded-Proto`.
 7. **Comprobación de salud:** `GET /salud/` → 200 si responden la base de datos y la caché, 503 si no (el detalle va al registro, no a la respuesta). No llama al modelo. Va exenta de la redirección a HTTPS para que el balanceador pueda preguntar por HTTP. Su `Host` debe estar en `DJANGO_ALLOWED_HOSTS`.
 8. **Copias de seguridad (por decidir dónde):** la base de datos con `pg_dump -Fc` y la carpeta `media/`, que guarda también los mapas e ilustraciones del mundo: sin ella, el contenido se queda sin imágenes. Una copia solo cuenta si se ha probado a restaurarla (`pg_restore` en una base vacía y `manage.py check`).
-9. **Licencia OGL:** `check --deploy` avisa (`main.W004`) mientras su Sección 15 esté incompleta: no publiques hasta resolverlo (`docs/legal/ogl.md`).
+9. **La entrada (Turnstile):** las dos claves del widget en `.env` (arriba). Sin ellas, la web queda abierta a cualquier programa y `check --deploy` avisa (`main.W005`).
+10. **Licencia OGL:** `check --deploy` avisa (`main.W004`) mientras su Sección 15 esté incompleta: no publiques hasta resolverlo (`docs/legal/ogl.md`).

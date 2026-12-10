@@ -889,6 +889,50 @@ msgstr "Narrative fantasy RPG with a Game Master powered by local AI."
 msgid "Saltar al contenido"
 msgstr "Skip to content"
 
+#: main/templates/main/gate.html:21
+msgid "Está tardando más de lo normal…"
+msgstr "This is taking longer than usual…"
+
+#: main/templates/main/gate.html:22
+msgid "Confirma que eres una persona"
+msgstr "Confirm that you are a person"
+
+#: main/templates/main/gate.html:23
+msgid "Entrando"
+msgstr "Entering"
+
+#: main/templates/main/gate.html:24
+msgid "No hemos podido comprobar que eres una persona. Vuelve a intentarlo."
+msgstr "We could not check that you are a person. Please try again."
+
+#: main/templates/main/gate.html:25
+msgid "No se ha podido cargar la comprobación de Cloudflare. Revisa tu conexión o el bloqueador de anuncios y vuelve a intentarlo."
+msgstr "The Cloudflare check could not load. Check your connection or your ad blocker and try again."
+
+#: main/templates/main/gate.html:26
+msgid "Para entrar hace falta permitir las cookies de esta web. Solo las usamos para tu sesión y para recordar que ya has pasado la comprobación."
+msgstr "To enter you need to allow cookies for this site. We only use them for your session and to remember that you have passed the check."
+
+#: main/templates/main/gate.html:27
+msgid "Demasiados intentos seguidos. Espera un minuto y vuelve a intentarlo."
+msgstr "Too many attempts in a row. Wait a minute and try again."
+
+#: main/templates/main/gate.html:28
+msgid "No podemos confirmar la comprobación ahora mismo. Vuelve a intentarlo en un momento."
+msgstr "We cannot confirm the check right now. Try again in a moment."
+
+#: main/templates/main/gate.html:37
+msgid "Cargando"
+msgstr "Loading"
+
+#: main/templates/main/gate.html:41
+msgid "Volver a intentarlo"
+msgstr "Try again"
+
+#: main/templates/main/gate.html:42
+msgid "Para entrar hace falta JavaScript: actívalo y vuelve a cargar la página."
+msgstr "You need JavaScript to enter: turn it on and reload the page."
+
 #: main/templates/main/landing.html:21
 msgid "RPG narrativo de fantasía"
 msgstr "Narrative fantasy RPG"
@@ -2270,6 +2314,10 @@ msgstr "Choose Mind or Dexterity: +2."
 #: main/js_strings.py:16
 msgid "Ya tienes +1 a Destreza; elige otro atributo para el segundo +1."
 msgstr "You already have +1 Dexterity; choose another attribute for the second +1."
+
+#: main/middleware.py:71
+msgid "Vuelve a cargar la página para seguir."
+msgstr "Reload the page to continue."
 
 #: taller/forms.py:103
 msgid "Ya hay otro con esa clave."

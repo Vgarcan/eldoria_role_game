@@ -31,6 +31,9 @@ PRODUCTION_ENV = {
     'DJANGO_EMAIL_USE_TLS': 'False',
     'DJANGO_EMAIL_USE_SSL': 'True',
     'DATABASE_URL': 'postgres://eldoria:cl%40ve@db.example.com:5433/eldoria?sslmode=require',
+    'TURNSTILE_SITE_KEY': '0x4AAAAAAA-clave-de-ejemplo',
+    'TURNSTILE_SECRET_KEY': '0x4AAAAAAA-secreta-de-ejemplo',
+    'TURNSTILE_PASS_HOURS': '12',
 }
 
 
@@ -42,6 +45,7 @@ def settings_with(env: dict) -> dict:
         '"ssl_redirect": s.SECURE_SSL_REDIRECT, "hsts": s.SECURE_HSTS_SECONDS, '
         '"proxy_header": s.__dict__.get("SECURE_PROXY_SSL_HEADER"), "trusted": s.CSRF_TRUSTED_ORIGINS, '
         '"cache": s.CACHES["default"]["BACKEND"], "mailer": s.MAILERS["default"], '
+        '"turnstile": [s.TURNSTILE_SITE_KEY, bool(s.TURNSTILE_SECRET_KEY), s.TURNSTILE_PASS_HOURS], '
         '"db": {k: v for k, v in s.DATABASES["default"].items() if k != "NAME" or isinstance(v, str)}}))'
     )
     result = subprocess.run([sys.executable, '-c', code], cwd=settings.BASE_DIR, capture_output=True, text=True,
@@ -57,6 +61,7 @@ class TestSettingsTests(SimpleTestCase):
         self.assertEqual(settings.GAME_MASTER, 'narrator.fake.FakeGameMaster')
         self.assertIn('.invalid', settings.OLLAMA_BASE_URL)
         self.assertEqual(settings.OLLAMA_API_KEY, '')
+        self.assertEqual((settings.TURNSTILE_SITE_KEY, settings.TURNSTILE_SECRET_KEY), ('', ''))
 
     def test_los_settings_normales_no_miran_la_linea_de_comandos(self):
         source = (settings.BASE_DIR / '_core' / 'settings.py').read_text(encoding='utf-8')
@@ -103,6 +108,12 @@ class ProductionSettingsTests(SimpleTestCase):
                          {'host': 'smtp.example.com', 'port': 465, 'use_tls': False, 'use_ssl': True})
         self.assertEqual((values['db']['ENGINE'], values['db']['HOST'], values['db']['PASSWORD']),
                          ('django.db.backends.postgresql', 'db.example.com', 'cl@ve'))
+        self.assertEqual(values['turnstile'], ['0x4AAAAAAA-clave-de-ejemplo', True, 12])
+
+    def test_turnstile_pide_las_dos_claves(self):
+        with self.assertRaises(subprocess.CalledProcessError) as error:
+            settings_with({**PRODUCTION_ENV, 'TURNSTILE_SECRET_KEY': ''})
+        self.assertIn('Turnstile necesita las dos claves', error.exception.stderr)
 
     def test_desarrollo(self):
         values = settings_with({'DJANGO_SECRET_KEY': 'x', 'DJANGO_HTTPS': 'False', 'DJANGO_CACHE': 'local',
@@ -176,14 +187,16 @@ class DeployChecksTests(SimpleTestCase):
         DATABASES={'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}},
         CACHES={'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}},
         DEFAULT_FROM_EMAIL='Crónicas de Eldoria <no-reply@localhost>',
+        TURNSTILE_SITE_KEY='', TURNSTILE_SECRET_KEY='',
     )
     def test_avisos_de_la_configuracion_de_desarrollo(self):
-        self.assertEqual(self.ids(), {'main.W001', 'main.W002', 'main.W003'})
+        self.assertEqual(self.ids(), {'main.W001', 'main.W002', 'main.W003', 'main.W005'})
 
     @override_settings(
         DATABASES={'default': {'ENGINE': 'django.db.backends.postgresql', 'NAME': 'x'}},
         CACHES={'default': {'BACKEND': 'django.core.cache.backends.db.DatabaseCache', 'LOCATION': 'django_cache'}},
         DEFAULT_FROM_EMAIL='Crónicas de Eldoria <no-reply@eldoria.example.com>',
+        TURNSTILE_SITE_KEY='0x4AAAAAAA-clave-de-ejemplo', TURNSTILE_SECRET_KEY='0x4AAAAAAA-secreta-de-ejemplo',
     )
     def test_configuracion_de_produccion_sin_avisos(self):
         self.assertEqual(self.ids(), set())

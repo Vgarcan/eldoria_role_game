@@ -74,6 +74,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'main.middleware.BrowserLanguageMiddleware',  # idioma del perfil, cookie o navegador
+    'main.middleware.TurnstileGateMiddleware',  # la entrada: sin paso de Turnstile, pantalla de carga
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'allauth.account.middleware.AccountMiddleware',
@@ -175,6 +176,20 @@ SILENCED_SYSTEM_CHECKS = env_list('DJANGO_SILENCED_CHECKS')
 
 # Tamaño máximo de una petición (la foto de perfil admite 5 MB; algo de margen para el resto).
 MAX_REQUEST_BYTES = env_int('DJANGO_MAX_REQUEST_BYTES', 6 * 1024 * 1024)
+
+# Cloudflare Turnstile: la entrada a la web (main/turnstile.py; guía operativa, sección 15). Quien
+# llega sin haber pasado la comprobación ve la pantalla de carga hasta que Cloudflare responde. Sin
+# las dos claves no hay comprobación (desarrollo y pruebas). Las dos salen del panel de Cloudflare
+# (Turnstile → el widget de la web); la secreta nunca va al navegador ni a Git.
+TURNSTILE_SITE_KEY = os.getenv('TURNSTILE_SITE_KEY', '').strip()
+TURNSTILE_SECRET_KEY = os.getenv('TURNSTILE_SECRET_KEY', '').strip()
+if bool(TURNSTILE_SITE_KEY) != bool(TURNSTILE_SECRET_KEY):
+    raise ImproperlyConfigured(
+        'Turnstile necesita las dos claves: TURNSTILE_SITE_KEY y TURNSTILE_SECRET_KEY (o ninguna).'
+    )
+# Horas que vale el paso antes de volver a comprobar, y comprobaciones por minuto desde una IP. PROVISIONALES.
+TURNSTILE_PASS_HOURS = env_int('TURNSTILE_PASS_HOURS', 24)
+TURNSTILE_VERIFY_PER_MINUTE = env_int('TURNSTILE_VERIFY_PER_MINUTE', 30)
 
 
 # Password validation
