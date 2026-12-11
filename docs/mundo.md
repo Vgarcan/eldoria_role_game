@@ -228,6 +228,8 @@ Los textos van en los dos idiomas. Si falta el inglés, se verá el español. El
 
 ## 11. El mundo de ejemplo
 
+Para una demo más grande (cuatro reinos, planos de ciudad, cuentas y partidas ya empezadas), ver [docs/demo.md](demo.md) (`manage.py seed_demo`).
+
 `manage.py seed_world_demo` crea o actualiza un mundo de ejemplo para probar el sistema. Se puede ejecutar varias veces y usa las ilustraciones del prototipo:
 
 - **Villa del Roble** (en inglés, «Oak Village»): pueblo con mapa propio.

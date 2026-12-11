@@ -125,6 +125,7 @@ Se divide en dos partes. La 4a construye el sistema y no necesita contenido. La 
 - [x] **Escena del chat:** nombre e ilustración del lugar donde está el héroe, heredada del lugar de fuera si no tiene una propia.
 - [x] **Packs de inicio del manual y 2d10 mo** para los héroes nuevos. Los existentes recibieron su pack y 11 mo (migración `game 0011`).
 - [x] **Mundo de ejemplo** (`manage.py seed_world_demo`): Villa del Roble con posada, almacén con tienda y bosque. Textos marcados «(Ejemplo)».
+- [x] **Demo grande** (`manage.py seed_demo`, 11-dic): 4 reinos, 30 lugares, mapas e ilustraciones dibujados con Pillow, 25 objetos, 9 tiendas, 4 escenarios, cuentas de jugador (es, en) y de autor, y 7 partidas en situaciones distintas para probar el Maestro de Juego. Contenido y valores de demostración. Guía: [docs/demo.md](demo.md).
 - [x] **Pruebas:**
   - [x] `engine/tests/test_world_actions.py`.
   - [x] `world/tests.py`.

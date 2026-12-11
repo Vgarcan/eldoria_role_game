@@ -39,6 +39,7 @@ En este orden:
 | 2 | [docs/roadmap.md](docs/roadmap.md) | Qué está hecho, qué falta y en qué orden; las decisiones pendientes están al final. |
 | 3 | [docs/operacion.md](docs/operacion.md) | **La guía de referencia.** Cómo encaja todo (§1), mapa de archivos (§2), cómo va un turno (§6), recetas para cambiar cosas (§8), pruebas (§9), migraciones (§11), problemas (§12), idiomas (§14) y producción (§15). |
 | 4 | [docs/mundo.md](docs/mundo.md) | El sistema del mundo: lugares, mapas y recortes, movimiento, objetos, tiendas, escenarios y quién decide qué. Al final, lo que falta. |
+| — | [docs/demo.md](docs/demo.md) | La demo (`manage.py seed_demo`): mundo, cuentas y partidas de prueba, para SQLite y PostgreSQL. Contenido de demostración, no del autor. |
 | — | [docs/guia_taller.md](docs/guia_taller.md) | Guía del Taller del autor con capturas: cómo se usa, qué protege, qué hay y qué no. Si cambias una pantalla del taller, actualiza su captura (`docs/img/taller/`). |
 | 5 | [docs/reglas_aventuras_epicas.md](docs/reglas_aventuras_epicas.md) | Qué reglas del manual están programadas, dónde vive cada una y **cómo se resolvió cada ambigüedad**. No reinterpretes una regla que ya está decidida ahí. |
 | — | `docs/reglas/`, `docs/references/` | El manual y el material de origen. |

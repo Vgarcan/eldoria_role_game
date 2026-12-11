@@ -20,11 +20,12 @@ Con él, el héroe se mueve, compra, vende y cambia de equipo con botones. Empie
 | [docs/operacion.md](docs/operacion.md) | **Guía operativa:** arrancar, configurar, dónde está cada cosa, recetas y solución de problemas |
 | [docs/roadmap.md](docs/roadmap.md) | Qué está hecho, qué sigue y en qué orden, y qué decisiones están pendientes |
 | [docs/mundo.md](docs/mundo.md) | Diseño del mundo: lugares, mapas y recortes, objetos, tiendas, y cómo construir la península desde el taller |
+| [docs/demo.md](docs/demo.md) | La demo de `manage.py seed_demo`: qué crea (mundo con mapas, objetos, tiendas, cuentas y partidas), sus opciones y cómo ampliarla |
 | [docs/guia_taller.md](docs/guia_taller.md) | Guía del Taller del autor con capturas: cómo se usa cada pantalla, qué no deja hacer y por qué, qué hay y qué no, y hacia dónde va |
 | [docs/auditoria_2026-12-09.md](docs/auditoria_2026-12-09.md) | Auditoría del estado actual (motor, backend, frontend e higiene) |
 | [docs/reglas_aventuras_epicas.md](docs/reglas_aventuras_epicas.md) | Reglas implementadas, interpretaciones de puntos ambiguos y reglas propias |
 
-Arranque rápido (detalle en la guía operativa): `pip install -r requirements.txt` → copiar `.env.example` a `.env` y poner `DJANGO_SECRET_KEY` → `manage.py migrate` → `manage.py seed_world_demo` (opcional, mundo de ejemplo) → `manage.py runserver`.
+Arranque rápido (detalle en la guía operativa): `pip install -r requirements.txt` → copiar `.env.example` a `.env` y poner `DJANGO_SECRET_KEY` → `manage.py migrate` → `manage.py seed_world_demo` (opcional, mundo de ejemplo) o `manage.py seed_demo` (opcional, demo grande con cuentas y partidas: [docs/demo.md](docs/demo.md)) → `manage.py runserver`.
 
 ## Índice
 
@@ -81,7 +82,7 @@ No se dispone de los POC nativos de escritorio ni del reglamento previo. Conserv
 | Validación IA | Pydantic | **Esquema propio** en `engine/actions.py` y esquema JSON enviado a Ollama (sin Pydantic) |
 | Configuración | python-dotenv y variables de entorno | python-dotenv con `.env` |
 | HTTP | Cliente Python de Ollama o httpx | **`urllib` de la biblioteca estándar** (sin dependencias) |
-| Pruebas | pytest + pytest-django; Playwright para flujos UI | **`unittest` y el runner de Django** (797 pruebas; 8 solo con PostgreSQL); sin E2E todavía |
+| Pruebas | pytest + pytest-django; Playwright para flujos UI | **`unittest` y el runner de Django** (801 pruebas; 8 solo con PostgreSQL); sin E2E todavía |
 | Calidad y CI | Ruff, GitHub Actions | Ruff y CI en GitHub Actions (etapa 7 del roadmap) |
 | Despliegue | Docker Compose, servidor ASGI y Nginx/HTTPS | Pendiente (etapa 7 del roadmap) |
 
